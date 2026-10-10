@@ -2,35 +2,16 @@
 //  PaywallView.swift
 //  Rounds
 //
-//  RevenueCat Paywall wrapper - Clean implementation
+//  RevenueCat-backed Rounds Pro paywall with StoreKit introductory-offer support.
 //
 
 import SwiftUI
 import RevenueCat
-import RevenueCatUI
 
-// MARK: - Rounds Paywall View
-
-/// Main paywall view using RevenueCat's built-in PaywallView.
-/// Automatically shows the one-time retention offer when dismissed without purchasing.
-///
-/// **This is the paywall that ships.** Every Pro gate in the app presents this
-/// type. Its layout, copy, and — importantly — its Terms of Use and Privacy
-/// Policy links are configured in the **RevenueCat dashboard** paywall editor,
-/// not in this file. Editing `CustomRoundsPaywallView` below has no effect on
-/// what users see.
-///
-/// App Review (Guideline 3.1.2) checks those dashboard-configured links. If a
-/// 3.1.2 rejection cites missing/duplicated legal links on the paywall, fix it
-/// in RevenueCat → Paywalls, then re-publish the paywall. Keep the URLs in sync
-/// with `AppLinks.termsOfUse` / `AppLinks.privacyPolicy`.
 struct RoundsPaywallView: View {
     @Environment(\.dismiss) private var dismiss
-
-    // Tracks whether this session ended in a purchase/restore — gates retention offer
+    @AppStorage("hasSeenRetentionOffer") private var hasSeenRetentionOffer = false
     @State private var completedPurchase = false
-    // Persists across app launches — retention offer is shown at most once ever
-    @AppStorage("hasSeenRetentionOffer") private var hasSeenRetentionOffer: Bool = false
     @State private var showingRetentionOffer = false
 
     var onPurchaseCompleted: ((CustomerInfo) -> Void)?
@@ -46,68 +27,45 @@ struct RoundsPaywallView: View {
 
     var body: some View {
         NavigationStack {
-            RevenueCatUI.PaywallView()
-                .onAppear {
-                    AnalyticsManager.shared.trackPaywallViewed(source: "app")
-                }
-                .onPurchaseCompleted { customerInfo in
-                    print("✅ Purchase completed")
+            CustomRoundsPaywallView(
+                onPurchaseCompleted: { customerInfo in
                     completedPurchase = true
                     onPurchaseCompleted?(customerInfo)
-                    dismiss()
-                }
-                .onRestoreCompleted { customerInfo in
-                    print("✅ Restore completed")
+                },
+                onRestoreCompleted: { customerInfo in
                     onRestoreCompleted?(customerInfo)
                     if SubscriptionManager.shared.hasProAccess() {
                         completedPurchase = true
-                        dismiss()
-                    } else {
-                        // RevenueCat's internal restore misses Apple promo/offer code redemptions.
-                        // syncPurchases uploads the current receipt fresh, which catches them.
-                        Task {
-                            try? await SubscriptionManager.shared.syncPurchases()
-                            if SubscriptionManager.shared.hasProAccess() {
-                                completedPurchase = true
-                                dismiss()
-                            }
-                        }
                     }
                 }
-                .onPurchaseFailure { error in
-                    print("❌ Purchase failed: \(error.localizedDescription)")
-                }
-                .onRestoreFailure { error in
-                    print("❌ Restore failed: \(error.localizedDescription)")
-                }
-                .toolbar {
-                    ToolbarItem(placement: .navigationBarTrailing) {
-                        Button {
-                            handleDismiss()
-                        } label: {
-                            Image(systemName: "xmark.circle.fill")
-                                .foregroundStyle(.secondary)
-                                .symbolRenderingMode(.hierarchical)
-                        }
+            )
+            .navigationTitle("Rounds Pro")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .navigationBarTrailing) {
+                    Button(action: handleDismiss) {
+                        Image(systemName: "xmark.circle.fill")
+                            .foregroundStyle(.secondary)
+                            .symbolRenderingMode(.hierarchical)
                     }
                 }
+            }
+            .onAppear {
+                AnalyticsManager.shared.trackPaywallViewed(source: "app")
+            }
         }
         .sheet(isPresented: $showingRetentionOffer) {
             RetentionOfferView()
         }
     }
 
-    // MARK: - Dismiss handling
-
-    /// Intercepts the X button. If the user never purchased and hasn't seen
-    /// the retention offer yet, show it instead of dismissing immediately.
     private func handleDismiss() {
         let shouldShowRetention = !completedPurchase
             && !hasSeenRetentionOffer
             && !SubscriptionManager.shared.isProUser
 
         if shouldShowRetention {
-            hasSeenRetentionOffer = true   // mark immediately so it never shows again
+            hasSeenRetentionOffer = true
             showingRetentionOffer = true
         } else {
             dismiss()
@@ -115,52 +73,50 @@ struct RoundsPaywallView: View {
     }
 }
 
-// MARK: - Custom Paywall View (Alternative)
-
-/// A custom-built paywall for full UI control.
-///
-/// **Not currently shipped.** Nothing presents this type except the `#Preview`
-/// at the bottom of this file — `RoundsPaywallView` is what every Pro gate uses.
-/// It is kept as a working fallback in case we ever need to drop RevenueCatUI,
-/// so its legal copy is maintained to the same 3.1.2 standard.
+/// The live paywall. The introductory period comes from the StoreKit product,
+/// so changing its App Store Connect duration does not require a Swift copy edit.
 struct CustomRoundsPaywallView: View {
     @Environment(\.dismiss) private var dismiss
-    
+
     @State private var offerings: Offerings?
     @State private var selectedPackage: Package?
     @State private var isLoading = false
     @State private var errorMessage: String?
     @State private var showingError = false
     @State private var showingSuccess = false
-    
+    @State private var introEligibility: IntroEligibilityStatus = .unknown
+    @State private var eligibilityProductIdentifier: String?
+
+    var onPurchaseCompleted: ((CustomerInfo) -> Void)?
+    var onRestoreCompleted: ((CustomerInfo) -> Void)?
+
+    init(
+        onPurchaseCompleted: ((CustomerInfo) -> Void)? = nil,
+        onRestoreCompleted: ((CustomerInfo) -> Void)? = nil
+    ) {
+        self.onPurchaseCompleted = onPurchaseCompleted
+        self.onRestoreCompleted = onRestoreCompleted
+    }
+
     private var subscriptionManager: SubscriptionManager { SubscriptionManager.shared }
-    
+
+    private var annualPackage: Package? {
+        offerings?.current?.availablePackages.first(where: Self.isAnnual)
+    }
+
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(spacing: 32) {
-                    headerSection
-                    featuresSection
-                    packagesSection
-                    purchaseButton
-                    restoreButton
-                    legalSection
-                }
-                .padding()
+        ScrollView {
+            VStack(spacing: 22) {
+                headerSection
+                featuresSection
+                packagesSection
+                purchaseButton
+                restoreButton
+                legalSection
             }
-            .navigationTitle("Go Pro")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .navigationBarTrailing) {
-                    Button {
-                        dismiss()
-                    } label: {
-                        Image(systemName: "xmark.circle.fill")
-                            .foregroundStyle(.secondary)
-                    }
-                    .disabled(isLoading)
-                }
-            }
+            .padding(.horizontal, 20)
+            .padding(.top, 12)
+            .padding(.bottom, 20)
         }
         .task {
             await loadOfferings()
@@ -170,144 +126,115 @@ struct CustomRoundsPaywallView: View {
         } message: {
             Text(errorMessage ?? "An error occurred")
         }
-        .alert("Welcome to Rounds Pro! 🎉", isPresented: $showingSuccess) {
-            Button("Continue") {
-                dismiss()
-            }
+        .alert("Welcome to Rounds Pro!", isPresented: $showingSuccess) {
+            Button("Continue") { dismiss() }
         }
     }
-    
-    // MARK: - Header
-    
+
     private var headerSection: some View {
-        VStack(spacing: 16) {
-            Image(systemName: "crown.fill")
-                .font(.system(size: 60))
-                .foregroundStyle(
-                    LinearGradient(
-                        colors: [.yellow, .orange],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    )
-                )
-            
-            Text("Upgrade to Rounds Pro")
-                .font(.largeTitle)
-                .bold()
+        VStack(spacing: 10) {
+            Image(systemName: "cross.case.fill")
+                .font(.system(size: 34, weight: .semibold))
+                .foregroundStyle(.blue)
+                .padding(.bottom, 3)
+
+            Text("500+ Step 1 cases")
+                .font(.system(size: 30, weight: .bold, design: .rounded))
                 .multilineTextAlignment(.center)
-            
-            Text("Unlock unlimited cases and advanced features")
-                .font(.title3)
+                .minimumScaleFactor(0.8)
+                .lineLimit(2)
+
+            if let annualPackage {
+                Text("A full year for \(annualPackage.localizedPriceString).")
+                    .font(.title3.weight(.semibold))
+                    .foregroundStyle(.primary)
+            }
+
+            Text("Focused two-minute practice between your Qbank blocks.")
+                .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
         }
-        .padding(.top)
+        .frame(maxWidth: .infinity)
+        .padding(.top, 12)
     }
-    
-    // MARK: - Features
-    
+
     private var featuresSection: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: 14) {
             PaywallFeatureRow(
-                icon: "infinity",
-                title: "Unlimited Cases",
-                description: "Access all medical cases without limits"
+                icon: "book.closed.fill",
+                title: "First Aid-aligned cases",
+                description: "Build a daily Step 1 practice habit with short clinical cases."
             )
-            
             PaywallFeatureRow(
-                icon: "chart.line.uptrend.xyaxis",
-                title: "Advanced Statistics",
-                description: "Track your progress with detailed analytics"
+                icon: "eye.slash.fill",
+                title: "Reveal clues as you go",
+                description: "Work through the case before seeing the diagnosis."
             )
-            
             PaywallFeatureRow(
-                icon: "star.fill",
-                title: "Priority Support",
-                description: "Get help faster with priority support"
-            )
-            
-            PaywallFeatureRow(
-                icon: "bell.badge.fill",
-                title: "Daily Reminders",
-                description: "Never miss your daily case"
+                icon: "point.3.connected.trianglepath.dotted",
+                title: "Practice clinical reasoning",
+                description: "Work on differentials and clinical scores."
             )
         }
-        .padding()
-        .background(Color(.systemGray6))
-        .cornerRadius(16)
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color(.secondarySystemGroupedBackground))
+        .clipShape(RoundedRectangle(cornerRadius: 16))
     }
-    
-    // MARK: - Packages
-    
+
+    @ViewBuilder
     private var packagesSection: some View {
-        Group {
-            if let offering = offerings?.current {
-                VStack(spacing: 12) {
-                    ForEach(offering.availablePackages, id: \.identifier) { package in
-                        PaywallPackageCard(
-                            package: package,
-                            isSelected: selectedPackage?.identifier == package.identifier
-                        ) {
-                            selectedPackage = package
-                        }
+        if let offering = offerings?.current {
+            VStack(spacing: 10) {
+                ForEach(offering.availablePackages, id: \.identifier) { package in
+                    PaywallPackageCard(
+                        package: package,
+                        isSelected: selectedPackage?.identifier == package.identifier,
+                        detailText: detailText(for: package)
+                    ) {
+                        select(package)
                     }
                 }
-            } else if isLoading {
-                ProgressView()
-                    .scaleEffect(1.5)
-                    .padding()
             }
+        } else if isLoading {
+            ProgressView()
+                .padding()
         }
     }
-    
-    // MARK: - Purchase Button
-    
+
     private var purchaseButton: some View {
         Button {
-            Task {
-                await purchaseSelectedPackage()
-            }
+            Task { await purchaseSelectedPackage() }
         } label: {
             Group {
                 if isLoading {
-                    ProgressView()
-                        .progressViewStyle(CircularProgressViewStyle(tint: .white))
+                    ProgressView().tint(.white)
                 } else {
-                    Text("Continue")
+                    Text(isSelectedAnnualTrialEligible ? "Start free trial" : "Continue")
                         .font(.headline)
                 }
             }
             .frame(maxWidth: .infinity)
-            .padding()
+            .padding(.vertical, 15)
             .background(selectedPackage == nil ? Color.gray : Color.blue)
             .foregroundStyle(.white)
-            .cornerRadius(12)
+            .clipShape(RoundedRectangle(cornerRadius: 12))
         }
         .disabled(selectedPackage == nil || isLoading)
     }
-    
-    // MARK: - Restore Button
-    
+
     private var restoreButton: some View {
-        Button {
-            Task {
-                await restorePurchases()
-            }
-        } label: {
-            Text("Restore Purchases")
-                .font(.subheadline)
-                .foregroundStyle(.blue)
+        Button("Restore Purchases") {
+            Task { await restorePurchases() }
         }
+        .font(.subheadline)
+        .foregroundStyle(.blue)
         .disabled(isLoading)
     }
-    
-    // MARK: - Legal
-    
-    /// Guideline 3.1.2 requires the subscription's title, length, and price per
-    /// period to be visible next to the purchase control, alongside functional
-    /// Terms of Use (EULA) and Privacy Policy links.
+
     private var legalSection: some View {
-        VStack(spacing: 8) {
+        VStack(spacing: 9) {
             Text(subscriptionDisclosure)
                 .font(.caption2)
                 .foregroundStyle(.secondary)
@@ -321,91 +248,142 @@ struct CustomRoundsPaywallView: View {
             .font(.caption2)
             .foregroundStyle(.secondary)
         }
-        .padding(.bottom)
     }
 
-    /// Human-readable "<title> — <price>/<period>, auto-renews" line for the
-    /// currently selected package. Falls back to generic copy before offerings
-    /// have loaded or when nothing is selected yet.
+    private var isSelectedAnnualTrialEligible: Bool {
+        guard let selectedPackage, Self.isAnnual(selectedPackage) else { return false }
+        return isTrialEligible(selectedPackage)
+    }
+
     private var subscriptionDisclosure: String {
         guard let package = selectedPackage else {
-            return "Subscriptions renew automatically unless cancelled at least 24 hours before the end of the current period. Manage or cancel in your App Store account settings."
+            return "Subscriptions renew automatically unless canceled in your App Store account settings."
         }
 
-        let price = package.storeProduct.localizedPriceString
-
-        switch package.packageType {
-        case .lifetime:
-            return "Rounds Pro Lifetime — \(price), one-time purchase. Not a subscription; nothing renews."
-        default:
-            let period = Self.periodDescription(for: package.packageType)
-            return "Rounds Pro \(period.title) — \(price) per \(period.unit). Renews automatically unless cancelled at least 24 hours before the end of the current period. Manage or cancel in your App Store account settings."
+        if package.packageType == .lifetime {
+            return "Rounds Pro Lifetime — \(package.localizedPriceString), one-time purchase. Nothing renews."
         }
+
+        let price = package.localizedPriceString
+        let cycle = Self.periodText(package.storeProduct.subscriptionPeriod)
+
+        if isTrialEligible(package), let trial = trialText(for: package) {
+            return "Rounds Pro Annual — \(trial). The subscription renews yearly until canceled in App Store settings."
+        }
+
+        return "Rounds Pro Annual — \(price) per \(cycle), billed yearly until canceled. Manage or cancel in App Store settings."
     }
 
-    /// Maps a RevenueCat package type to display copy. Kept exhaustive-by-default
-    /// so a new package type degrades to neutral wording rather than lying about
-    /// the billing period.
-    private static func periodDescription(for type: PackageType) -> (title: String, unit: String) {
-        switch type {
-        case .annual:     return ("Yearly", "year")
-        case .sixMonth:   return ("6-Month", "6 months")
-        case .threeMonth: return ("Quarterly", "3 months")
-        case .twoMonth:   return ("2-Month", "2 months")
-        case .monthly:    return ("Monthly", "month")
-        case .weekly:     return ("Weekly", "week")
-        default:          return ("Subscription", "billing period")
+    private func detailText(for package: Package) -> String {
+        if package.packageType == .lifetime {
+            return "One-time purchase"
         }
+        if isTrialEligible(package), let trial = trialText(for: package) {
+            return trial
+        }
+        return "\(package.localizedPriceString) / \(Self.periodText(package.storeProduct.subscriptionPeriod))"
     }
-    
-    // MARK: - Functions
-    
+
+    private func trialText(for package: Package) -> String? {
+        guard Self.isAnnual(package),
+              let offer = package.storeProduct.introductoryDiscount,
+              offer.type == .introductory,
+              offer.paymentMode == .freeTrial else {
+            return nil
+        }
+
+        let period = offer.subscriptionPeriod
+        let value = period.value * max(offer.numberOfPeriods, 1)
+        let duration = Self.periodText(period, value: value)
+        let billingPeriod = Self.periodText(package.storeProduct.subscriptionPeriod)
+        return "\(duration) free, then \(package.localizedPriceString)/\(billingPeriod)"
+    }
+
+    private func isTrialEligible(_ package: Package) -> Bool {
+        guard Self.isAnnual(package),
+              let offer = package.storeProduct.introductoryDiscount,
+              offer.type == .introductory,
+              offer.paymentMode == .freeTrial else {
+            return false
+        }
+        return eligibilityProductIdentifier == package.storeProduct.productIdentifier
+            && introEligibility == .eligible
+    }
+
+    private func select(_ package: Package) {
+        selectedPackage = package
+        eligibilityProductIdentifier = nil
+        introEligibility = .unknown
+        Task { await refreshTrialEligibility(for: package) }
+    }
+
+    private func refreshTrialEligibility(for package: Package) async {
+        guard Self.isAnnual(package),
+              let offer = package.storeProduct.introductoryDiscount,
+              offer.type == .introductory,
+              offer.paymentMode == .freeTrial else {
+            return
+        }
+
+        let productIdentifier = package.storeProduct.productIdentifier
+        eligibilityProductIdentifier = productIdentifier
+        introEligibility = .unknown
+
+        // Unknown eligibility stays on normal-price copy; only Apple's positive
+        // eligibility result unlocks the trial claim on the paywall.
+        let result = await Purchases.shared.checkTrialOrIntroDiscountEligibility(
+            product: package.storeProduct
+        )
+        guard selectedPackage?.storeProduct.productIdentifier == productIdentifier else { return }
+        introEligibility = result
+    }
+
     private func loadOfferings() async {
         isLoading = true
         defer { isLoading = false }
-        
+
         do {
             offerings = try await subscriptionManager.fetchOfferings()
-            // Auto-select yearly by default
-            if let offering = offerings?.current {
-                selectedPackage = offering.availablePackages.first {
-                    $0.identifier.contains("yearly") || $0.packageType == .annual
-                } ?? offering.availablePackages.first
+            guard let offering = offerings?.current else { return }
+            let initialPackage = offering.availablePackages.first(where: Self.isAnnual)
+                ?? offering.availablePackages.first
+            if let initialPackage {
+                select(initialPackage)
             }
         } catch {
             errorMessage = error.localizedDescription
             showingError = true
         }
     }
-    
+
     private func purchaseSelectedPackage() async {
         guard let package = selectedPackage else { return }
-        
+
         isLoading = true
         defer { isLoading = false }
-        
+
         do {
-            _ = try await subscriptionManager.purchase(package: package)
+            let customerInfo = try await subscriptionManager.purchase(package: package)
+            onPurchaseCompleted?(customerInfo)
             showingSuccess = true
         } catch {
             errorMessage = error.localizedDescription
             showingError = true
         }
     }
-    
+
     private func restorePurchases() async {
         isLoading = true
         defer { isLoading = false }
 
         do {
-            _ = try await subscriptionManager.restorePurchases()
-
-            // Fall back to syncPurchases for Apple promo/offer code redemptions.
+            var customerInfo = try await subscriptionManager.restorePurchases()
             if !subscriptionManager.hasProAccess() {
-                _ = try await subscriptionManager.syncPurchases()
+                customerInfo = try await subscriptionManager.syncPurchases()
             }
 
             if subscriptionManager.hasProAccess() {
+                onRestoreCompleted?(customerInfo)
                 showingSuccess = true
             } else {
                 errorMessage = "No previous purchases found. If you redeemed a promo code, make sure it was applied in the App Store and try again."
@@ -416,26 +394,44 @@ struct CustomRoundsPaywallView: View {
             showingError = true
         }
     }
-}
 
-// MARK: - Feature Row
+    private nonisolated static func isAnnual(_ package: Package) -> Bool {
+        package.identifier.localizedCaseInsensitiveContains("yearly")
+            || package.packageType == .annual
+    }
+
+    private static func periodText(_ period: SubscriptionPeriod?) -> String {
+        guard let period else { return "billing period" }
+        return periodText(period, value: period.value)
+    }
+
+    private static func periodText(_ period: SubscriptionPeriod, value: Int) -> String {
+        let unit: String
+        switch period.unit {
+        case .day: unit = value == 1 ? "day" : "days"
+        case .week: unit = value == 1 ? "week" : "weeks"
+        case .month: unit = value == 1 ? "month" : "months"
+        case .year: unit = value == 1 ? "year" : "years"
+        @unknown default: unit = "periods"
+        }
+        return value == 1 ? unit : "\(value) \(unit)"
+    }
+}
 
 struct PaywallFeatureRow: View {
     let icon: String
     let title: String
     let description: String
-    
+
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
             Image(systemName: icon)
-                .font(.title2)
+                .font(.title3)
                 .foregroundStyle(.blue)
-                .frame(width: 32)
-            
+                .frame(width: 28)
+
             VStack(alignment: .leading, spacing: 4) {
-                Text(title)
-                    .font(.headline)
-                
+                Text(title).font(.headline)
                 Text(description)
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
@@ -444,101 +440,61 @@ struct PaywallFeatureRow: View {
     }
 }
 
-// MARK: - Package Card
-
 struct PaywallPackageCard: View {
     let package: Package
     let isSelected: Bool
+    let detailText: String
     let onTap: () -> Void
-    
-    private var isPopular: Bool {
-        package.identifier.contains("yearly") || package.packageType == .annual
-    }
-    
-    private var periodDescription: String {
-        guard let period = package.storeProduct.subscriptionPeriod else {
-            return package.identifier.contains("lifetime") ? "One-time purchase" : ""
-        }
-        
-        switch period.unit {
-        case .day:
-            return period.value == 1 ? "Billed daily" : "Billed every \(period.value) days"
-        case .week:
-            return period.value == 1 ? "Billed weekly" : "Billed every \(period.value) weeks"
-        case .month:
-            return period.value == 1 ? "Billed monthly" : "Billed every \(period.value) months"
-        case .year:
-            return period.value == 1 ? "Billed annually" : "Billed every \(period.value) years"
-        @unknown default:
-            return ""
+
+    private var planTitle: String {
+        switch package.packageType {
+        case .annual: return "Annual"
+        case .lifetime: return "Lifetime"
+        case .monthly: return "Monthly"
+        case .sixMonth: return "6 months"
+        case .threeMonth: return "3 months"
+        case .twoMonth: return "2 months"
+        case .weekly: return "Weekly"
+        default: return package.storeProduct.localizedTitle
         }
     }
-    
+
     var body: some View {
         Button(action: onTap) {
-            VStack(alignment: .leading, spacing: 12) {
-                HStack {
-                    VStack(alignment: .leading, spacing: 4) {
-                        HStack {
-                            Text(package.storeProduct.localizedTitle)
-                                .font(.headline)
-                            
-                            if isPopular {
-                                Text("POPULAR")
-                                    .font(.caption2)
-                                    .bold()
-                                    .padding(.horizontal, 8)
-                                    .padding(.vertical, 4)
-                                    .background(Color.blue)
-                                    .foregroundStyle(.white)
-                                    .cornerRadius(4)
-                            }
-                        }
-                        
-                        Text(package.storeProduct.localizedDescription)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-                    
-                    Spacer()
-                    
-                    VStack(alignment: .trailing, spacing: 4) {
-                        Text(package.localizedPriceString)
-                            .font(.title3)
-                            .bold()
-                        
-                        if isPopular {
-                            Text("Save 40%")
-                                .font(.caption)
-                                .foregroundStyle(.green)
-                        }
-                    }
-                }
-                
-                if !periodDescription.isEmpty {
-                    Text(periodDescription)
-                        .font(.caption)
+            HStack(spacing: 12) {
+                Image(systemName: isSelected ? "largecircle.fill.circle" : "circle")
+                    .font(.title3)
+                    .foregroundStyle(isSelected ? .blue : .secondary)
+
+                VStack(alignment: .leading, spacing: 5) {
+                    Text(planTitle)
+                        .font(.headline)
+                        .foregroundStyle(.primary)
+                    Text(detailText)
+                        .font(.subheadline)
                         .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
+
+                Spacer(minLength: 8)
+
+                Text(package.localizedPriceString)
+                    .font(.headline)
+                    .foregroundStyle(.primary)
             }
-            .padding()
-            .background(isSelected ? Color.blue.opacity(0.1) : Color(.systemGray6))
-            .overlay(
-                RoundedRectangle(cornerRadius: 12)
+            .padding(15)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(isSelected ? Color.blue.opacity(0.08) : Color(.secondarySystemGroupedBackground))
+            .clipShape(RoundedRectangle(cornerRadius: 14))
+            .overlay {
+                RoundedRectangle(cornerRadius: 14)
                     .stroke(isSelected ? Color.blue : Color.clear, lineWidth: 2)
-            )
-            .cornerRadius(12)
+            }
         }
         .buttonStyle(.plain)
     }
 }
 
-// MARK: - Previews
-
-#Preview("RevenueCat Paywall") {
+#Preview("Rounds paywall") {
     RoundsPaywallView()
-}
-
-#Preview("Custom Paywall") {
-    CustomRoundsPaywallView()
 }

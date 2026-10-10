@@ -1,0 +1,92 @@
+{
+  "appPolicies": {
+    "eula": "",
+    "policies": [
+      {
+        "locale": "en_US",
+        "policyText": "",
+        "policyURL": ""
+      }
+    ]
+  },
+  "identifier": "7B62A41D",
+  "nonRenewingSubscriptions": [],
+  "products": [
+    {
+      "displayPrice": "59.99",
+      "familyShareable": false,
+      "internalID": "B7C0A2F1",
+      "localizations": [
+        {
+          "description": "Rounds Pro Lifetime",
+          "displayName": "Rounds Pro Lifetime",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "03",
+      "referenceName": "Rounds Pro Lifetime",
+      "type": "NonConsumable"
+    }
+  ],
+  "settings": {
+    "_failTransactionsEnabled": false,
+    "_locale": "en_US",
+    "_storefront": "USA"
+  },
+  "subscriptionGroups": [
+    {
+      "id": "AD3B9D47",
+      "localizations": [
+        {
+          "description": "Rounds Pro auto-renewable plans",
+          "displayName": "Rounds Pro",
+          "locale": "en_US"
+        }
+      ],
+      "name": "Rounds Pro",
+      "subscriptions": [
+        {
+          "adHocOffers": [],
+          "codeOffers": [],
+          "displayPrice": "39.99",
+          "familyShareable": false,
+          "groupNumber": 1,
+          "internalID": "6F7E8C91",
+          "introductoryOffer": {
+            "billingPlanType": "BILLED_UPFRONT",
+            "internalID": "1E8A4B62",
+            "numberOfPeriods": 1,
+            "paymentMode": "free",
+            "subscriptionPeriod": "P2W"
+          },
+          "introductoryOffers": [
+            {
+              "billingPlanType": "BILLED_UPFRONT",
+              "internalID": "1E8A4B62",
+              "numberOfPeriods": 1,
+              "paymentMode": "free",
+              "subscriptionPeriod": "P2W"
+            }
+          ],
+          "localizations": [
+            {
+              "description": "Rounds Pro Annual subscription",
+              "displayName": "Rounds Pro Annual",
+              "locale": "en_US"
+            }
+          ],
+          "productID": "02",
+          "recurringSubscriptionPeriod": "P1Y",
+          "referenceName": "Rounds Pro Annual",
+          "subscriptionGroupID": "AD3B9D47",
+          "type": "RecurringSubscription",
+          "winbackOffers": []
+        }
+      ]
+    }
+  ],
+  "version": {
+    "major": 4,
+    "minor": 0
+  }
+}
