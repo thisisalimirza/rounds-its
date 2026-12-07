@@ -13,6 +13,8 @@ import SwiftData
 /// Where a miss happened.
 enum MissSource: String, CaseIterable, Codable {
     case dailyCase, randomCase, browseCase, connections, ddxChallenge, ddxBuilder
+    /// Written by the web Rounds Hospital at the end of each stay: a missed diagnosis or mismanaged care.
+    case hospital
 
     var displayName: String {
         switch self {
@@ -22,6 +24,7 @@ enum MissSource: String, CaseIterable, Codable {
         case .connections: return "Case Connections"
         case .ddxChallenge: return "Differential Challenge"
         case .ddxBuilder: return "Differential Builder"
+        case .hospital: return "Rounds Hospital"
         }
     }
 
@@ -31,6 +34,7 @@ enum MissSource: String, CaseIterable, Codable {
         case .connections: return "square.grid.2x2.fill"
         case .ddxChallenge: return "list.bullet.rectangle.portrait.fill"
         case .ddxBuilder: return "stethoscope"
+        case .hospital: return "building.2.fill"
         }
     }
 
