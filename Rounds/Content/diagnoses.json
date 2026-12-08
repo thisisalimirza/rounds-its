@@ -1,812 +1,89 @@
 [
   {
-    "slug": "myocardial-infarction",
-    "canonical_name": "Myocardial Infarction",
+    "slug": "abdominal-aortic-aneurysm",
+    "canonical_name": "Abdominal Aortic Aneurysm",
     "alternative_names": [
-      "MI",
-      "Heart Attack",
-      "Acute MI",
-      "STEMI",
-      "NSTEMI"
+      "AAA",
+      "Tripple A"
     ],
-    "category": "Cardiology"
+    "category": "Vascular",
+    "updated_at": "2026-11-21T19:44:07.69731+00:00"
   },
   {
-    "slug": "aortic-dissection",
-    "canonical_name": "Aortic Dissection",
-    "alternative_names": [
-      "Dissecting Aortic Aneurysm"
-    ],
-    "category": "Cardiology"
-  },
-  {
-    "slug": "acute-pericarditis",
-    "canonical_name": "Acute Pericarditis",
-    "alternative_names": [
-      "Pericarditis"
-    ],
-    "category": "Cardiology"
-  },
-  {
-    "slug": "infective-endocarditis",
-    "canonical_name": "Infective Endocarditis",
-    "alternative_names": [
-      "IE",
-      "Bacterial Endocarditis",
-      "Endocarditis"
-    ],
-    "category": "Cardiology"
-  },
-  {
-    "slug": "wpw-syndrome",
-    "canonical_name": "Wolff-Parkinson-White Syndrome",
-    "alternative_names": [
-      "WPW",
-      "WPW Syndrome",
-      "Wolff Parkinson White"
-    ],
-    "category": "Cardiology"
-  },
-  {
-    "slug": "hypertrophic-cardiomyopathy",
-    "canonical_name": "Hypertrophic Cardiomyopathy",
-    "alternative_names": [
-      "HCM",
-      "HOCM",
-      "Hypertrophic Obstructive Cardiomyopathy"
-    ],
-    "category": "Cardiology"
-  },
-  {
-    "slug": "atrial-fibrillation",
-    "canonical_name": "Atrial Fibrillation",
-    "alternative_names": [
-      "AFib",
-      "AF",
-      "A-Fib"
-    ],
-    "category": "Cardiology"
-  },
-  {
-    "slug": "acute-rheumatic-fever",
-    "canonical_name": "Acute Rheumatic Fever",
-    "alternative_names": [
-      "Rheumatic Fever",
-      "ARF"
-    ],
-    "category": "Cardiology"
-  },
-  {
-    "slug": "cardiac-tamponade",
-    "canonical_name": "Cardiac Tamponade",
-    "alternative_names": [
-      "Tamponade",
-      "Pericardial Tamponade"
-    ],
-    "category": "Cardiology"
-  },
-  {
-    "slug": "dilated-cardiomyopathy",
-    "canonical_name": "Dilated Cardiomyopathy",
-    "alternative_names": [
-      "DCM"
-    ],
-    "category": "Cardiology"
-  },
-  {
-    "slug": "mitral-regurgitation",
-    "canonical_name": "Mitral Regurgitation",
-    "alternative_names": [
-      "MR",
-      "Mitral Insufficiency"
-    ],
-    "category": "Cardiology"
-  },
-  {
-    "slug": "aortic-stenosis",
-    "canonical_name": "Aortic Stenosis",
-    "alternative_names": [
-      "AS"
-    ],
-    "category": "Cardiology"
-  },
-  {
-    "slug": "ventricular-septal-defect",
-    "canonical_name": "Ventricular Septal Defect",
-    "alternative_names": [
-      "VSD"
-    ],
-    "category": "Cardiology"
-  },
-  {
-    "slug": "coarctation-of-aorta",
-    "canonical_name": "Coarctation of the Aorta",
-    "alternative_names": [
-      "Aortic Coarctation",
-      "CoA"
-    ],
-    "category": "Cardiology"
-  },
-  {
-    "slug": "tetralogy-of-fallot",
-    "canonical_name": "Tetralogy of Fallot",
-    "alternative_names": [
-      "TOF",
-      "Tet Spell",
-      "Tetralogy of Fallot - Tet Spell"
-    ],
-    "category": "Cardiology"
-  },
-  {
-    "slug": "restrictive-cardiomyopathy",
-    "canonical_name": "Restrictive Cardiomyopathy",
-    "alternative_names": [
-      "RCM"
-    ],
-    "category": "Cardiology"
-  },
-  {
-    "slug": "takotsubo-cardiomyopathy",
-    "canonical_name": "Takotsubo Cardiomyopathy",
-    "alternative_names": [
-      "Broken Heart Syndrome",
-      "Stress Cardiomyopathy"
-    ],
-    "category": "Cardiology"
-  },
-  {
-    "slug": "mitral-stenosis",
-    "canonical_name": "Mitral Stenosis",
-    "alternative_names": [
-      "MS"
-    ],
-    "category": "Cardiology"
-  },
-  {
-    "slug": "aortic-regurgitation",
-    "canonical_name": "Aortic Regurgitation",
-    "alternative_names": [
-      "AR",
-      "Aortic Insufficiency"
-    ],
-    "category": "Cardiology"
-  },
-  {
-    "slug": "atrial-septal-defect",
-    "canonical_name": "Atrial Septal Defect",
-    "alternative_names": [
-      "ASD"
-    ],
-    "category": "Cardiology"
-  },
-  {
-    "slug": "patent-ductus-arteriosus",
-    "canonical_name": "Patent Ductus Arteriosus",
-    "alternative_names": [
-      "PDA"
-    ],
-    "category": "Cardiology"
-  },
-  {
-    "slug": "dressler-syndrome",
-    "canonical_name": "Dressler Syndrome",
-    "alternative_names": [
-      "Post-MI Pericarditis",
-      "Postmyocardial Infarction Syndrome"
-    ],
-    "category": "Cardiology"
-  },
-  {
-    "slug": "myocarditis",
-    "canonical_name": "Myocarditis",
-    "alternative_names": [
-      "Viral Myocarditis"
-    ],
-    "category": "Cardiology"
-  },
-  {
-    "slug": "pulmonary-hypertension",
-    "canonical_name": "Pulmonary Hypertension",
-    "alternative_names": [
-      "PH",
-      "PAH",
-      "Pulmonary Arterial Hypertension"
-    ],
-    "category": "Cardiology"
-  },
-  {
-    "slug": "tricuspid-regurgitation",
-    "canonical_name": "Tricuspid Regurgitation",
-    "alternative_names": [
-      "TR"
-    ],
-    "category": "Cardiology"
-  },
-  {
-    "slug": "pulmonic-stenosis",
-    "canonical_name": "Pulmonic Stenosis",
-    "alternative_names": [
-      "PS",
-      "Pulmonary Stenosis"
-    ],
-    "category": "Cardiology"
-  },
-  {
-    "slug": "brugada-syndrome",
-    "canonical_name": "Brugada Syndrome",
-    "alternative_names": [
-      "Brugada"
-    ],
-    "category": "Cardiology"
-  },
-  {
-    "slug": "long-qt-syndrome",
-    "canonical_name": "Long QT Syndrome",
-    "alternative_names": [
-      "LQTS"
-    ],
-    "category": "Cardiology"
-  },
-  {
-    "slug": "transposition-great-arteries",
-    "canonical_name": "Transposition of Great Arteries",
-    "alternative_names": [
-      "TGA",
-      "D-TGA"
-    ],
-    "category": "Cardiology"
-  },
-  {
-    "slug": "eisenmenger-syndrome",
-    "canonical_name": "Eisenmenger Syndrome",
-    "alternative_names": [
-      "Eisenmenger"
-    ],
-    "category": "Cardiology"
-  },
-  {
-    "slug": "sick-sinus-syndrome",
-    "canonical_name": "Sick Sinus Syndrome",
-    "alternative_names": [
-      "SSS",
-      "Sinus Node Dysfunction"
-    ],
-    "category": "Cardiology"
-  },
-  {
-    "slug": "patent-foramen-ovale",
-    "canonical_name": "Patent Foramen Ovale",
-    "alternative_names": [
-      "PFO"
-    ],
-    "category": "Cardiology"
-  },
-  {
-    "slug": "multiple-sclerosis",
-    "canonical_name": "Multiple Sclerosis",
-    "alternative_names": [
-      "MS"
-    ],
-    "category": "Neurology"
-  },
-  {
-    "slug": "subarachnoid-hemorrhage",
-    "canonical_name": "Subarachnoid Hemorrhage",
-    "alternative_names": [
-      "SAH"
-    ],
-    "category": "Neurology"
-  },
-  {
-    "slug": "myasthenia-gravis",
-    "canonical_name": "Myasthenia Gravis",
-    "alternative_names": [
-      "MG"
-    ],
-    "category": "Neurology"
-  },
-  {
-    "slug": "guillain-barre-syndrome",
-    "canonical_name": "Guillain-Barre Syndrome",
-    "alternative_names": [
-      "GBS",
-      "Guillain Barre",
-      "Guillain-Barre"
-    ],
-    "category": "Neurology"
-  },
-  {
-    "slug": "parkinson-disease",
-    "canonical_name": "Parkinson Disease",
-    "alternative_names": [
-      "PD",
-      "Parkinson's Disease",
-      "Parkinsons"
-    ],
-    "category": "Neurology"
-  },
-  {
-    "slug": "alzheimer-disease",
-    "canonical_name": "Alzheimer Disease",
-    "alternative_names": [
-      "AD",
-      "Alzheimer's Disease",
-      "Alzheimers"
-    ],
-    "category": "Neurology"
-  },
-  {
-    "slug": "ischemic-stroke",
-    "canonical_name": "Ischemic Stroke",
-    "alternative_names": [
-      "Stroke",
-      "CVA",
-      "Cerebrovascular Accident"
-    ],
-    "category": "Neurology"
-  },
-  {
-    "slug": "migraine",
-    "canonical_name": "Migraine",
-    "alternative_names": [
-      "Migraine Headache"
-    ],
-    "category": "Neurology"
-  },
-  {
-    "slug": "seizure-disorder",
-    "canonical_name": "Seizure Disorder",
-    "alternative_names": [
-      "Epilepsy",
-      "Seizures"
-    ],
-    "category": "Neurology"
-  },
-  {
-    "slug": "huntington-disease",
-    "canonical_name": "Huntington Disease",
-    "alternative_names": [
-      "HD",
-      "Huntington's Disease",
-      "Huntingtons"
-    ],
-    "category": "Neurology"
-  },
-  {
-    "slug": "bells-palsy",
-    "canonical_name": "Bell's Palsy",
-    "alternative_names": [
-      "Bells Palsy",
-      "Bell Palsy"
-    ],
-    "category": "Neurology"
-  },
-  {
-    "slug": "als",
-    "canonical_name": "Amyotrophic Lateral Sclerosis",
-    "alternative_names": [
-      "ALS",
-      "Lou Gehrig Disease",
-      "Lou Gehrig's Disease"
-    ],
-    "category": "Neurology"
-  },
-  {
-    "slug": "pseudotumor-cerebri",
-    "canonical_name": "Pseudotumor Cerebri",
-    "alternative_names": [
-      "Idiopathic Intracranial Hypertension",
-      "IIH"
-    ],
-    "category": "Neurology"
-  },
-  {
-    "slug": "normal-pressure-hydrocephalus",
-    "canonical_name": "Normal Pressure Hydrocephalus",
-    "alternative_names": [
-      "NPH"
-    ],
-    "category": "Neurology"
-  },
-  {
-    "slug": "wernicke-encephalopathy",
-    "canonical_name": "Wernicke Encephalopathy",
-    "alternative_names": [
-      "Wernicke's Encephalopathy",
-      "Wernicke-Korsakoff"
-    ],
-    "category": "Neurology"
-  },
-  {
-    "slug": "central-pontine-myelinolysis",
-    "canonical_name": "Central Pontine Myelinolysis",
-    "alternative_names": [
-      "CPM",
-      "Osmotic Demyelination Syndrome"
-    ],
-    "category": "Neurology"
-  },
-  {
-    "slug": "trigeminal-neuralgia",
-    "canonical_name": "Trigeminal Neuralgia",
-    "alternative_names": [
-      "Tic Douloureux"
-    ],
-    "category": "Neurology"
-  },
-  {
-    "slug": "creutzfeldt-jakob-disease",
-    "canonical_name": "Creutzfeldt-Jakob Disease",
-    "alternative_names": [
-      "CJD",
-      "Creutzfeldt Jakob"
-    ],
-    "category": "Neurology"
-  },
-  {
-    "slug": "friedreich-ataxia",
-    "canonical_name": "Friedreich Ataxia",
-    "alternative_names": [
-      "Friedreich's Ataxia"
-    ],
-    "category": "Neurology"
-  },
-  {
-    "slug": "charcot-marie-tooth",
-    "canonical_name": "Charcot-Marie-Tooth Disease",
-    "alternative_names": [
-      "CMT"
-    ],
-    "category": "Neurology"
-  },
-  {
-    "slug": "syringomyelia",
-    "canonical_name": "Syringomyelia",
-    "alternative_names": [
-      "Syrinx"
-    ],
-    "category": "Neurology"
-  },
-  {
-    "slug": "chiari-malformation",
-    "canonical_name": "Posterior Fossa Malformations - Chiari",
-    "alternative_names": [
-      "Chiari Malformation",
-      "Arnold-Chiari"
-    ],
-    "category": "Neurology"
-  },
-  {
-    "slug": "lambert-eaton",
-    "canonical_name": "Lambert-Eaton Myasthenic Syndrome",
-    "alternative_names": [
-      "LEMS",
-      "Lambert Eaton"
-    ],
-    "category": "Neurology"
-  },
-  {
-    "slug": "vertebrobasilar-insufficiency",
-    "canonical_name": "Vertebrobasilar Insufficiency",
-    "alternative_names": [
-      "VBI"
-    ],
-    "category": "Neurology"
-  },
-  {
-    "slug": "cavernous-sinus-thrombosis",
-    "canonical_name": "Cavernous Sinus Thrombosis",
-    "alternative_names": [
-      "CST"
-    ],
-    "category": "Neurology"
-  },
-  {
-    "slug": "subdural-hematoma",
-    "canonical_name": "Subdural Hematoma",
-    "alternative_names": [
-      "SDH"
-    ],
-    "category": "Neurology"
-  },
-  {
-    "slug": "epidural-hematoma",
-    "canonical_name": "Epidural Hematoma",
-    "alternative_names": [
-      "EDH"
-    ],
-    "category": "Neurology"
-  },
-  {
-    "slug": "tia",
-    "canonical_name": "Transient Ischemic Attack",
-    "alternative_names": [
-      "TIA",
-      "Mini Stroke"
-    ],
-    "category": "Neurology"
-  },
-  {
-    "slug": "essential-tremor",
-    "canonical_name": "Benign Essential Tremor",
-    "alternative_names": [
-      "Essential Tremor"
-    ],
-    "category": "Neurology"
-  },
-  {
-    "slug": "neurofibromatosis-1",
-    "canonical_name": "Neurofibromatosis Type 1",
-    "alternative_names": [
-      "NF1",
-      "Von Recklinghausen Disease"
-    ],
-    "category": "Neurology"
-  },
-  {
-    "slug": "tuberous-sclerosis",
-    "canonical_name": "Tuberous Sclerosis",
-    "alternative_names": [
-      "TSC"
-    ],
-    "category": "Neurology"
-  },
-  {
-    "slug": "glioblastoma",
-    "canonical_name": "Glioblastoma Multiforme",
-    "alternative_names": [
-      "GBM",
-      "Grade IV Astrocytoma",
-      "Glioblastoma"
-    ],
-    "category": "Neurology"
-  },
-  {
-    "slug": "pulmonary-embolism",
-    "canonical_name": "Pulmonary Embolism",
-    "alternative_names": [
-      "PE"
-    ],
-    "category": "Pulmonology"
-  },
-  {
-    "slug": "sarcoidosis",
-    "canonical_name": "Sarcoidosis",
-    "alternative_names": [
-      "Sarcoid"
-    ],
-    "category": "Pulmonology"
-  },
-  {
-    "slug": "asthma-exacerbation",
-    "canonical_name": "Asthma Exacerbation",
-    "alternative_names": [
-      "Asthma Attack",
-      "Acute Asthma"
-    ],
-    "category": "Pulmonology"
-  },
-  {
-    "slug": "pneumothorax",
-    "canonical_name": "Pneumothorax",
-    "alternative_names": [
-      "Collapsed Lung"
-    ],
-    "category": "Pulmonology"
-  },
-  {
-    "slug": "tension-pneumothorax",
-    "canonical_name": "Tension Pneumothorax",
+    "slug": "acanthosis-nigricans",
+    "canonical_name": "Acanthosis Nigricans",
     "alternative_names": [],
-    "category": "Pulmonology"
+    "category": "Dermatology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
   },
   {
-    "slug": "copd",
-    "canonical_name": "Chronic Obstructive Pulmonary Disease",
+    "slug": "ace-inhibitor-side-effects",
+    "canonical_name": "ACE Inhibitor Side Effects",
     "alternative_names": [
-      "COPD",
-      "Emphysema",
-      "Chronic Bronchitis"
+      "ACEi side effects"
     ],
-    "category": "Pulmonology"
+    "category": "Pharmacology",
+    "updated_at": "2026-10-20T17:31:34.231825+00:00"
   },
   {
-    "slug": "cystic-fibrosis",
-    "canonical_name": "Cystic Fibrosis",
+    "slug": "acetaminophen-toxicity",
+    "canonical_name": "Acetaminophen Toxicity",
     "alternative_names": [
-      "CF"
+      "Tylenol Overdose",
+      "Tylenol Toxicity"
     ],
-    "category": "Pulmonology"
+    "category": "Toxicology",
+    "updated_at": "2026-10-20T17:31:44.977972+00:00"
   },
   {
-    "slug": "idiopathic-pulmonary-fibrosis",
-    "canonical_name": "Idiopathic Pulmonary Fibrosis",
+    "slug": "achalasia",
+    "canonical_name": "Achalasia",
     "alternative_names": [
-      "IPF"
+      "Cardiospasm"
     ],
-    "category": "Pulmonology"
+    "category": "Gastroenterology",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
   },
   {
-    "slug": "community-acquired-pneumonia",
-    "canonical_name": "Community-Acquired Pneumonia",
-    "alternative_names": [
-      "CAP",
-      "Pneumonia"
-    ],
-    "category": "Pulmonology"
-  },
-  {
-    "slug": "sleep-apnea",
-    "canonical_name": "Sleep Apnea",
-    "alternative_names": [
-      "OSA",
-      "Obstructive Sleep Apnea"
-    ],
-    "category": "Pulmonology"
-  },
-  {
-    "slug": "lung-adenocarcinoma",
-    "canonical_name": "Lung Adenocarcinoma",
-    "alternative_names": [
-      "Lung Cancer",
-      "NSCLC"
-    ],
-    "category": "Pulmonology"
-  },
-  {
-    "slug": "alpha-1-antitrypsin-deficiency",
-    "canonical_name": "Alpha-1 Antitrypsin Deficiency",
-    "alternative_names": [
-      "A1AT Deficiency",
-      "Alpha-1"
-    ],
-    "category": "Pulmonology"
-  },
-  {
-    "slug": "aspiration-pneumonia",
-    "canonical_name": "Aspiration Pneumonia",
+    "slug": "achondroplasia",
+    "canonical_name": "Achondroplasia",
     "alternative_names": [],
-    "category": "Pulmonology"
+    "category": "Genetics",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
   },
   {
-    "slug": "bronchiectasis",
-    "canonical_name": "Bronchiectasis",
+    "slug": "acromegaly",
+    "canonical_name": "Acromegaly",
+    "alternative_names": [
+      "Growth Hormone Excess"
+    ],
+    "category": "Endocrinology",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "actinic-keratosis",
+    "canonical_name": "Actinic Keratosis",
+    "alternative_names": [
+      "Solar Keratosis"
+    ],
+    "category": "Dermatology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "actinomycosis",
+    "canonical_name": "Actinomycosis",
     "alternative_names": [],
-    "category": "Pulmonology"
+    "category": "Infectious Disease",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
   },
   {
-    "slug": "hypersensitivity-pneumonitis",
-    "canonical_name": "Hypersensitivity Pneumonitis",
+    "slug": "acute-bacterial-sinusitis",
+    "canonical_name": "Acute Bacterial Sinusitis",
     "alternative_names": [
-      "HP",
-      "Extrinsic Allergic Alveolitis"
+      "Sinusitis"
     ],
-    "category": "Pulmonology"
-  },
-  {
-    "slug": "ards",
-    "canonical_name": "Acute Respiratory Distress Syndrome",
-    "alternative_names": [
-      "ARDS"
-    ],
-    "category": "Pulmonology"
-  },
-  {
-    "slug": "silicosis",
-    "canonical_name": "Silicosis",
-    "alternative_names": [],
-    "category": "Pulmonology"
-  },
-  {
-    "slug": "asbestosis",
-    "canonical_name": "Asbestosis",
-    "alternative_names": [],
-    "category": "Pulmonology"
-  },
-  {
-    "slug": "small-cell-lung-cancer",
-    "canonical_name": "Small Cell Lung Cancer",
-    "alternative_names": [
-      "SCLC"
-    ],
-    "category": "Pulmonology"
-  },
-  {
-    "slug": "mesothelioma",
-    "canonical_name": "Mesothelioma",
-    "alternative_names": [
-      "Malignant Mesothelioma"
-    ],
-    "category": "Pulmonology"
-  },
-  {
-    "slug": "pancoast-tumor",
-    "canonical_name": "Pancoast Tumor",
-    "alternative_names": [
-      "Superior Sulcus Tumor"
-    ],
-    "category": "Pulmonology"
-  },
-  {
-    "slug": "granulomatosis-with-polyangiitis",
-    "canonical_name": "Granulomatosis with Polyangiitis",
-    "alternative_names": [
-      "Wegener Granulomatosis",
-      "Wegener's Granulomatosis",
-      "GPA"
-    ],
-    "category": "Pulmonology"
-  },
-  {
-    "slug": "churg-strauss-syndrome",
-    "canonical_name": "Churg-Strauss Syndrome",
-    "alternative_names": [
-      "Eosinophilic Granulomatosis with Polyangiitis",
-      "EGPA",
-      "Churg Strauss Syndrome"
-    ],
-    "category": "Pulmonology"
-  },
-  {
-    "slug": "kartagener-syndrome",
-    "canonical_name": "Kartagener Syndrome",
-    "alternative_names": [
-      "Primary Ciliary Dyskinesia",
-      "Kartagener Syndrome Ciliary Defect"
-    ],
-    "category": "Pulmonology"
-  },
-  {
-    "slug": "hamartoma",
-    "canonical_name": "Hamartoma",
-    "alternative_names": [
-      "Pulmonary Hamartoma"
-    ],
-    "category": "Pulmonology"
-  },
-  {
-    "slug": "loeffler-syndrome",
-    "canonical_name": "Loeffler Syndrome",
-    "alternative_names": [
-      "Loffler Syndrome",
-      "Simple Pulmonary Eosinophilia"
-    ],
-    "category": "Pulmonology"
-  },
-  {
-    "slug": "crohns-disease",
-    "canonical_name": "Crohn's Disease",
-    "alternative_names": [
-      "Crohn Disease",
-      "Crohns",
-      "Regional Enteritis"
-    ],
-    "category": "Gastroenterology"
-  },
-  {
-    "slug": "ulcerative-colitis",
-    "canonical_name": "Ulcerative Colitis",
-    "alternative_names": [
-      "UC"
-    ],
-    "category": "Gastroenterology"
-  },
-  {
-    "slug": "appendicitis",
-    "canonical_name": "Appendicitis",
-    "alternative_names": [
-      "Acute Appendicitis"
-    ],
-    "category": "Gastroenterology"
-  },
-  {
-    "slug": "celiac-disease",
-    "canonical_name": "Celiac Disease",
-    "alternative_names": [
-      "Celiac Sprue",
-      "Gluten Enteropathy"
-    ],
-    "category": "Gastroenterology"
+    "category": "ENT",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
   },
   {
     "slug": "acute-cholecystitis",
@@ -814,241 +91,17 @@
     "alternative_names": [
       "Cholecystitis"
     ],
-    "category": "Gastroenterology"
+    "category": "Gastroenterology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
   },
   {
-    "slug": "hepatic-encephalopathy",
-    "canonical_name": "Hepatic Encephalopathy",
+    "slug": "acute-interstitial-nephritis",
+    "canonical_name": "Acute Interstitial Nephritis",
     "alternative_names": [
-      "HE"
+      "AIN"
     ],
-    "category": "Gastroenterology"
-  },
-  {
-    "slug": "peptic-ulcer-disease",
-    "canonical_name": "Peptic Ulcer Disease",
-    "alternative_names": [
-      "PUD",
-      "Gastric Ulcer",
-      "Duodenal Ulcer"
-    ],
-    "category": "Gastroenterology"
-  },
-  {
-    "slug": "esophageal-varices",
-    "canonical_name": "Esophageal Varices",
-    "alternative_names": [
-      "Varices"
-    ],
-    "category": "Gastroenterology"
-  },
-  {
-    "slug": "diverticulitis",
-    "canonical_name": "Diverticulitis",
-    "alternative_names": [
-      "Acute Diverticulitis"
-    ],
-    "category": "Gastroenterology"
-  },
-  {
-    "slug": "primary-sclerosing-cholangitis",
-    "canonical_name": "Primary Sclerosing Cholangitis",
-    "alternative_names": [
-      "PSC"
-    ],
-    "category": "Gastroenterology"
-  },
-  {
-    "slug": "alcoholic-hepatitis",
-    "canonical_name": "Alcoholic Hepatitis",
-    "alternative_names": [],
-    "category": "Gastroenterology"
-  },
-  {
-    "slug": "acute-pancreatitis",
-    "canonical_name": "Acute Pancreatitis",
-    "alternative_names": [
-      "Pancreatitis"
-    ],
-    "category": "Gastroenterology"
-  },
-  {
-    "slug": "achalasia",
-    "canonical_name": "Achalasia",
-    "alternative_names": [],
-    "category": "Gastroenterology"
-  },
-  {
-    "slug": "mallory-weiss-tear",
-    "canonical_name": "Mallory-Weiss Tear",
-    "alternative_names": [
-      "Mallory Weiss Syndrome"
-    ],
-    "category": "Gastroenterology"
-  },
-  {
-    "slug": "zenker-diverticulum",
-    "canonical_name": "Zenker Diverticulum",
-    "alternative_names": [
-      "Zenker's Diverticulum",
-      "Pharyngeal Pouch"
-    ],
-    "category": "Gastroenterology"
-  },
-  {
-    "slug": "barrett-esophagus",
-    "canonical_name": "Barrett Esophagus",
-    "alternative_names": [
-      "Barrett's Esophagus"
-    ],
-    "category": "Gastroenterology"
-  },
-  {
-    "slug": "primary-biliary-cholangitis",
-    "canonical_name": "Primary Biliary Cholangitis",
-    "alternative_names": [
-      "PBC",
-      "Primary Biliary Cirrhosis"
-    ],
-    "category": "Gastroenterology"
-  },
-  {
-    "slug": "whipple-disease",
-    "canonical_name": "Whipple Disease",
-    "alternative_names": [
-      "Whipple's Disease"
-    ],
-    "category": "Gastroenterology"
-  },
-  {
-    "slug": "hemochromatosis",
-    "canonical_name": "Hemochromatosis",
-    "alternative_names": [
-      "Iron Overload",
-      "Hereditary Hemochromatosis"
-    ],
-    "category": "Gastroenterology"
-  },
-  {
-    "slug": "wilson-disease",
-    "canonical_name": "Wilson Disease",
-    "alternative_names": [
-      "Wilson's Disease",
-      "Hepatolenticular Degeneration"
-    ],
-    "category": "Gastroenterology"
-  },
-  {
-    "slug": "budd-chiari-syndrome",
-    "canonical_name": "Budd-Chiari Syndrome",
-    "alternative_names": [
-      "Budd Chiari",
-      "Hepatic Vein Thrombosis"
-    ],
-    "category": "Gastroenterology"
-  },
-  {
-    "slug": "spontaneous-bacterial-peritonitis",
-    "canonical_name": "Spontaneous Bacterial Peritonitis",
-    "alternative_names": [
-      "SBP"
-    ],
-    "category": "Gastroenterology"
-  },
-  {
-    "slug": "peutz-jeghers-syndrome",
-    "canonical_name": "Peutz-Jeghers Syndrome",
-    "alternative_names": [
-      "PJS"
-    ],
-    "category": "Gastroenterology"
-  },
-  {
-    "slug": "familial-adenomatous-polyposis",
-    "canonical_name": "Familial Adenomatous Polyposis",
-    "alternative_names": [
-      "FAP"
-    ],
-    "category": "Gastroenterology"
-  },
-  {
-    "slug": "lynch-syndrome",
-    "canonical_name": "Lynch Syndrome",
-    "alternative_names": [
-      "HNPCC",
-      "Hereditary Nonpolyposis Colorectal Cancer"
-    ],
-    "category": "Gastroenterology"
-  },
-  {
-    "slug": "ogilvie-syndrome",
-    "canonical_name": "Ogilvie Syndrome",
-    "alternative_names": [
-      "Acute Colonic Pseudo-obstruction"
-    ],
-    "category": "Gastroenterology"
-  },
-  {
-    "slug": "tropical-sprue",
-    "canonical_name": "Tropical Sprue",
-    "alternative_names": [],
-    "category": "Gastroenterology"
-  },
-  {
-    "slug": "ischemic-colitis",
-    "canonical_name": "Ischemic Colitis",
-    "alternative_names": [],
-    "category": "Gastroenterology"
-  },
-  {
-    "slug": "carcinoid-tumor",
-    "canonical_name": "Carcinoid Tumor",
-    "alternative_names": [
-      "Carcinoid"
-    ],
-    "category": "Gastroenterology"
-  },
-  {
-    "slug": "mesenteric-ischemia",
-    "canonical_name": "Mesenteric Ischemia",
-    "alternative_names": [
-      "Acute Mesenteric Ischemia"
-    ],
-    "category": "Gastroenterology"
-  },
-  {
-    "slug": "pseudomembranous-colitis",
-    "canonical_name": "Pseudomembranous Colitis",
-    "alternative_names": [
-      "C. diff Colitis"
-    ],
-    "category": "Gastroenterology"
-  },
-  {
-    "slug": "clostridium-difficile-colitis",
-    "canonical_name": "Clostridium difficile Colitis",
-    "alternative_names": [
-      "C. diff",
-      "CDI",
-      "C difficile Infection"
-    ],
-    "category": "Gastroenterology"
-  },
-  {
-    "slug": "meckel-diverticulum",
-    "canonical_name": "Meckel Diverticulum",
-    "alternative_names": [
-      "Meckel's Diverticulum"
-    ],
-    "category": "Gastroenterology"
-  },
-  {
-    "slug": "gardner-syndrome",
-    "canonical_name": "Gardner Syndrome",
-    "alternative_names": [
-      "FAP with Extra-intestinal Manifestations"
-    ],
-    "category": "Gastroenterology"
+    "category": "Nephrology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
   },
   {
     "slug": "acute-kidney-injury",
@@ -1058,22 +111,84 @@
       "Acute Renal Failure",
       "ARF"
     ],
-    "category": "Nephrology"
+    "category": "Nephrology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
   },
   {
-    "slug": "nephrotic-syndrome",
-    "canonical_name": "Nephrotic Syndrome",
-    "alternative_names": [],
-    "category": "Nephrology"
-  },
-  {
-    "slug": "iga-nephropathy",
-    "canonical_name": "IgA Nephropathy",
+    "slug": "acute-lymphoblastic-leukemia",
+    "canonical_name": "Acute Lymphoblastic Leukemia",
     "alternative_names": [
-      "Berger Disease",
-      "Berger's Disease"
+      "ALL"
     ],
-    "category": "Nephrology"
+    "category": "Hematology",
+    "updated_at": "2026-11-21T19:44:07.69731+00:00"
+  },
+  {
+    "slug": "acute-myeloid-leukemia",
+    "canonical_name": "Acute Myeloid Leukemia",
+    "alternative_names": [
+      "AML"
+    ],
+    "category": "Hematology",
+    "updated_at": "2026-11-21T19:44:07.69731+00:00"
+  },
+  {
+    "slug": "acute-otitis-media",
+    "canonical_name": "Acute Otitis Media",
+    "alternative_names": [
+      "AOM",
+      "Ear Infection"
+    ],
+    "category": "ENT",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "acute-pancreatitis",
+    "canonical_name": "Acute Pancreatitis",
+    "alternative_names": [
+      "Pancreatitis"
+    ],
+    "category": "Gastroenterology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "acute-pericarditis",
+    "canonical_name": "Acute Pericarditis",
+    "alternative_names": [
+      "Pericarditis"
+    ],
+    "category": "Cardiology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "acute-promyelocytic-leukemia",
+    "canonical_name": "Acute Promyelocytic Leukemia",
+    "alternative_names": [
+      "APL",
+      "M3 AML",
+      "AMPL"
+    ],
+    "category": "Hematology",
+    "updated_at": "2026-11-21T19:44:07.69731+00:00"
+  },
+  {
+    "slug": "acute-respiratory-distress-syndrome",
+    "canonical_name": "Acute Respiratory Distress Syndrome",
+    "alternative_names": [
+      "ARDS"
+    ],
+    "category": "Pulmonology",
+    "updated_at": "2026-11-21T19:44:07.69731+00:00"
+  },
+  {
+    "slug": "acute-rheumatic-fever",
+    "canonical_name": "Acute Rheumatic Fever",
+    "alternative_names": [
+      "Rheumatic Fever",
+      "ARF"
+    ],
+    "category": "Cardiology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
   },
   {
     "slug": "acute-tubular-necrosis",
@@ -1081,144 +196,926 @@
     "alternative_names": [
       "ATN"
     ],
-    "category": "Nephrology"
+    "category": "Nephrology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
   },
   {
-    "slug": "polycystic-kidney-disease",
-    "canonical_name": "Polycystic Kidney Disease",
+    "slug": "addison-disease",
+    "canonical_name": "Addison Disease",
     "alternative_names": [
-      "PKD",
-      "ADPKD",
-      "Polycystic Kidney Disease (ADPKD)",
-      "Adult Polycystic Kidney Disease",
-      "Adult PKD"
+      "Addison's Disease",
+      "Primary Adrenal Insufficiency"
     ],
-    "category": "Nephrology"
+    "category": "Endocrinology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
   },
   {
-    "slug": "goodpasture-syndrome",
-    "canonical_name": "Goodpasture Syndrome",
+    "slug": "adenosine-deaminase-deficiency",
+    "canonical_name": "Adenosine Deaminase Deficiency",
     "alternative_names": [
-      "Anti-GBM Disease",
-      "Goodpasture's Syndrome"
+      "ADA Deficiency"
     ],
-    "category": "Nephrology"
+    "category": "Biochemistry",
+    "updated_at": "2026-10-20T17:34:15.839301+00:00"
   },
   {
-    "slug": "acute-interstitial-nephritis",
-    "canonical_name": "Acute Interstitial Nephritis",
+    "slug": "adhesive-capsulitis",
+    "canonical_name": "Adhesive capsulitis",
     "alternative_names": [
-      "AIN"
+      "Frozen shoulder"
     ],
-    "category": "Nephrology"
+    "category": "Orthopedics",
+    "updated_at": "2026-10-20T18:24:52.49936+00:00"
   },
   {
-    "slug": "renal-artery-stenosis",
-    "canonical_name": "Renal Artery Stenosis",
+    "slug": "adult-onset-still-disease",
+    "canonical_name": "Adult-Onset Still Disease",
     "alternative_names": [
-      "RAS"
+      "AOSD",
+      "Adult Still Disease"
     ],
-    "category": "Nephrology"
+    "category": "Rheumatology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
   },
   {
-    "slug": "nephrolithiasis",
-    "canonical_name": "Nephrolithiasis",
+    "slug": "african-sleeping-sickness",
+    "canonical_name": "African Sleeping Sickness",
     "alternative_names": [
-      "Kidney Stones",
-      "Renal Calculi"
+      "African Trypanosomiasis"
     ],
-    "category": "Nephrology"
+    "category": "Infectious Disease",
+    "updated_at": "2026-10-20T17:34:27.222406+00:00"
   },
   {
-    "slug": "membranous-nephropathy",
-    "canonical_name": "Membranous Nephropathy",
+    "slug": "albinism",
+    "canonical_name": "Albinism",
     "alternative_names": [
-      "Membranous Glomerulonephritis"
+      "Oculocutaneous Albinism"
     ],
-    "category": "Nephrology"
+    "category": "Biochemistry",
+    "updated_at": "2026-10-20T17:34:33.715598+00:00"
   },
   {
-    "slug": "hemolytic-uremic-syndrome",
-    "canonical_name": "Hemolytic Uremic Syndrome",
+    "slug": "alcohol-withdrawal",
+    "canonical_name": "Alcohol Withdrawal",
     "alternative_names": [
-      "HUS"
+      "Delirium Tremens",
+      "DTs"
     ],
-    "category": "Nephrology"
+    "category": "Psychiatry",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "alcoholic-hepatitis",
+    "canonical_name": "Alcoholic Hepatitis",
+    "alternative_names": [
+      "Alcoholic Liver Disease"
+    ],
+    "category": "Gastroenterology",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "alkaptonuria",
+    "canonical_name": "Alkaptonuria",
+    "alternative_names": [
+      "Homogentisic Acid Oxidase Deficiency",
+      "Ochronosis"
+    ],
+    "category": "Biochemistry",
+    "updated_at": "2026-10-20T17:34:51.196248+00:00"
+  },
+  {
+    "slug": "allergic-rhinitis",
+    "canonical_name": "Allergic Rhinitis",
+    "alternative_names": [
+      "Hay Fever"
+    ],
+    "category": "ENT",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "alpha-1-antitrypsin-deficiency",
+    "canonical_name": "Alpha-1 Antitrypsin Deficiency",
+    "alternative_names": [
+      "A1AT Deficiency",
+      "Alpha-1"
+    ],
+    "category": "Pulmonology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
   },
   {
     "slug": "alport-syndrome",
     "canonical_name": "Alport Syndrome",
-    "alternative_names": [],
-    "category": "Nephrology"
+    "alternative_names": [
+      "Hereditary Nephritis"
+    ],
+    "category": "Nephrology",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
   },
   {
-    "slug": "fanconi-syndrome",
-    "canonical_name": "Fanconi Syndrome",
+    "slug": "alzheimer-disease",
+    "canonical_name": "Alzheimer Disease",
+    "alternative_names": [
+      "AD",
+      "Alzheimer's Disease",
+      "Alzheimers",
+      "Dementia"
+    ],
+    "category": "Neurology",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "amebiasis",
+    "canonical_name": "Amebiasis",
+    "alternative_names": [
+      "Entamoeba Histolytica"
+    ],
+    "category": "Infectious Disease",
+    "updated_at": "2026-10-20T17:35:57.952002+00:00"
+  },
+  {
+    "slug": "aminoglycoside-toxicity",
+    "canonical_name": "Aminoglycoside Toxicity",
+    "alternative_names": [
+      "Gentamicin",
+      "Tobramycin"
+    ],
+    "category": "Pharmacology",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "amphotericin-b-toxicity",
+    "canonical_name": "Amphotericin B Toxicity",
+    "alternative_names": [
+      "Ampho-terrible"
+    ],
+    "category": "Pharmacology",
+    "updated_at": "2026-10-20T17:36:12.357597+00:00"
+  },
+  {
+    "slug": "amyotrophic-lateral-sclerosis",
+    "canonical_name": "Amyotrophic Lateral Sclerosis",
+    "alternative_names": [
+      "ALS",
+      "Lou Gehrig Disease",
+      "Lou Gehrig's Disease"
+    ],
+    "category": "Neurology",
+    "updated_at": "2026-11-21T19:44:07.69731+00:00"
+  },
+  {
+    "slug": "angelman-syndrome",
+    "canonical_name": "Angelman Syndrome",
+    "alternative_names": [
+      "Happy Puppet Syndrome"
+    ],
+    "category": "Genetics",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "ankylosing-spondylitis",
+    "canonical_name": "Ankylosing Spondylitis",
+    "alternative_names": [
+      "AS"
+    ],
+    "category": "Rheumatology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "anorexia-nervosa",
+    "canonical_name": "Anorexia Nervosa",
+    "alternative_names": [
+      "Anorexia"
+    ],
+    "category": "Psychiatry",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "anterior-shoulder-dislocation",
+    "canonical_name": "Anterior Shoulder Dislocation",
+    "alternative_names": [
+      "Shoulder Dislocation"
+    ],
+    "category": "Orthopedics",
+    "updated_at": "2026-10-21T15:55:57.582863+00:00"
+  },
+  {
+    "slug": "antiphospholipid-syndrome",
+    "canonical_name": "Antiphospholipid Syndrome",
+    "alternative_names": [
+      "Anti-phospholipid Syndrome",
+      "APLS",
+      "APS"
+    ],
+    "category": "Rheumatology",
+    "updated_at": "2026-12-08T16:29:34.80704+00:00"
+  },
+  {
+    "slug": "aortic-dissection",
+    "canonical_name": "Aortic Dissection",
+    "alternative_names": [
+      "Dissecting Aortic Aneurysm",
+      "Dissecting Aneurysm"
+    ],
+    "category": "Cardiology",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "aortic-regurgitation",
+    "canonical_name": "Aortic Regurgitation",
+    "alternative_names": [
+      "AR",
+      "Aortic Insufficiency"
+    ],
+    "category": "Cardiology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "aortic-stenosis",
+    "canonical_name": "Aortic Stenosis",
+    "alternative_names": [
+      "AS",
+      "Calcific Aortic Valve"
+    ],
+    "category": "Cardiology",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "aplastic-anemia",
+    "canonical_name": "Aplastic Anemia",
+    "alternative_names": [
+      "Bone Marrow Failure"
+    ],
+    "category": "Hematology",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "appendicitis",
+    "canonical_name": "Appendicitis",
+    "alternative_names": [
+      "Acute Appendicitis"
+    ],
+    "category": "Gastroenterology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "arsenic-poisoning",
+    "canonical_name": "Arsenic Poisoning",
     "alternative_names": [],
-    "category": "Nephrology"
+    "category": "Toxicology",
+    "updated_at": "2026-10-20T17:39:08.734644+00:00"
+  },
+  {
+    "slug": "asbestosis",
+    "canonical_name": "Asbestosis",
+    "alternative_names": [],
+    "category": "Pulmonology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "ascariasis",
+    "canonical_name": "Ascariasis",
+    "alternative_names": [
+      "Ascaris Lumbricoides"
+    ],
+    "category": "Infectious Disease",
+    "updated_at": "2026-10-20T17:39:23.597646+00:00"
+  },
+  {
+    "slug": "aspiration-pneumonia",
+    "canonical_name": "Aspiration Pneumonia",
+    "alternative_names": [
+      "Chemical Pneumonitis"
+    ],
+    "category": "Pulmonology",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "asthma-exacerbation",
+    "canonical_name": "Asthma Exacerbation",
+    "alternative_names": [
+      "Asthma Attack",
+      "Acute Asthma",
+      "Status Asthmaticus"
+    ],
+    "category": "Pulmonology",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "ataxia-telangiectasia",
+    "canonical_name": "Ataxia-Telangiectasia",
+    "alternative_names": [
+      "Ataxia Telangiectasia"
+    ],
+    "category": "Immunology",
+    "updated_at": "2026-10-20T17:39:43.109019+00:00"
+  },
+  {
+    "slug": "atrial-fibrillation",
+    "canonical_name": "Atrial Fibrillation",
+    "alternative_names": [
+      "AFib",
+      "AF",
+      "A-Fib"
+    ],
+    "category": "Cardiology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "atrial-septal-defect",
+    "canonical_name": "Atrial Septal Defect",
+    "alternative_names": [
+      "ASD"
+    ],
+    "category": "Cardiology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "attention-deficit-hyperactivity-disorder",
+    "canonical_name": "Attention-Deficit Hyperactivity Disorder",
+    "alternative_names": [
+      "ADHD",
+      "ADD"
+    ],
+    "category": "Psychiatry",
+    "updated_at": "2026-11-21T19:44:07.69731+00:00"
+  },
+  {
+    "slug": "autism-spectrum-disorder",
+    "canonical_name": "Autism Spectrum Disorder",
+    "alternative_names": [
+      "ASD",
+      "Autism"
+    ],
+    "category": "Psychiatry",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "autoimmune-hepatitis",
+    "canonical_name": "Autoimmune Hepatitis",
+    "alternative_names": [],
+    "category": "Infectious Disease",
+    "updated_at": "2026-10-20T17:40:18.406074+00:00"
+  },
+  {
+    "slug": "bacterial-meningitis",
+    "canonical_name": "Bacterial Meningitis",
+    "alternative_names": [
+      "Meningitis"
+    ],
+    "category": "Infectious Disease",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "barrett-esophagus",
+    "canonical_name": "Barrett Esophagus",
+    "alternative_names": [
+      "Barrett's Esophagus",
+      "Barrett's"
+    ],
+    "category": "Gastroenterology",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
   },
   {
     "slug": "bartter-syndrome",
     "canonical_name": "Bartter Syndrome",
     "alternative_names": [],
-    "category": "Nephrology"
+    "category": "Nephrology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
   },
   {
-    "slug": "gitelman-syndrome",
-    "canonical_name": "Gitelman Syndrome",
+    "slug": "basal-cell-carcinoma",
+    "canonical_name": "Basal Cell Carcinoma",
+    "alternative_names": [
+      "BCC"
+    ],
+    "category": "Dermatology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "becker-muscular-dystrophy",
+    "canonical_name": "Becker Muscular Dystrophy",
+    "alternative_names": [
+      "BMD"
+    ],
+    "category": "Genetics",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "behcet-disease",
+    "canonical_name": "Behcet Disease",
+    "alternative_names": [
+      "Behçet Disease",
+      "Behcet's Disease",
+      "Behcet's"
+    ],
+    "category": "Rheumatology",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "bell-s-palsy",
+    "canonical_name": "Bell's Palsy",
+    "alternative_names": [
+      "Idiopathic Facial Nerve Palsy",
+      "Bell Palsy"
+    ],
+    "category": "Neurology",
+    "updated_at": "2026-11-21T19:44:07.69731+00:00"
+  },
+  {
+    "slug": "benign-essential-tremor",
+    "canonical_name": "Benign Essential Tremor",
+    "alternative_names": [
+      "Essential Tremor"
+    ],
+    "category": "Neurology",
+    "updated_at": "2026-11-21T19:44:07.69731+00:00"
+  },
+  {
+    "slug": "benign-prostatic-hyperplasia",
+    "canonical_name": "Benign Prostatic Hyperplasia",
+    "alternative_names": [
+      "BPH",
+      "Enlarged Prostate"
+    ],
+    "category": "Urology",
+    "updated_at": "2026-11-21T19:44:07.69731+00:00"
+  },
+  {
+    "slug": "benzodiazepine-overdose",
+    "canonical_name": "Benzodiazepine Overdose",
+    "alternative_names": [
+      "Benzodiazepine Toxicity"
+    ],
+    "category": "Toxicology",
+    "updated_at": "2026-10-20T17:41:37.420868+00:00"
+  },
+  {
+    "slug": "bernard-soulier-syndrome",
+    "canonical_name": "Bernard-Soulier Syndrome",
     "alternative_names": [],
-    "category": "Nephrology"
+    "category": "Hematology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
   },
   {
-    "slug": "focal-segmental-glomerulosclerosis",
-    "canonical_name": "Focal Segmental Glomerulosclerosis",
+    "slug": "beta-blocker-toxicity",
+    "canonical_name": "Beta-Blocker Toxicity",
     "alternative_names": [
-      "FSGS"
+      "Beta Blocker Toxicity",
+      "Beta Blocker Overdose"
     ],
-    "category": "Nephrology"
+    "category": "Pharmacology",
+    "updated_at": "2026-10-20T17:41:54.565192+00:00"
   },
   {
-    "slug": "psgn",
-    "canonical_name": "Poststreptococcal Glomerulonephritis",
-    "alternative_names": [
-      "PSGN",
-      "Post-Streptococcal Glomerulonephritis",
-      "Post Streptococcal Glomerulonephritis"
-    ],
-    "category": "Nephrology"
+    "slug": "biliary-atresia",
+    "canonical_name": "Biliary Atresia",
+    "alternative_names": [],
+    "category": "Pediatrics",
+    "updated_at": "2026-10-20T17:42:01.27408+00:00"
   },
   {
-    "slug": "liddle-syndrome",
-    "canonical_name": "Liddle Syndrome",
+    "slug": "bipolar-disorder",
+    "canonical_name": "Bipolar Disorder",
     "alternative_names": [
-      "Pseudohyperaldosteronism"
+      "Bipolar",
+      "Manic Depression"
     ],
-    "category": "Nephrology"
+    "category": "Psychiatry",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
   },
   {
-    "slug": "rpgn",
-    "canonical_name": "Rapidly Progressive Glomerulonephritis",
+    "slug": "bisphosphonate-associated-femoral-fracture",
+    "canonical_name": "Bisphosphonate-associated femoral fracture",
     "alternative_names": [
-      "RPGN",
-      "Crescentic Glomerulonephritis"
+      "Atypical Femur Fracture",
+      "Atypical Femoral Fracture"
     ],
-    "category": "Nephrology"
+    "category": "Endocrinology",
+    "updated_at": "2026-10-21T15:56:17.961281+00:00"
   },
   {
-    "slug": "diabetic-nephropathy",
-    "canonical_name": "Diabetic Nephropathy",
-    "alternative_names": [
-      "Diabetic Kidney Disease"
-    ],
-    "category": "Nephrology"
+    "slug": "blastomycosis",
+    "canonical_name": "Blastomycosis",
+    "alternative_names": [],
+    "category": "Infectious Disease",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
   },
   {
-    "slug": "hypertensive-nephropathy",
-    "canonical_name": "Hypertensive Nephropathy",
+    "slug": "bleomycin-pulmonary-toxicity",
+    "canonical_name": "Bleomycin Pulmonary Toxicity",
+    "alternative_names": [],
+    "category": "Pharmacology",
+    "updated_at": "2026-10-20T17:42:16.899993+00:00"
+  },
+  {
+    "slug": "botulism",
+    "canonical_name": "Botulism",
+    "alternative_names": [],
+    "category": "Infectious Disease",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "breast-cancer",
+    "canonical_name": "Breast Cancer",
     "alternative_names": [
-      "Hypertensive Kidney Disease"
+      "Invasive Ductal Carcinoma"
     ],
-    "category": "Nephrology"
+    "category": "Oncology",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "bronchiectasis",
+    "canonical_name": "Bronchiectasis",
+    "alternative_names": [],
+    "category": "Pulmonology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "bronchiolitis",
+    "canonical_name": "Bronchiolitis",
+    "alternative_names": [
+      "RSV Bronchiolitis",
+      "RSV"
+    ],
+    "category": "Pediatrics",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "brugada-syndrome",
+    "canonical_name": "Brugada Syndrome",
+    "alternative_names": [
+      "Brugada"
+    ],
+    "category": "Cardiology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "budd-chiari-syndrome",
+    "canonical_name": "Budd-Chiari Syndrome",
+    "alternative_names": [
+      "Budd Chiari",
+      "Hepatic Vein Thrombosis"
+    ],
+    "category": "Gastroenterology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "bulimia-nervosa",
+    "canonical_name": "Bulimia Nervosa",
+    "alternative_names": [
+      "Bulimia"
+    ],
+    "category": "Psychiatry",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "bullous-pemphigoid",
+    "canonical_name": "Bullous Pemphigoid",
+    "alternative_names": [],
+    "category": "Dermatology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "burkitt-lymphoma",
+    "canonical_name": "Burkitt Lymphoma",
+    "alternative_names": [
+      "Burkitt's Lymphoma",
+      "B-cell Non-Hodgkin Lymphoma"
+    ],
+    "category": "Hematology",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "candidiasis",
+    "canonical_name": "Candidiasis",
+    "alternative_names": [
+      "Candida Infection",
+      "Thrush",
+      "Yeast Infection"
+    ],
+    "category": "Infectious Disease",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "carbon-monoxide-poisoning",
+    "canonical_name": "Carbon Monoxide Poisoning",
+    "alternative_names": [
+      "CO Poisoning"
+    ],
+    "category": "Toxicology",
+    "updated_at": "2026-10-20T17:44:30.395878+00:00"
+  },
+  {
+    "slug": "carcinoid-syndrome",
+    "canonical_name": "Carcinoid Syndrome",
+    "alternative_names": [
+      "Carcinoid Tumor"
+    ],
+    "category": "Endocrinology",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "carcinoid-tumor",
+    "canonical_name": "Carcinoid Tumor",
+    "alternative_names": [
+      "Carcinoid",
+      "Neuroendocrine Tumor"
+    ],
+    "category": "Gastroenterology",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "cardiac-tamponade",
+    "canonical_name": "Cardiac Tamponade",
+    "alternative_names": [
+      "Tamponade",
+      "Pericardial Tamponade"
+    ],
+    "category": "Cardiology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "cardiogenic-shock",
+    "canonical_name": "Cardiogenic Shock",
+    "alternative_names": [],
+    "category": "Critical Care",
+    "updated_at": "2026-10-20T17:44:41.281175+00:00"
+  },
+  {
+    "slug": "carpal-tunnel-syndrome",
+    "canonical_name": "Carpal Tunnel Syndrome",
+    "alternative_names": [
+      "Median Nerve Entrapment",
+      "Median Nerve Compression"
+    ],
+    "category": "Orthopedics",
+    "updated_at": "2026-10-21T15:56:37.416656+00:00"
+  },
+  {
+    "slug": "cat-scratch-disease",
+    "canonical_name": "Cat Scratch Disease",
+    "alternative_names": [
+      "Bartonella Infection",
+      "Bartonella Henselae"
+    ],
+    "category": "Infectious Disease",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "cataract",
+    "canonical_name": "Cataract",
+    "alternative_names": [
+      "Cataracts",
+      "Lens Opacity"
+    ],
+    "category": "Ophthalmology",
+    "updated_at": "2026-12-08T16:29:34.80704+00:00"
+  },
+  {
+    "slug": "cavernous-sinus-thrombosis",
+    "canonical_name": "Cavernous Sinus Thrombosis",
+    "alternative_names": [
+      "CST"
+    ],
+    "category": "Neurology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "celiac-disease",
+    "canonical_name": "Celiac Disease",
+    "alternative_names": [
+      "Celiac Sprue",
+      "Gluten Enteropathy",
+      "Gluten-Sensitive Enteropathy"
+    ],
+    "category": "Gastroenterology",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "central-pontine-myelinolysis",
+    "canonical_name": "Central Pontine Myelinolysis",
+    "alternative_names": [
+      "CPM",
+      "Osmotic Demyelination Syndrome"
+    ],
+    "category": "Neurology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "central-retinal-artery-occlusion",
+    "canonical_name": "Central Retinal Artery Occlusion",
+    "alternative_names": [
+      "CRAO"
+    ],
+    "category": "Ophthalmology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "cervical-intraepithelial-neoplasia",
+    "canonical_name": "Cervical Intraepithelial Neoplasia",
+    "alternative_names": [
+      "CIN",
+      "Cervical Dysplasia"
+    ],
+    "category": "Obstetrics & Gynecology",
+    "updated_at": "2026-11-21T23:48:57.146022+00:00"
+  },
+  {
+    "slug": "chagas-disease",
+    "canonical_name": "Chagas Disease",
+    "alternative_names": [
+      "American Trypanosomiasis"
+    ],
+    "category": "Infectious Disease",
+    "updated_at": "2026-10-21T15:56:43.97908+00:00"
+  },
+  {
+    "slug": "chancroid",
+    "canonical_name": "Chancroid",
+    "alternative_names": [
+      "Haemophilus Ducreyi"
+    ],
+    "category": "Infectious Disease",
+    "updated_at": "2026-10-21T15:56:48.805125+00:00"
+  },
+  {
+    "slug": "charcot-marie-tooth-disease",
+    "canonical_name": "Charcot-Marie-Tooth Disease",
+    "alternative_names": [
+      "Hereditary Motor and Sensory Neuropathy",
+      "CMT"
+    ],
+    "category": "Neurology",
+    "updated_at": "2026-11-21T19:44:07.69731+00:00"
+  },
+  {
+    "slug": "chediak-higashi-syndrome",
+    "canonical_name": "Chediak-Higashi Syndrome",
+    "alternative_names": [
+      "CHS"
+    ],
+    "category": "Biochemistry",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "chlamydia-trachomatis",
+    "canonical_name": "Chlamydia Trachomatis",
+    "alternative_names": [
+      "Chlamydia"
+    ],
+    "category": "Infectious Disease",
+    "updated_at": "2026-10-21T15:57:14.851426+00:00"
+  },
+  {
+    "slug": "chorioamnionitis",
+    "canonical_name": "Chorioamnionitis",
+    "alternative_names": [
+      "Intra-amniotic Infection"
+    ],
+    "category": "Obstetrics & Gynecology",
+    "updated_at": "2026-11-21T23:48:57.146022+00:00"
+  },
+  {
+    "slug": "chronic-granulomatous-disease",
+    "canonical_name": "Chronic Granulomatous Disease",
+    "alternative_names": [
+      "CGD",
+      "NADPH Oxidase Deficiency"
+    ],
+    "category": "Immunology",
+    "updated_at": "2026-10-20T18:24:43.869184+00:00"
+  },
+  {
+    "slug": "chronic-lymphocytic-leukemia",
+    "canonical_name": "Chronic Lymphocytic Leukemia",
+    "alternative_names": [
+      "CLL"
+    ],
+    "category": "Hematology",
+    "updated_at": "2026-11-21T19:44:07.69731+00:00"
+  },
+  {
+    "slug": "chronic-myeloid-leukemia",
+    "canonical_name": "Chronic Myeloid Leukemia",
+    "alternative_names": [
+      "CML"
+    ],
+    "category": "Hematology",
+    "updated_at": "2026-11-21T19:44:07.69731+00:00"
+  },
+  {
+    "slug": "chronic-obstructive-pulmonary-disease",
+    "canonical_name": "Chronic Obstructive Pulmonary Disease",
+    "alternative_names": [
+      "COPD",
+      "Emphysema",
+      "Chronic Bronchitis"
+    ],
+    "category": "Pulmonology",
+    "updated_at": "2026-11-21T19:44:07.69731+00:00"
+  },
+  {
+    "slug": "churg-strauss-syndrome",
+    "canonical_name": "Churg-Strauss Syndrome",
+    "alternative_names": [
+      "Eosinophilic Granulomatosis with Polyangiitis",
+      "EGPA",
+      "Churg Strauss Syndrome"
+    ],
+    "category": "Pulmonology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "cisplatin-toxicity",
+    "canonical_name": "Cisplatin Toxicity",
+    "alternative_names": [],
+    "category": "Pharmacology",
+    "updated_at": "2026-10-21T15:58:15.953138+00:00"
+  },
+  {
+    "slug": "coarctation-of-the-aorta",
+    "canonical_name": "Coarctation of the Aorta",
+    "alternative_names": [
+      "Aortic Coarctation",
+      "Aortic Narrowing",
+      "CoA"
+    ],
+    "category": "Cardiology",
+    "updated_at": "2026-11-21T19:44:07.69731+00:00"
+  },
+  {
+    "slug": "coccidioidomycosis",
+    "canonical_name": "Coccidioidomycosis",
+    "alternative_names": [
+      "Valley Fever"
+    ],
+    "category": "Infectious Disease",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "common-variable-immunodeficiency",
+    "canonical_name": "Common Variable Immunodeficiency",
+    "alternative_names": [
+      "CVID"
+    ],
+    "category": "Immunology",
+    "updated_at": "2026-10-21T15:58:38.980833+00:00"
+  },
+  {
+    "slug": "community-acquired-pneumonia",
+    "canonical_name": "Community-Acquired Pneumonia",
+    "alternative_names": [
+      "CAP",
+      "Pneumonia"
+    ],
+    "category": "Pulmonology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "compartment-syndrome",
+    "canonical_name": "Compartment Syndrome",
+    "alternative_names": [
+      "Acute Compartment Syndrome"
+    ],
+    "category": "Orthopedics",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "complement-c5-c9-deficiency",
+    "canonical_name": "Complement C5-C9 Deficiency",
+    "alternative_names": [
+      "Terminal Complement Deficiency"
+    ],
+    "category": "Immunology",
+    "updated_at": "2026-10-21T15:59:09.607966+00:00"
+  },
+  {
+    "slug": "congenital-adrenal-hyperplasia",
+    "canonical_name": "Congenital Adrenal Hyperplasia",
+    "alternative_names": [
+      "CAH"
+    ],
+    "category": "Endocrinology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "congenital-hypothyroidism",
+    "canonical_name": "Congenital Hypothyroidism",
+    "alternative_names": [
+      "Cretinism"
+    ],
+    "category": "Pediatrics",
+    "updated_at": "2026-11-21T23:48:57.146022+00:00"
+  },
+  {
+    "slug": "conn-syndrome",
+    "canonical_name": "Conn Syndrome",
+    "alternative_names": [
+      "Primary Hyperaldosteronism"
+    ],
+    "category": "Endocrinology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
   },
   {
     "slug": "contrast-induced-nephropathy",
@@ -1227,36 +1124,196 @@
       "CIN",
       "Contrast Nephropathy"
     ],
-    "category": "Nephrology"
+    "category": "Nephrology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
   },
   {
-    "slug": "rhabdomyolysis",
-    "canonical_name": "Rhabdomyolysis",
-    "alternative_names": [],
-    "category": "Nephrology"
-  },
-  {
-    "slug": "tumor-lysis-syndrome",
-    "canonical_name": "Tumor Lysis Syndrome",
+    "slug": "conversion-disorder",
+    "canonical_name": "Conversion Disorder",
     "alternative_names": [
-      "TLS"
+      "Functional Neurological Disorder"
     ],
-    "category": "Nephrology"
+    "category": "Psychiatry",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
   },
   {
-    "slug": "medullary-sponge-kidney",
-    "canonical_name": "Medullary Sponge Kidney",
-    "alternative_names": [],
-    "category": "Nephrology"
-  },
-  {
-    "slug": "minimal-change-disease",
-    "canonical_name": "Minimal Change Disease",
+    "slug": "copper-deficiency",
+    "canonical_name": "Copper Deficiency",
     "alternative_names": [
-      "MCD",
-      "Nil Disease"
+      "Cu Deficiency"
     ],
-    "category": "Nephrology"
+    "category": "Nutrition",
+    "updated_at": "2026-10-21T16:01:19.849225+00:00"
+  },
+  {
+    "slug": "cori-disease",
+    "canonical_name": "Cori Disease",
+    "alternative_names": [
+      "Glycogen Storage Disease Type III"
+    ],
+    "category": "Biochemistry",
+    "updated_at": "2026-10-21T16:01:31.923432+00:00"
+  },
+  {
+    "slug": "craniopharyngioma",
+    "canonical_name": "Craniopharyngioma",
+    "alternative_names": [],
+    "category": "Endocrinology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "creutzfeldt-jakob-disease",
+    "canonical_name": "Creutzfeldt-Jakob Disease",
+    "alternative_names": [
+      "CJD",
+      "Creutzfeldt Jakob",
+      "Prion Disease"
+    ],
+    "category": "Neurology",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "crohns-disease",
+    "canonical_name": "Crohn's Disease",
+    "alternative_names": [
+      "Crohn Disease",
+      "Crohns",
+      "Regional Enteritis"
+    ],
+    "category": "Gastroenterology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "croup",
+    "canonical_name": "Croup",
+    "alternative_names": [
+      "Laryngotracheobronchitis"
+    ],
+    "category": "Pediatrics",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "cryoglobulinemia",
+    "canonical_name": "Cryoglobulinemia",
+    "alternative_names": [],
+    "category": "Rheumatology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "cryptococcal-meningitis",
+    "canonical_name": "Cryptococcal Meningitis",
+    "alternative_names": [
+      "Cryptococcosis"
+    ],
+    "category": "Infectious Disease",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "cryptosporidiosis",
+    "canonical_name": "Cryptosporidiosis",
+    "alternative_names": [
+      "Cryptosporidium"
+    ],
+    "category": "Infectious Disease",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "cushing-syndrome",
+    "canonical_name": "Cushing Syndrome",
+    "alternative_names": [
+      "Cushing's Syndrome",
+      "Hypercortisolism"
+    ],
+    "category": "Endocrinology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "cutaneous-leishmaniasis",
+    "canonical_name": "Cutaneous Leishmaniasis",
+    "alternative_names": [],
+    "category": "Infectious Disease",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "cyanide-poisoning",
+    "canonical_name": "Cyanide Poisoning",
+    "alternative_names": [],
+    "category": "Toxicology",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "cyclophosphamide-toxicity",
+    "canonical_name": "Cyclophosphamide Toxicity",
+    "alternative_names": [],
+    "category": "Pharmacology",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "cystic-fibrosis",
+    "canonical_name": "Cystic Fibrosis",
+    "alternative_names": [
+      "CF",
+      "Mucoviscidosis"
+    ],
+    "category": "Pulmonology",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "cystinuria",
+    "canonical_name": "Cystinuria",
+    "alternative_names": [],
+    "category": "Biochemistry",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "dvt",
+    "canonical_name": "Deep Vein Thrombosis",
+    "alternative_names": [
+      "DVT"
+    ],
+    "category": "Vascular",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "dermatitis-herpetiformis",
+    "canonical_name": "Dermatitis Herpetiformis",
+    "alternative_names": [
+      "DH"
+    ],
+    "category": "Dermatology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "dermatomyositis",
+    "canonical_name": "Dermatomyositis",
+    "alternative_names": [
+      "DM"
+    ],
+    "category": "Rheumatology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "developmental-dysplasia-hip",
+    "canonical_name": "Developmental Dysplasia of the Hip",
+    "alternative_names": [
+      "DDH",
+      "Hip Dysplasia",
+      "Congenital Hip Dislocation"
+    ],
+    "category": "Orthopedics",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "diabetes-insipidus",
+    "canonical_name": "Diabetes Insipidus",
+    "alternative_names": [
+      "DI",
+      "Central Diabetes Insipidus",
+      "Diabetes Insipidus (Central)",
+      "Neurogenic DI"
+    ],
+    "category": "Endocrinology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
   },
   {
     "slug": "diabetic-ketoacidosis",
@@ -1264,7 +1321,541 @@
     "alternative_names": [
       "DKA"
     ],
-    "category": "Endocrinology"
+    "category": "Endocrinology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "diabetic-nephropathy",
+    "canonical_name": "Diabetic Nephropathy",
+    "alternative_names": [
+      "Diabetic Kidney Disease"
+    ],
+    "category": "Nephrology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "diabetic-retinopathy",
+    "canonical_name": "Diabetic Retinopathy",
+    "alternative_names": [],
+    "category": "Ophthalmology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "digeorge-syndrome",
+    "canonical_name": "DiGeorge Syndrome",
+    "alternative_names": [
+      "22q11.2 Deletion Syndrome",
+      "Velocardiofacial Syndrome",
+      "Catch-22"
+    ],
+    "category": "Pediatrics",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "digoxin-toxicity",
+    "canonical_name": "Digoxin Toxicity",
+    "alternative_names": [],
+    "category": "Pharmacology",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "dilated-cardiomyopathy",
+    "canonical_name": "Dilated Cardiomyopathy",
+    "alternative_names": [
+      "DCM"
+    ],
+    "category": "Cardiology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "dic",
+    "canonical_name": "Disseminated Intravascular Coagulation",
+    "alternative_names": [
+      "DIC"
+    ],
+    "category": "Hematology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "diverticulitis",
+    "canonical_name": "Diverticulitis",
+    "alternative_names": [
+      "Acute Diverticulitis",
+      "Colonic Diverticulitis"
+    ],
+    "category": "Gastroenterology",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "doxorubicin-cardiotoxicity",
+    "canonical_name": "Doxorubicin Cardiotoxicity",
+    "alternative_names": [
+      "Adriamycin"
+    ],
+    "category": "Pharmacology",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "dressler-syndrome",
+    "canonical_name": "Dressler Syndrome",
+    "alternative_names": [
+      "Post-MI Pericarditis",
+      "Postmyocardial Infarction Syndrome"
+    ],
+    "category": "Cardiology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "duchenne-muscular-dystrophy",
+    "canonical_name": "Duchenne Muscular Dystrophy",
+    "alternative_names": [
+      "DMD"
+    ],
+    "category": "Genetics",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "duodenal-atresia",
+    "canonical_name": "Duodenal Atresia",
+    "alternative_names": [],
+    "category": "Pediatrics",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "ectopic-pregnancy",
+    "canonical_name": "Ectopic Pregnancy",
+    "alternative_names": [
+      "Tubal Pregnancy"
+    ],
+    "category": "Obstetrics & Gynecology",
+    "updated_at": "2026-11-21T23:48:57.146022+00:00"
+  },
+  {
+    "slug": "eczema",
+    "canonical_name": "Eczema",
+    "alternative_names": [
+      "Atopic Dermatitis"
+    ],
+    "category": "Dermatology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "ehlers-danlos-syndrome",
+    "canonical_name": "Ehlers-Danlos Syndrome",
+    "alternative_names": [
+      "EDS",
+      "Hypermobility Syndrome"
+    ],
+    "category": "Genetics",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "eisenmenger-syndrome",
+    "canonical_name": "Eisenmenger Syndrome",
+    "alternative_names": [
+      "Eisenmenger"
+    ],
+    "category": "Cardiology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "endometriosis",
+    "canonical_name": "Endometriosis",
+    "alternative_names": [],
+    "category": "Obstetrics & Gynecology",
+    "updated_at": "2026-11-21T23:48:57.146022+00:00"
+  },
+  {
+    "slug": "epididymitis",
+    "canonical_name": "Epididymitis",
+    "alternative_names": [],
+    "category": "Urology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "epidural-hematoma",
+    "canonical_name": "Epidural Hematoma",
+    "alternative_names": [
+      "EDH"
+    ],
+    "category": "Neurology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "epiglottitis",
+    "canonical_name": "Epiglottitis",
+    "alternative_names": [
+      "Supraglottitis"
+    ],
+    "category": "Pediatrics",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "erb-palsy",
+    "canonical_name": "Erb Palsy",
+    "alternative_names": [
+      "Erb's Palsy",
+      "Erb-Duchenne Palsy"
+    ],
+    "category": "Pediatrics",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "erythema-migrans",
+    "canonical_name": "Erythema Migrans",
+    "alternative_names": [
+      "Early Localized Lyme Disease",
+      "Early Lyme Disease",
+      "Lyme Disease Primary"
+    ],
+    "category": "Infectious Disease",
+    "updated_at": "2026-12-08T16:29:34.80704+00:00"
+  },
+  {
+    "slug": "erythema-multiforme",
+    "canonical_name": "Erythema Multiforme",
+    "alternative_names": [
+      "EM"
+    ],
+    "category": "Dermatology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "esophageal-varices",
+    "canonical_name": "Esophageal Varices",
+    "alternative_names": [
+      "Varices",
+      "Variceal Bleeding"
+    ],
+    "category": "Gastroenterology",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "essential-fructosuria",
+    "canonical_name": "Essential Fructosuria",
+    "alternative_names": [],
+    "category": "Biochemistry",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "essential-thrombocythemia",
+    "canonical_name": "Essential Thrombocythemia",
+    "alternative_names": [
+      "ET"
+    ],
+    "category": "Hematology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "ethylene-glycol-toxicity",
+    "canonical_name": "Ethylene Glycol Toxicity",
+    "alternative_names": [
+      "Antifreeze Poisoning"
+    ],
+    "category": "Toxicology",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "ewing-sarcoma",
+    "canonical_name": "Ewing Sarcoma",
+    "alternative_names": [
+      "Ewing's Sarcoma",
+      "Small Blue Round Cell Tumor"
+    ],
+    "category": "Orthopedics",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "fabry-disease",
+    "canonical_name": "Fabry Disease",
+    "alternative_names": [],
+    "category": "Biochemistry",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "factor-v-leiden",
+    "canonical_name": "Factor V Leiden",
+    "alternative_names": [
+      "FVL",
+      "Activated Protein C Resistance"
+    ],
+    "category": "Hematology",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "familial-adenomatous-polyposis",
+    "canonical_name": "Familial Adenomatous Polyposis",
+    "alternative_names": [
+      "FAP"
+    ],
+    "category": "Gastroenterology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "familial-dysbetalipoproteinemia",
+    "canonical_name": "Familial Dysbetalipoproteinemia",
+    "alternative_names": [
+      "Type III Hyperlipoproteinemia"
+    ],
+    "category": "Biochemistry",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "familial-hypercholesterolemia",
+    "canonical_name": "Familial Hypercholesterolemia",
+    "alternative_names": [
+      "FH"
+    ],
+    "category": "Biochemistry",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "fanconi-syndrome",
+    "canonical_name": "Fanconi Syndrome",
+    "alternative_names": [],
+    "category": "Nephrology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "felty-syndrome",
+    "canonical_name": "Felty Syndrome",
+    "alternative_names": [],
+    "category": "Rheumatology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "fluoroquinolone-side-effects",
+    "canonical_name": "Fluoroquinolone Side Effects",
+    "alternative_names": [
+      "Ciprofloxacin",
+      "Levofloxacin"
+    ],
+    "category": "Pharmacology",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "focal-segmental-glomerulosclerosis",
+    "canonical_name": "Focal Segmental Glomerulosclerosis",
+    "alternative_names": [
+      "FSGS"
+    ],
+    "category": "Nephrology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "fragile-x-syndrome",
+    "canonical_name": "Fragile X Syndrome",
+    "alternative_names": [
+      "CGG Repeat Disorder"
+    ],
+    "category": "Genetics",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "friedreich-ataxia",
+    "canonical_name": "Friedreich Ataxia",
+    "alternative_names": [
+      "Friedreich's Ataxia"
+    ],
+    "category": "Neurology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "fulminant-hepatic-failure",
+    "canonical_name": "Fulminant Hepatic Failure",
+    "alternative_names": [
+      "Acute Liver Failure"
+    ],
+    "category": "Infectious Disease",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "galactosemia",
+    "canonical_name": "Galactosemia",
+    "alternative_names": [
+      "Classic Galactosemia"
+    ],
+    "category": "Biochemistry",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "gardner-syndrome",
+    "canonical_name": "Gardner Syndrome",
+    "alternative_names": [
+      "FAP with Extra-intestinal Manifestations"
+    ],
+    "category": "Gastroenterology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "gastroschisis",
+    "canonical_name": "Gastroschisis",
+    "alternative_names": [],
+    "category": "Pediatrics",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "gaucher-disease",
+    "canonical_name": "Gaucher Disease",
+    "alternative_names": [
+      "Glucocerebrosidase Deficiency"
+    ],
+    "category": "Biochemistry",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "generalized-anxiety-disorder",
+    "canonical_name": "Generalized Anxiety Disorder",
+    "alternative_names": [
+      "GAD",
+      "Anxiety"
+    ],
+    "category": "Psychiatry",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "genital-herpes",
+    "canonical_name": "Genital Herpes",
+    "alternative_names": [
+      "Herpes Simplex",
+      "Herpes Simplex Virus",
+      "HSV",
+      "HSV-2"
+    ],
+    "category": "Infectious Disease",
+    "updated_at": "2026-12-08T16:29:34.80704+00:00"
+  },
+  {
+    "slug": "gestational-trophoblastic-disease",
+    "canonical_name": "Gestational Trophoblastic Disease",
+    "alternative_names": [
+      "Molar Pregnancy",
+      "Hydatidiform Mole"
+    ],
+    "category": "Obstetrics & Gynecology",
+    "updated_at": "2026-11-21T23:48:57.146022+00:00"
+  },
+  {
+    "slug": "giant-cell-arteritis",
+    "canonical_name": "Giant Cell Arteritis",
+    "alternative_names": [
+      "Temporal Arteritis",
+      "GCA",
+      "Cranial Arteritis"
+    ],
+    "category": "Rheumatology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "giardiasis",
+    "canonical_name": "Giardiasis",
+    "alternative_names": [
+      "Giardia Lamblia"
+    ],
+    "category": "Infectious Disease",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "gitelman-syndrome",
+    "canonical_name": "Gitelman Syndrome",
+    "alternative_names": [],
+    "category": "Nephrology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "glanzmann-thrombasthenia",
+    "canonical_name": "Glanzmann Thrombasthenia",
+    "alternative_names": [],
+    "category": "Hematology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "glaucoma",
+    "canonical_name": "Glaucoma",
+    "alternative_names": [
+      "Open-Angle Glaucoma",
+      "Acute Angle-Closure Glaucoma",
+      "Angle-Closure Glaucoma"
+    ],
+    "category": "Ophthalmology",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "glioblastoma",
+    "canonical_name": "Glioblastoma Multiforme",
+    "alternative_names": [
+      "GBM",
+      "Grade IV Astrocytoma",
+      "Glioblastoma"
+    ],
+    "category": "Neurology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "glucagonoma",
+    "canonical_name": "Glucagonoma",
+    "alternative_names": [],
+    "category": "Endocrinology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "g6pd-deficiency",
+    "canonical_name": "Glucose-6-Phosphate Dehydrogenase Deficiency",
+    "alternative_names": [
+      "G6PD Deficiency"
+    ],
+    "category": "Hematology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "gonorrhea",
+    "canonical_name": "Gonorrhea",
+    "alternative_names": [
+      "Neisseria Gonorrhoeae"
+    ],
+    "category": "Infectious Disease",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "goodpasture-syndrome",
+    "canonical_name": "Goodpasture Syndrome",
+    "alternative_names": [
+      "Anti-GBM Disease",
+      "Goodpasture's Syndrome"
+    ],
+    "category": "Nephrology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "gout",
+    "canonical_name": "Gout",
+    "alternative_names": [
+      "Gouty Arthritis",
+      "Monosodium Urate Crystal Arthropathy"
+    ],
+    "category": "Rheumatology",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "granuloma-inguinale",
+    "canonical_name": "Granuloma Inguinale",
+    "alternative_names": [
+      "Donovanosis",
+      "Klebsiella granulomatis"
+    ],
+    "category": "Infectious Disease",
+    "updated_at": "2026-10-20T18:24:03.843194+00:00"
+  },
+  {
+    "slug": "granulomatosis-with-polyangiitis",
+    "canonical_name": "Granulomatosis with Polyangiitis",
+    "alternative_names": [
+      "Wegener Granulomatosis",
+      "Wegener's Granulomatosis",
+      "GPA"
+    ],
+    "category": "Pulmonology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
   },
   {
     "slug": "graves-disease",
@@ -1276,102 +1867,305 @@
       "Thyrotoxicosis",
       "Toxic Diffuse Goiter"
     ],
-    "category": "Endocrinology"
+    "category": "Endocrinology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "guillain-barre-syndrome-2",
+    "canonical_name": "Guillain-Barré Syndrome",
+    "alternative_names": [
+      "GBS",
+      "Acute Inflammatory Demyelinating Polyradiculoneuropathy",
+      "Guillain-Barre Syndrome",
+      "Guillain Barre"
+    ],
+    "category": "Neurology",
+    "updated_at": "2026-11-21T19:44:07.69731+00:00"
+  },
+  {
+    "slug": "hairy-cell-leukemia",
+    "canonical_name": "Hairy Cell Leukemia",
+    "alternative_names": [
+      "HCL"
+    ],
+    "category": "Hematology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "hamartoma",
+    "canonical_name": "Hamartoma",
+    "alternative_names": [
+      "Pulmonary Hamartoma"
+    ],
+    "category": "Pulmonology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "hand-foot-mouth-disease",
+    "canonical_name": "Hand-Foot-Mouth Disease",
+    "alternative_names": [
+      "HFMD"
+    ],
+    "category": "Infectious Disease",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "hartnup-disease",
+    "canonical_name": "Hartnup Disease",
+    "alternative_names": [],
+    "category": "Biochemistry",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
   },
   {
     "slug": "hashimoto-thyroiditis",
     "canonical_name": "Hashimoto Thyroiditis",
     "alternative_names": [
       "Hashimoto's Thyroiditis",
-      "Chronic Lymphocytic Thyroiditis"
+      "Chronic Lymphocytic Thyroiditis",
+      "Hypothyroidism"
     ],
-    "category": "Endocrinology"
+    "category": "Endocrinology",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
   },
   {
-    "slug": "cushing-syndrome",
-    "canonical_name": "Cushing Syndrome",
-    "alternative_names": [
-      "Cushing's Syndrome",
-      "Hypercortisolism"
-    ],
-    "category": "Endocrinology"
-  },
-  {
-    "slug": "addison-disease",
-    "canonical_name": "Addison Disease",
-    "alternative_names": [
-      "Addison's Disease",
-      "Primary Adrenal Insufficiency"
-    ],
-    "category": "Endocrinology"
-  },
-  {
-    "slug": "hypothyroidism",
-    "canonical_name": "Hypothyroidism",
-    "alternative_names": [
-      "Underactive Thyroid"
-    ],
-    "category": "Endocrinology"
-  },
-  {
-    "slug": "diabetes-insipidus",
-    "canonical_name": "Diabetes Insipidus",
-    "alternative_names": [
-      "DI",
-      "Central Diabetes Insipidus",
-      "Diabetes Insipidus (Central)",
-      "Neurogenic DI"
-    ],
-    "category": "Endocrinology"
-  },
-  {
-    "slug": "siadh",
-    "canonical_name": "SIADH",
-    "alternative_names": [
-      "Syndrome of Inappropriate ADH",
-      "Syndrome of Inappropriate Antidiuretic Hormone"
-    ],
-    "category": "Endocrinology"
-  },
-  {
-    "slug": "pheochromocytoma",
-    "canonical_name": "Pheochromocytoma",
-    "alternative_names": [
-      "Pheo"
-    ],
-    "category": "Endocrinology"
-  },
-  {
-    "slug": "hyperparathyroidism",
-    "canonical_name": "Hyperparathyroidism",
-    "alternative_names": [
-      "Primary Hyperparathyroidism"
-    ],
-    "category": "Endocrinology"
-  },
-  {
-    "slug": "acromegaly",
-    "canonical_name": "Acromegaly",
+    "slug": "hellp-syndrome",
+    "canonical_name": "HELLP Syndrome",
     "alternative_names": [],
-    "category": "Endocrinology"
+    "category": "Obstetrics & Gynecology",
+    "updated_at": "2026-11-21T23:48:57.146022+00:00"
   },
   {
-    "slug": "type-2-diabetes",
-    "canonical_name": "Type 2 Diabetes Mellitus",
+    "slug": "hemochromatosis",
+    "canonical_name": "Hemochromatosis",
     "alternative_names": [
-      "T2DM",
-      "Type 2 Diabetes",
-      "Diabetes Mellitus"
+      "Iron Overload",
+      "Hereditary Hemochromatosis",
+      "Bronze Diabetes"
     ],
-    "category": "Endocrinology"
+    "category": "Gastroenterology",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
   },
   {
-    "slug": "conn-syndrome",
-    "canonical_name": "Conn Syndrome",
+    "slug": "hemolytic-uremic-syndrome",
+    "canonical_name": "Hemolytic Uremic Syndrome",
     "alternative_names": [
-      "Primary Hyperaldosteronism"
+      "HUS"
     ],
-    "category": "Endocrinology"
+    "category": "Nephrology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "hemophilia-a",
+    "canonical_name": "Hemophilia A",
+    "alternative_names": [
+      "Factor VIII Deficiency"
+    ],
+    "category": "Hematology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "henoch-schonlein-purpura",
+    "canonical_name": "Henoch-Schonlein Purpura",
+    "alternative_names": [
+      "HSP",
+      "IgA Vasculitis",
+      "Henoch-Schönlein Purpura"
+    ],
+    "category": "Rheumatology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "heparin-induced-thrombocytopenia",
+    "canonical_name": "Heparin-Induced Thrombocytopenia",
+    "alternative_names": [
+      "HIT",
+      "Heparin Induced Thrombocytopenia"
+    ],
+    "category": "Pharmacology",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "hepatic-encephalopathy",
+    "canonical_name": "Hepatic Encephalopathy",
+    "alternative_names": [
+      "HE",
+      "Hepatic Coma"
+    ],
+    "category": "Gastroenterology",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "hepatitis-a",
+    "canonical_name": "Hepatitis A",
+    "alternative_names": [
+      "HAV"
+    ],
+    "category": "Infectious Disease",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "hepatitis-b-acute",
+    "canonical_name": "Hepatitis B - Acute",
+    "alternative_names": [
+      "HBV"
+    ],
+    "category": "Infectious Disease",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "hepatitis-b-chronic",
+    "canonical_name": "Hepatitis B - Chronic",
+    "alternative_names": [
+      "Chronic HBV"
+    ],
+    "category": "Infectious Disease",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "hepatitis-c",
+    "canonical_name": "Hepatitis C",
+    "alternative_names": [
+      "HCV"
+    ],
+    "category": "Infectious Disease",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "hepatitis-d",
+    "canonical_name": "Hepatitis D",
+    "alternative_names": [
+      "HDV",
+      "Delta Hepatitis"
+    ],
+    "category": "Infectious Disease",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "hepatitis-e",
+    "canonical_name": "Hepatitis E",
+    "alternative_names": [
+      "HEV"
+    ],
+    "category": "Infectious Disease",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "hereditary-angioedema",
+    "canonical_name": "Hereditary Angioedema",
+    "alternative_names": [
+      "C1 Esterase Inhibitor Deficiency"
+    ],
+    "category": "Immunology",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "hereditary-fructose-intolerance",
+    "canonical_name": "Hereditary Fructose Intolerance",
+    "alternative_names": [],
+    "category": "Biochemistry",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "hereditary-spherocytosis",
+    "canonical_name": "Hereditary Spherocytosis",
+    "alternative_names": [
+      "HS"
+    ],
+    "category": "Hematology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "hirschsprung-disease",
+    "canonical_name": "Hirschsprung Disease",
+    "alternative_names": [
+      "Congenital Megacolon",
+      "Congenital Aganglionic Megacolon"
+    ],
+    "category": "Pediatrics",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "histoplasmosis",
+    "canonical_name": "Histoplasmosis",
+    "alternative_names": [],
+    "category": "Infectious Disease",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "hiv-aids",
+    "canonical_name": "HIV/AIDS",
+    "alternative_names": [
+      "HIV",
+      "AIDS",
+      "Human Immunodeficiency Virus"
+    ],
+    "category": "Infectious Disease",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "hodgkin-lymphoma",
+    "canonical_name": "Hodgkin Lymphoma",
+    "alternative_names": [
+      "Hodgkin's Lymphoma",
+      "Hodgkin Disease"
+    ],
+    "category": "Hematology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "homocystinuria",
+    "canonical_name": "Homocystinuria",
+    "alternative_names": [],
+    "category": "Biochemistry",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "hookworm-infection",
+    "canonical_name": "Hookworm Infection",
+    "alternative_names": [
+      "Ancylostoma",
+      "Necator"
+    ],
+    "category": "Infectious Disease",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "human-papillomavirus",
+    "canonical_name": "Human Papillomavirus",
+    "alternative_names": [
+      "HPV",
+      "Genital Warts"
+    ],
+    "category": "Infectious Disease",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "huntington-disease",
+    "canonical_name": "Huntington Disease",
+    "alternative_names": [
+      "HD",
+      "Huntington's Disease",
+      "Huntingtons",
+      "Huntington Chorea"
+    ],
+    "category": "Neurology",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "hydrocele",
+    "canonical_name": "Hydrocele",
+    "alternative_names": [],
+    "category": "Urology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "hyper-igm-syndrome",
+    "canonical_name": "Hyper-IgM Syndrome",
+    "alternative_names": [
+      "Hyper IgM Syndrome"
+    ],
+    "category": "Immunology",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
   },
   {
     "slug": "secondary-hyperaldosteronism",
@@ -1379,83 +2173,235 @@
     "alternative_names": [
       "Secondary Hyperaldosteronism"
     ],
-    "category": "Endocrinology"
+    "category": "Endocrinology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
   },
   {
-    "slug": "carcinoid-syndrome",
-    "canonical_name": "Carcinoid Syndrome",
+    "slug": "hyperparathyroidism",
+    "canonical_name": "Hyperparathyroidism",
+    "alternative_names": [
+      "Primary Hyperparathyroidism",
+      "Parathyroid Adenoma"
+    ],
+    "category": "Endocrinology",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "hypersensitivity-pneumonitis",
+    "canonical_name": "Hypersensitivity Pneumonitis",
+    "alternative_names": [
+      "HP",
+      "Extrinsic Allergic Alveolitis"
+    ],
+    "category": "Pulmonology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "hypertensive-nephropathy",
+    "canonical_name": "Hypertensive Nephropathy",
+    "alternative_names": [
+      "Hypertensive Kidney Disease",
+      "Hypertensive Nephrosclerosis"
+    ],
+    "category": "Nephrology",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "hypertrophic-cardiomyopathy",
+    "canonical_name": "Hypertrophic Cardiomyopathy",
+    "alternative_names": [
+      "HCM",
+      "HOCM",
+      "Hypertrophic Obstructive Cardiomyopathy"
+    ],
+    "category": "Cardiology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "hypothyroidism",
+    "canonical_name": "Hypothyroidism",
+    "alternative_names": [
+      "Underactive Thyroid",
+      "Hashimoto Thyroiditis"
+    ],
+    "category": "Endocrinology",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "hypovolemic-shock",
+    "canonical_name": "Hypovolemic Shock",
     "alternative_names": [],
-    "category": "Endocrinology"
+    "category": "Critical Care",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
   },
   {
-    "slug": "zollinger-ellison-syndrome",
-    "canonical_name": "Zollinger-Ellison Syndrome",
+    "slug": "idiopathic-pulmonary-fibrosis",
+    "canonical_name": "Idiopathic Pulmonary Fibrosis",
     "alternative_names": [
-      "ZES",
-      "Gastrinoma"
+      "IPF",
+      "Usual Interstitial Pneumonia"
     ],
-    "category": "Endocrinology"
+    "category": "Pulmonology",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
   },
   {
-    "slug": "men-1",
-    "canonical_name": "Multiple Endocrine Neoplasia Type 1",
+    "slug": "iga-nephropathy",
+    "canonical_name": "IgA Nephropathy",
     "alternative_names": [
-      "MEN1",
-      "MEN 1"
+      "Berger Disease",
+      "Berger's Disease"
     ],
-    "category": "Endocrinology"
+    "category": "Nephrology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
   },
   {
-    "slug": "men-2",
-    "canonical_name": "Multiple Endocrine Neoplasia Type 2",
+    "slug": "il-12-receptor-deficiency",
+    "canonical_name": "IL-12 Receptor Deficiency",
     "alternative_names": [
-      "MEN2",
-      "MEN 2"
+      "IL 12 Receptor Deficiency"
     ],
-    "category": "Endocrinology"
+    "category": "Immunology",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
   },
   {
-    "slug": "sheehan-syndrome",
-    "canonical_name": "Sheehan Syndrome",
+    "slug": "itp",
+    "canonical_name": "Immune Thrombocytopenic Purpura",
     "alternative_names": [
-      "Postpartum Hypopituitarism"
+      "ITP",
+      "Idiopathic Thrombocytopenic Purpura"
     ],
-    "category": "Endocrinology"
+    "category": "Hematology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
   },
   {
-    "slug": "craniopharyngioma",
-    "canonical_name": "Craniopharyngioma",
-    "alternative_names": [],
-    "category": "Endocrinology"
+    "slug": "infectious-mononucleosis",
+    "canonical_name": "Infectious Mononucleosis",
+    "alternative_names": [
+      "Mono",
+      "EBV Infection",
+      "Kissing Disease"
+    ],
+    "category": "Infectious Disease",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "infective-endocarditis",
+    "canonical_name": "Infective Endocarditis",
+    "alternative_names": [
+      "IE",
+      "Bacterial Endocarditis",
+      "Endocarditis"
+    ],
+    "category": "Infectious Disease",
+    "updated_at": "2026-11-21T23:48:57.146022+00:00"
   },
   {
     "slug": "insulinoma",
     "canonical_name": "Insulinoma",
     "alternative_names": [],
-    "category": "Endocrinology"
+    "category": "Endocrinology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
   },
   {
-    "slug": "glucagonoma",
-    "canonical_name": "Glucagonoma",
+    "slug": "intussusception",
+    "canonical_name": "Intussusception",
+    "alternative_names": [
+      "Telescoping Bowel"
+    ],
+    "category": "Pediatrics",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "cervical-cancer",
+    "canonical_name": "Invasive Cervical Cancer",
+    "alternative_names": [
+      "Cervical Cancer",
+      "Cervical Squamous Cell Carcinoma"
+    ],
+    "category": "Obstetrics & Gynecology",
+    "updated_at": "2026-11-21T23:48:57.146022+00:00"
+  },
+  {
+    "slug": "iron-deficiency-anemia",
+    "canonical_name": "Iron Deficiency Anemia",
+    "alternative_names": [
+      "IDA"
+    ],
+    "category": "Hematology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "iron-toxicity",
+    "canonical_name": "Iron Toxicity",
+    "alternative_names": [
+      "Iron Overdose"
+    ],
+    "category": "Toxicology",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "ischemic-colitis",
+    "canonical_name": "Ischemic Colitis",
     "alternative_names": [],
-    "category": "Endocrinology"
+    "category": "Gastroenterology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
   },
   {
-    "slug": "vipoma",
-    "canonical_name": "VIPoma",
+    "slug": "ischemic-stroke",
+    "canonical_name": "Ischemic Stroke",
     "alternative_names": [
-      "Verner-Morrison Syndrome",
-      "WDHA Syndrome"
+      "Stroke",
+      "CVA",
+      "Cerebrovascular Accident"
     ],
-    "category": "Endocrinology"
+    "category": "Neurology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
   },
   {
-    "slug": "congenital-adrenal-hyperplasia",
-    "canonical_name": "Congenital Adrenal Hyperplasia",
+    "slug": "isoniazid-toxicity",
+    "canonical_name": "Isoniazid Toxicity",
     "alternative_names": [
-      "CAH"
+      "INH Overdose"
     ],
-    "category": "Endocrinology"
+    "category": "Toxicology",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "job-syndrome",
+    "canonical_name": "Job Syndrome",
+    "alternative_names": [
+      "Hyper-IgE Syndrome"
+    ],
+    "category": "Immunology",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "kartagener-syndrome",
+    "canonical_name": "Kartagener Syndrome",
+    "alternative_names": [
+      "Primary Ciliary Dyskinesia",
+      "Kartagener Syndrome Ciliary Defect"
+    ],
+    "category": "Pulmonology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "kawasaki-disease",
+    "canonical_name": "Kawasaki Disease",
+    "alternative_names": [
+      "Mucocutaneous Lymph Node Syndrome"
+    ],
+    "category": "Pediatrics",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "kernicterus",
+    "canonical_name": "Kernicterus",
+    "alternative_names": [
+      "Bilirubin Encephalopathy"
+    ],
+    "category": "Pediatrics",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
   },
   {
     "slug": "klinefelter-syndrome",
@@ -1464,73 +2410,695 @@
       "47 XXY",
       "XXY"
     ],
-    "category": "Endocrinology"
+    "category": "Endocrinology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
   },
   {
-    "slug": "turner-syndrome",
-    "canonical_name": "Turner Syndrome",
+    "slug": "krabbe-disease",
+    "canonical_name": "Krabbe Disease",
     "alternative_names": [
-      "45 XO",
-      "XO"
+      "Globoid Cell Leukodystrophy"
     ],
-    "category": "Endocrinology"
+    "category": "Biochemistry",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
   },
   {
-    "slug": "prolactinoma",
-    "canonical_name": "Prolactinoma",
+    "slug": "lactase-deficiency",
+    "canonical_name": "Lactase Deficiency",
+    "alternative_names": [
+      "Lactose Intolerance"
+    ],
+    "category": "Biochemistry",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "lambert-eaton",
+    "canonical_name": "Lambert-Eaton Myasthenic Syndrome",
+    "alternative_names": [
+      "LEMS",
+      "Lambert Eaton"
+    ],
+    "category": "Neurology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "langerhans-cell-histiocytosis",
+    "canonical_name": "Langerhans Cell Histiocytosis",
+    "alternative_names": [
+      "LCH",
+      "Histiocytosis X"
+    ],
+    "category": "Hematology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "lead-poisoning",
+    "canonical_name": "Lead Poisoning",
+    "alternative_names": [
+      "Plumbism"
+    ],
+    "category": "Toxicology",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "legg-calve-perthes-disease",
+    "canonical_name": "Legg-Calvé-Perthes Disease",
+    "alternative_names": [
+      "Perthes Disease",
+      "Legg-Calve-Perthes Disease",
+      "Legg Calve Perthes"
+    ],
+    "category": "Orthopedics",
+    "updated_at": "2026-11-21T19:44:07.69731+00:00"
+  },
+  {
+    "slug": "leishmaniasis-visceral",
+    "canonical_name": "Leishmaniasis - Visceral",
+    "alternative_names": [
+      "Kala-azar"
+    ],
+    "category": "Infectious Disease",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "lesch-nyhan-syndrome",
+    "canonical_name": "Lesch-Nyhan Syndrome",
+    "alternative_names": [
+      "HGPRT Deficiency",
+      "Lesch Nyhan Syndrome"
+    ],
+    "category": "Biochemistry",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "leukocyte-adhesion-deficiency",
+    "canonical_name": "Leukocyte Adhesion Deficiency",
+    "alternative_names": [
+      "LAD"
+    ],
+    "category": "Immunology",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "liddle-syndrome",
+    "canonical_name": "Liddle Syndrome",
+    "alternative_names": [
+      "Pseudohyperaldosteronism"
+    ],
+    "category": "Nephrology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "lithium-toxicity",
+    "canonical_name": "Lithium Toxicity",
     "alternative_names": [],
-    "category": "Endocrinology"
+    "category": "Pharmacology",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
   },
   {
-    "slug": "congenital-hypothyroidism",
-    "canonical_name": "Congenital Hypothyroidism",
+    "slug": "loeffler-syndrome",
+    "canonical_name": "Loeffler Syndrome",
     "alternative_names": [
-      "Cretinism"
+      "Loffler Syndrome",
+      "Simple Pulmonary Eosinophilia"
     ],
-    "category": "Endocrinology"
+    "category": "Pulmonology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
   },
   {
-    "slug": "systemic-lupus-erythematosus",
-    "canonical_name": "Systemic Lupus Erythematosus",
+    "slug": "long-qt-syndrome",
+    "canonical_name": "Long QT Syndrome",
     "alternative_names": [
-      "SLE",
-      "Lupus"
+      "LQTS",
+      "Prolonged QT",
+      "Prolonged QT Syndrome"
     ],
-    "category": "Rheumatology"
+    "category": "Cardiology",
+    "updated_at": "2026-12-08T16:29:34.80704+00:00"
   },
   {
-    "slug": "giant-cell-arteritis",
-    "canonical_name": "Giant Cell Arteritis",
+    "slug": "lung-adenocarcinoma",
+    "canonical_name": "Lung Adenocarcinoma",
     "alternative_names": [
-      "Temporal Arteritis",
-      "GCA",
-      "Cranial Arteritis"
+      "Lung Cancer",
+      "NSCLC",
+      "Bronchogenic Carcinoma"
     ],
-    "category": "Rheumatology"
+    "category": "Pulmonology",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
   },
   {
-    "slug": "ankylosing-spondylitis",
-    "canonical_name": "Ankylosing Spondylitis",
+    "slug": "lyme-disease",
+    "canonical_name": "Lyme Disease",
     "alternative_names": [
-      "AS"
+      "Lyme Borreliosis",
+      "Borreliosis"
     ],
-    "category": "Rheumatology"
+    "category": "Infectious Disease",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
   },
   {
-    "slug": "gout",
-    "canonical_name": "Gout",
+    "slug": "lymphogranuloma-venereum",
+    "canonical_name": "Lymphogranuloma Venereum",
     "alternative_names": [
-      "Gouty Arthritis"
+      "LGV",
+      "Chlamydia trachomatis L1-3"
     ],
-    "category": "Rheumatology"
+    "category": "Infectious Disease",
+    "updated_at": "2026-10-20T18:24:24.434885+00:00"
   },
   {
-    "slug": "rheumatoid-arthritis",
-    "canonical_name": "Rheumatoid Arthritis",
+    "slug": "lynch-syndrome",
+    "canonical_name": "Lynch Syndrome",
     "alternative_names": [
-      "RA"
+      "HNPCC",
+      "Hereditary Nonpolyposis Colorectal Cancer"
     ],
-    "category": "Rheumatology"
+    "category": "Gastroenterology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "macular-degeneration",
+    "canonical_name": "Macular Degeneration",
+    "alternative_names": [
+      "AMD",
+      "Age-Related Macular Degeneration"
+    ],
+    "category": "Ophthalmology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "major-depressive-disorder",
+    "canonical_name": "Major Depressive Disorder",
+    "alternative_names": [
+      "MDD",
+      "Depression",
+      "Major Depression",
+      "Clinical Depression"
+    ],
+    "category": "Psychiatry",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "malaria",
+    "canonical_name": "Malaria",
+    "alternative_names": [
+      "Plasmodium Infection"
+    ],
+    "category": "Infectious Disease",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "mallory-weiss-tear",
+    "canonical_name": "Mallory-Weiss Tear",
+    "alternative_names": [
+      "Mallory Weiss Syndrome"
+    ],
+    "category": "Gastroenterology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "maple-syrup-urine-disease",
+    "canonical_name": "Maple Syrup Urine Disease",
+    "alternative_names": [
+      "MSUD"
+    ],
+    "category": "Endocrinology",
+    "updated_at": "2026-11-21T23:48:57.146022+00:00"
+  },
+  {
+    "slug": "marfan-syndrome",
+    "canonical_name": "Marfan Syndrome",
+    "alternative_names": [
+      "MFS"
+    ],
+    "category": "Genetics",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "mcardle-disease",
+    "canonical_name": "McArdle Disease",
+    "alternative_names": [
+      "Glycogen Storage Disease Type V"
+    ],
+    "category": "Biochemistry",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "meckel-diverticulum",
+    "canonical_name": "Meckel Diverticulum",
+    "alternative_names": [
+      "Meckel's Diverticulum"
+    ],
+    "category": "Gastroenterology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "medullary-sponge-kidney",
+    "canonical_name": "Medullary Sponge Kidney",
+    "alternative_names": [],
+    "category": "Nephrology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "melanoma",
+    "canonical_name": "Melanoma",
+    "alternative_names": [
+      "Malignant Melanoma"
+    ],
+    "category": "Dermatology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "melas-syndrome",
+    "canonical_name": "MELAS Syndrome",
+    "alternative_names": [
+      "Mitochondrial Encephalomyopathy"
+    ],
+    "category": "Biochemistry",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "membranous-nephropathy",
+    "canonical_name": "Membranous Nephropathy",
+    "alternative_names": [
+      "Membranous Glomerulonephritis",
+      "Membranous GN"
+    ],
+    "category": "Nephrology",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "meniere-disease",
+    "canonical_name": "Meniere Disease",
+    "alternative_names": [
+      "Ménière Disease",
+      "Meniere's Disease"
+    ],
+    "category": "ENT",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "menkes-disease",
+    "canonical_name": "Menkes Disease",
+    "alternative_names": [
+      "Kinky Hair Disease"
+    ],
+    "category": "Biochemistry",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "mercury-poisoning",
+    "canonical_name": "Mercury Poisoning",
+    "alternative_names": [],
+    "category": "Toxicology",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "mesenteric-ischemia",
+    "canonical_name": "Mesenteric Ischemia",
+    "alternative_names": [
+      "Acute Mesenteric Ischemia"
+    ],
+    "category": "Gastroenterology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "mesothelioma",
+    "canonical_name": "Mesothelioma",
+    "alternative_names": [
+      "Malignant Mesothelioma"
+    ],
+    "category": "Pulmonology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "methanol-toxicity",
+    "canonical_name": "Methanol Toxicity",
+    "alternative_names": [],
+    "category": "Toxicology",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "methotrexate-toxicity",
+    "canonical_name": "Methotrexate Toxicity",
+    "alternative_names": [],
+    "category": "Pharmacology",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "methylmalonic-acidemia",
+    "canonical_name": "Methylmalonic Acidemia",
+    "alternative_names": [
+      "MMA"
+    ],
+    "category": "Biochemistry",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "microscopic-polyangiitis",
+    "canonical_name": "Microscopic Polyangiitis",
+    "alternative_names": [
+      "MPA"
+    ],
+    "category": "Rheumatology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "migraine",
+    "canonical_name": "Migraine",
+    "alternative_names": [
+      "Migraine Headache"
+    ],
+    "category": "Neurology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "minimal-change-disease",
+    "canonical_name": "Minimal Change Disease",
+    "alternative_names": [
+      "MCD",
+      "Nil Disease",
+      "Lipoid Nephrosis"
+    ],
+    "category": "Nephrology",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "mitral-regurgitation",
+    "canonical_name": "Mitral Regurgitation",
+    "alternative_names": [
+      "MR",
+      "Mitral Insufficiency"
+    ],
+    "category": "Cardiology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "mitral-stenosis",
+    "canonical_name": "Mitral Stenosis",
+    "alternative_names": [
+      "MS"
+    ],
+    "category": "Cardiology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "mixed-connective-tissue-disease",
+    "canonical_name": "Mixed Connective Tissue Disease",
+    "alternative_names": [
+      "MCTD"
+    ],
+    "category": "Rheumatology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "mucopolysaccharidosis-type-i",
+    "canonical_name": "Mucopolysaccharidosis Type I",
+    "alternative_names": [
+      "Hurler Syndrome"
+    ],
+    "category": "Biochemistry",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "men-1",
+    "canonical_name": "Multiple Endocrine Neoplasia Type 1",
+    "alternative_names": [
+      "MEN1",
+      "Wermer Syndrome"
+    ],
+    "category": "Endocrinology",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "men-2",
+    "canonical_name": "Multiple Endocrine Neoplasia Type 2",
+    "alternative_names": [
+      "MEN2",
+      "MEN 2"
+    ],
+    "category": "Endocrinology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "multiple-myeloma",
+    "canonical_name": "Multiple Myeloma",
+    "alternative_names": [
+      "MM",
+      "Plasma Cell Myeloma",
+      "Kahler Disease",
+      "Plasma Cell Dyscrasia"
+    ],
+    "category": "Hematology",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "multiple-sclerosis",
+    "canonical_name": "Multiple Sclerosis",
+    "alternative_names": [
+      "MS",
+      "Demyelinating Disease"
+    ],
+    "category": "Neurology",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "myasthenia-gravis",
+    "canonical_name": "Myasthenia Gravis",
+    "alternative_names": [
+      "MG"
+    ],
+    "category": "Neurology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "myelodysplastic-syndrome",
+    "canonical_name": "Myelodysplastic Syndrome",
+    "alternative_names": [
+      "MDS",
+      "Preleukemia"
+    ],
+    "category": "Hematology",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "myelofibrosis",
+    "canonical_name": "Myelofibrosis",
+    "alternative_names": [
+      "Primary Myelofibrosis"
+    ],
+    "category": "Hematology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "myocardial-infarction",
+    "canonical_name": "Myocardial Infarction",
+    "alternative_names": [
+      "MI",
+      "Heart Attack",
+      "Acute MI",
+      "STEMI",
+      "NSTEMI"
+    ],
+    "category": "Cardiology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "myocarditis",
+    "canonical_name": "Myocarditis",
+    "alternative_names": [
+      "Viral Myocarditis"
+    ],
+    "category": "Cardiology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "myotonic-dystrophy",
+    "canonical_name": "Myotonic Dystrophy",
+    "alternative_names": [
+      "DM1",
+      "Steinert Disease"
+    ],
+    "category": "Genetics",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "necrotizing-enterocolitis",
+    "canonical_name": "Necrotizing Enterocolitis",
+    "alternative_names": [
+      "NEC"
+    ],
+    "category": "Pediatrics",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "necrotizing-otitis-externa",
+    "canonical_name": "Necrotizing Otitis Externa",
+    "alternative_names": [
+      "Malignant Otitis Externa"
+    ],
+    "category": "ENT",
+    "updated_at": "2026-11-22T17:03:36.905311+00:00"
+  },
+  {
+    "slug": "neonatal-jaundice",
+    "canonical_name": "Neonatal Jaundice",
+    "alternative_names": [
+      "Physiologic Jaundice",
+      "Hyperbilirubinemia",
+      "Hyperbilirubinemia of the Newborn"
+    ],
+    "category": "Pediatrics",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "nephrolithiasis",
+    "canonical_name": "Nephrolithiasis",
+    "alternative_names": [
+      "Kidney Stones",
+      "Renal Calculi"
+    ],
+    "category": "Nephrology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "nephrotic-syndrome",
+    "canonical_name": "Nephrotic Syndrome",
+    "alternative_names": [
+      "Nephrosis"
+    ],
+    "category": "Nephrology",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "neurocysticercosis",
+    "canonical_name": "Neurocysticercosis",
+    "alternative_names": [
+      "Taenia Solium",
+      "Cysticercosis"
+    ],
+    "category": "Infectious Disease",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "neurofibromatosis-1",
+    "canonical_name": "Neurofibromatosis Type 1",
+    "alternative_names": [
+      "NF1",
+      "Von Recklinghausen Disease"
+    ],
+    "category": "Neurology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "neuroleptic-malignant-syndrome",
+    "canonical_name": "Neuroleptic Malignant Syndrome",
+    "alternative_names": [
+      "NMS"
+    ],
+    "category": "Psychiatry",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "niemann-pick-disease",
+    "canonical_name": "Niemann-Pick Disease",
+    "alternative_names": [
+      "Niemann Pick Disease"
+    ],
+    "category": "Biochemistry",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "nocardiosis",
+    "canonical_name": "Nocardiosis",
+    "alternative_names": [],
+    "category": "Infectious Disease",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "non-hodgkin-lymphoma",
+    "canonical_name": "Non-Hodgkin Lymphoma",
+    "alternative_names": [
+      "NHL"
+    ],
+    "category": "Hematology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "normal-pressure-hydrocephalus",
+    "canonical_name": "Normal Pressure Hydrocephalus",
+    "alternative_names": [
+      "NPH"
+    ],
+    "category": "Neurology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "ocd",
+    "canonical_name": "Obsessive-Compulsive Disorder",
+    "alternative_names": [
+      "OCD"
+    ],
+    "category": "Psychiatry",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "obstructive-shock",
+    "canonical_name": "Obstructive Shock",
+    "alternative_names": [],
+    "category": "Critical Care",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "ogilvie-syndrome",
+    "canonical_name": "Ogilvie Syndrome",
+    "alternative_names": [
+      "Acute Colonic Pseudo-obstruction"
+    ],
+    "category": "Gastroenterology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "omphalocele",
+    "canonical_name": "Omphalocele",
+    "alternative_names": [],
+    "category": "Pediatrics",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "opioid-overdose",
+    "canonical_name": "Opioid Overdose",
+    "alternative_names": [
+      "Heroin Overdose"
+    ],
+    "category": "Toxicology",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "organophosphate-poisoning",
+    "canonical_name": "Organophosphate Poisoning",
+    "alternative_names": [
+      "Insecticide Toxicity"
+    ],
+    "category": "Toxicology",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "orotic-aciduria",
+    "canonical_name": "Orotic Aciduria",
+    "alternative_names": [],
+    "category": "Biochemistry",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "osgood-schlatter",
+    "canonical_name": "Osgood-Schlatter Disease",
+    "alternative_names": [
+      "Osgood Schlatter"
+    ],
+    "category": "Orthopedics",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
   },
   {
     "slug": "osteoarthritis",
@@ -1539,16 +3107,539 @@
       "OA",
       "Degenerative Joint Disease"
     ],
-    "category": "Rheumatology"
+    "category": "Rheumatology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "osteogenesis-imperfecta",
+    "canonical_name": "Osteogenesis Imperfecta",
+    "alternative_names": [
+      "OI",
+      "Brittle Bone Disease"
+    ],
+    "category": "Genetics",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "osteomyelitis",
+    "canonical_name": "Osteomyelitis",
+    "alternative_names": [
+      "Bone Infection"
+    ],
+    "category": "Infectious Disease",
+    "updated_at": "2026-11-21T23:48:57.146022+00:00"
+  },
+  {
+    "slug": "osteoporosis",
+    "canonical_name": "Osteoporosis",
+    "alternative_names": [],
+    "category": "Endocrinology",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "osteosarcoma",
+    "canonical_name": "Osteosarcoma",
+    "alternative_names": [
+      "Osteogenic Sarcoma"
+    ],
+    "category": "Orthopedics",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "otitis-externa",
+    "canonical_name": "Otitis Externa",
+    "alternative_names": [
+      "Swimmer's Ear"
+    ],
+    "category": "ENT",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "ovarian-cancer",
+    "canonical_name": "Ovarian Cancer",
+    "alternative_names": [
+      "Epithelial Ovarian Cancer"
+    ],
+    "category": "Obstetrics & Gynecology",
+    "updated_at": "2026-11-21T23:48:57.146022+00:00"
+  },
+  {
+    "slug": "paget-disease-bone",
+    "canonical_name": "Paget Disease of Bone",
+    "alternative_names": [
+      "Paget's Disease",
+      "Osteitis Deformans"
+    ],
+    "category": "Rheumatology",
+    "updated_at": "2026-11-21T23:48:57.146022+00:00"
+  },
+  {
+    "slug": "pancoast-tumor",
+    "canonical_name": "Pancoast Tumor",
+    "alternative_names": [
+      "Superior Sulcus Tumor"
+    ],
+    "category": "Pulmonology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "panic-disorder",
+    "canonical_name": "Panic Disorder",
+    "alternative_names": [
+      "Panic Attacks"
+    ],
+    "category": "Psychiatry",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "papilledema",
+    "canonical_name": "Papilledema",
+    "alternative_names": [
+      "Optic Disc Swelling"
+    ],
+    "category": "Ophthalmology",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "parkinson-disease",
+    "canonical_name": "Parkinson Disease",
+    "alternative_names": [
+      "PD",
+      "Parkinson's Disease",
+      "Parkinsons",
+      "Parkinsonism"
+    ],
+    "category": "Neurology",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "pnh",
+    "canonical_name": "Paroxysmal Nocturnal Hemoglobinuria",
+    "alternative_names": [
+      "PNH"
+    ],
+    "category": "Hematology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "patent-ductus-arteriosus",
+    "canonical_name": "Patent Ductus Arteriosus",
+    "alternative_names": [
+      "PDA"
+    ],
+    "category": "Cardiology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "patent-foramen-ovale",
+    "canonical_name": "Patent Foramen Ovale",
+    "alternative_names": [
+      "PFO"
+    ],
+    "category": "Cardiology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "pemphigus-vulgaris",
+    "canonical_name": "Pemphigus Vulgaris",
+    "alternative_names": [
+      "Acantholysis"
+    ],
+    "category": "Dermatology",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "peptic-ulcer-disease",
+    "canonical_name": "Peptic Ulcer Disease",
+    "alternative_names": [
+      "PUD",
+      "Gastric Ulcer",
+      "Duodenal Ulcer"
+    ],
+    "category": "Gastroenterology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "peripheral-arterial-disease",
+    "canonical_name": "Peripheral Arterial Disease",
+    "alternative_names": [
+      "PAD",
+      "Peripheral Vascular Disease"
+    ],
+    "category": "Vascular",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "pernicious-anemia",
+    "canonical_name": "Pernicious Anemia",
+    "alternative_names": [
+      "Megaloblastic Anemia",
+      "Vitamin B12 Deficiency"
+    ],
+    "category": "Hematology",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "peutz-jeghers-syndrome",
+    "canonical_name": "Peutz-Jeghers Syndrome",
+    "alternative_names": [
+      "PJS"
+    ],
+    "category": "Gastroenterology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "phenylketonuria",
+    "canonical_name": "Phenylketonuria",
+    "alternative_names": [
+      "PKU"
+    ],
+    "category": "Endocrinology",
+    "updated_at": "2026-11-21T23:48:57.146022+00:00"
+  },
+  {
+    "slug": "phenytoin-side-effects",
+    "canonical_name": "Phenytoin Side Effects",
+    "alternative_names": [
+      "Dilantin"
+    ],
+    "category": "Pharmacology",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "pheochromocytoma",
+    "canonical_name": "Pheochromocytoma",
+    "alternative_names": [
+      "Pheo",
+      "10% Tumor",
+      "Adrenal Medulla Tumor",
+      "Adrenal Paraganglioma"
+    ],
+    "category": "Endocrinology",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "pinworm-infection",
+    "canonical_name": "Pinworm Infection",
+    "alternative_names": [
+      "Enterobiasis",
+      "Enterobius Vermicularis"
+    ],
+    "category": "Infectious Disease",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "pityriasis-rosea",
+    "canonical_name": "Pityriasis Rosea",
+    "alternative_names": [],
+    "category": "Dermatology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "placenta-previa",
+    "canonical_name": "Placenta Previa",
+    "alternative_names": [],
+    "category": "Obstetrics & Gynecology",
+    "updated_at": "2026-11-21T23:48:57.146022+00:00"
+  },
+  {
+    "slug": "placental-abruption",
+    "canonical_name": "Placental Abruption",
+    "alternative_names": [
+      "Abruptio Placentae"
+    ],
+    "category": "Obstetrics & Gynecology",
+    "updated_at": "2026-11-21T23:48:57.146022+00:00"
+  },
+  {
+    "slug": "pneumocystis-jirovecii-pneumonia",
+    "canonical_name": "Pneumocystis Jirovecii Pneumonia",
+    "alternative_names": [
+      "PCP",
+      "PJP",
+      "Pneumocystis carinii Pneumonia",
+      "Pneumocystis Pneumonia",
+      "Pneumocystosis"
+    ],
+    "category": "Infectious Disease",
+    "updated_at": "2026-12-08T16:29:34.80704+00:00"
+  },
+  {
+    "slug": "pneumothorax",
+    "canonical_name": "Pneumothorax",
+    "alternative_names": [
+      "Collapsed Lung"
+    ],
+    "category": "Pulmonology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "polyarteritis-nodosa",
+    "canonical_name": "Polyarteritis Nodosa",
+    "alternative_names": [
+      "PAN"
+    ],
+    "category": "Rheumatology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "polycystic-kidney-disease",
+    "canonical_name": "Polycystic Kidney Disease",
+    "alternative_names": [
+      "PKD",
+      "ADPKD",
+      "Polycystic Kidney Disease (ADPKD)",
+      "Adult Polycystic Kidney Disease",
+      "Adult PKD"
+    ],
+    "category": "Nephrology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "pcos",
+    "canonical_name": "Polycystic Ovary Syndrome",
+    "alternative_names": [
+      "PCOS"
+    ],
+    "category": "Obstetrics & Gynecology",
+    "updated_at": "2026-11-21T23:48:57.146022+00:00"
+  },
+  {
+    "slug": "polycythemia-vera",
+    "canonical_name": "Polycythemia Vera",
+    "alternative_names": [
+      "PV",
+      "Primary Polycythemia"
+    ],
+    "category": "Hematology",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "polymyalgia-rheumatica",
+    "canonical_name": "Polymyalgia Rheumatica",
+    "alternative_names": [
+      "PMR"
+    ],
+    "category": "Rheumatology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "polymyositis",
+    "canonical_name": "Polymyositis",
+    "alternative_names": [],
+    "category": "Rheumatology",
+    "updated_at": "2026-11-21T23:48:57.146022+00:00"
+  },
+  {
+    "slug": "pompe-disease",
+    "canonical_name": "Pompe Disease",
+    "alternative_names": [
+      "GSD Type II",
+      "Glycogen Storage Disease Type II"
+    ],
+    "category": "Biochemistry",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "ptsd",
+    "canonical_name": "Post-Traumatic Stress Disorder",
+    "alternative_names": [
+      "PTSD"
+    ],
+    "category": "Psychiatry",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "chiari-malformation",
+    "canonical_name": "Posterior Fossa Malformations - Chiari",
+    "alternative_names": [
+      "Chiari Malformation",
+      "Arnold-Chiari"
+    ],
+    "category": "Neurology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "psgn",
+    "canonical_name": "Poststreptococcal Glomerulonephritis",
+    "alternative_names": [
+      "PSGN",
+      "Post-Streptococcal Glomerulonephritis",
+      "Post Streptococcal Glomerulonephritis"
+    ],
+    "category": "Nephrology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "prader-willi-syndrome",
+    "canonical_name": "Prader-Willi Syndrome",
+    "alternative_names": [
+      "PWS"
+    ],
+    "category": "Genetics",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "preeclampsia",
+    "canonical_name": "Preeclampsia",
+    "alternative_names": [
+      "Pre-eclampsia",
+      "Toxemia of Pregnancy"
+    ],
+    "category": "Obstetrics & Gynecology",
+    "updated_at": "2026-11-21T23:48:57.146022+00:00"
+  },
+  {
+    "slug": "primary-biliary-cholangitis",
+    "canonical_name": "Primary Biliary Cholangitis",
+    "alternative_names": [
+      "PBC",
+      "Primary Biliary Cirrhosis"
+    ],
+    "category": "Gastroenterology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "primary-sclerosing-cholangitis",
+    "canonical_name": "Primary Sclerosing Cholangitis",
+    "alternative_names": [
+      "PSC"
+    ],
+    "category": "Gastroenterology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "primary-syphilis",
+    "canonical_name": "Primary Syphilis",
+    "alternative_names": [
+      "Syphilis Stage 1"
+    ],
+    "category": "Infectious Disease",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "prolactinoma",
+    "canonical_name": "Prolactinoma",
+    "alternative_names": [
+      "Pituitary Adenoma"
+    ],
+    "category": "Endocrinology",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "propionic-acidemia",
+    "canonical_name": "Propionic Acidemia",
+    "alternative_names": [],
+    "category": "Biochemistry",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "prostate-cancer",
+    "canonical_name": "Prostate Cancer",
+    "alternative_names": [
+      "Prostate Adenocarcinoma"
+    ],
+    "category": "Urology",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
   },
   {
     "slug": "pseudogout",
     "canonical_name": "Pseudogout",
     "alternative_names": [
       "CPPD",
-      "Calcium Pyrophosphate Deposition Disease"
+      "Calcium Pyrophosphate Deposition Disease",
+      "Calcium Pyrophosphate Deposition"
     ],
-    "category": "Rheumatology"
+    "category": "Rheumatology",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "pseudomembranous-colitis",
+    "canonical_name": "Pseudomembranous Colitis",
+    "alternative_names": [
+      "C. diff",
+      "C. diff Colitis",
+      "C. difficile",
+      "CDI",
+      "Clostridioides difficile",
+      "Clostridioides difficile Colitis",
+      "Clostridium difficile",
+      "Clostridium difficile Colitis"
+    ],
+    "category": "Infectious Disease",
+    "updated_at": "2026-12-08T16:29:34.80704+00:00"
+  },
+  {
+    "slug": "pseudotumor-cerebri",
+    "canonical_name": "Pseudotumor Cerebri",
+    "alternative_names": [
+      "Idiopathic Intracranial Hypertension",
+      "IIH"
+    ],
+    "category": "Neurology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "psoriasis",
+    "canonical_name": "Psoriasis",
+    "alternative_names": [
+      "Plaque Psoriasis",
+      "Psoriasis Vulgaris"
+    ],
+    "category": "Dermatology",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "pulmonary-embolism",
+    "canonical_name": "Pulmonary Embolism",
+    "alternative_names": [
+      "PE"
+    ],
+    "category": "Pulmonology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "pulmonary-hypertension",
+    "canonical_name": "Pulmonary Hypertension",
+    "alternative_names": [
+      "PH",
+      "PAH",
+      "Pulmonary Arterial Hypertension"
+    ],
+    "category": "Pulmonology",
+    "updated_at": "2026-11-21T23:48:57.146022+00:00"
+  },
+  {
+    "slug": "pulmonic-stenosis",
+    "canonical_name": "Pulmonic Stenosis",
+    "alternative_names": [
+      "PS",
+      "Pulmonary Stenosis"
+    ],
+    "category": "Cardiology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "pyloric-stenosis",
+    "canonical_name": "Pyloric Stenosis",
+    "alternative_names": [
+      "Hypertrophic Pyloric Stenosis",
+      "Hypertrophic Pyloric Stenosis - Late Presentation",
+      "Infantile Hypertrophic Pyloric Stenosis"
+    ],
+    "category": "Pediatrics",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "rpgn",
+    "canonical_name": "Rapidly Progressive Glomerulonephritis",
+    "alternative_names": [
+      "RPGN",
+      "Crescentic Glomerulonephritis",
+      "Crescentic GN"
+    ],
+    "category": "Nephrology",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
   },
   {
     "slug": "reactive-arthritis",
@@ -1556,7 +3647,304 @@
     "alternative_names": [
       "Reiter Syndrome"
     ],
-    "category": "Rheumatology"
+    "category": "Rheumatology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "relapsing-polychondritis",
+    "canonical_name": "Relapsing Polychondritis",
+    "alternative_names": [],
+    "category": "Rheumatology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "renal-artery-stenosis",
+    "canonical_name": "Renal Artery Stenosis",
+    "alternative_names": [
+      "RAS"
+    ],
+    "category": "Nephrology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "respiratory-distress-syndrome",
+    "canonical_name": "Respiratory Distress Syndrome",
+    "alternative_names": [
+      "RDS",
+      "Hyaline Membrane Disease"
+    ],
+    "category": "Pediatrics",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "restrictive-cardiomyopathy",
+    "canonical_name": "Restrictive Cardiomyopathy",
+    "alternative_names": [
+      "RCM"
+    ],
+    "category": "Cardiology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "retinal-detachment",
+    "canonical_name": "Retinal Detachment",
+    "alternative_names": [
+      "RD"
+    ],
+    "category": "Ophthalmology",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "retinopathy-of-prematurity",
+    "canonical_name": "Retinopathy of Prematurity",
+    "alternative_names": [
+      "ROP"
+    ],
+    "category": "Pediatrics",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "rhabdomyolysis",
+    "canonical_name": "Rhabdomyolysis",
+    "alternative_names": [],
+    "category": "Nephrology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "rheumatoid-arthritis",
+    "canonical_name": "Rheumatoid Arthritis",
+    "alternative_names": [
+      "RA"
+    ],
+    "category": "Rheumatology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "rifampin-side-effects",
+    "canonical_name": "Rifampin Side Effects",
+    "alternative_names": [],
+    "category": "Pharmacology",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "rocky-mountain-spotted-fever",
+    "canonical_name": "Rocky Mountain Spotted Fever",
+    "alternative_names": [
+      "RMSF"
+    ],
+    "category": "Infectious Disease",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "roseola-infantum",
+    "canonical_name": "Roseola Infantum",
+    "alternative_names": [
+      "Sixth Disease",
+      "Exanthem Subitum"
+    ],
+    "category": "Infectious Disease",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "rotator-cuff-tear",
+    "canonical_name": "Rotator Cuff Tear",
+    "alternative_names": [
+      "Supraspinatus Tear"
+    ],
+    "category": "Orthopedics",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "salicylate-toxicity",
+    "canonical_name": "Salicylate Toxicity",
+    "alternative_names": [
+      "Aspirin Overdose"
+    ],
+    "category": "Toxicology",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "sarcoidosis",
+    "canonical_name": "Sarcoidosis",
+    "alternative_names": [
+      "Sarcoid",
+      "Besnier-Boeck-Schaumann disease"
+    ],
+    "category": "Pulmonology",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "scaphoid-fracture",
+    "canonical_name": "Scaphoid Fracture",
+    "alternative_names": [],
+    "category": "Orthopedics",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "scarlet-fever",
+    "canonical_name": "Scarlet Fever",
+    "alternative_names": [
+      "Scarlatina"
+    ],
+    "category": "Infectious Disease",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "schistosomiasis",
+    "canonical_name": "Schistosomiasis",
+    "alternative_names": [
+      "Bilharzia"
+    ],
+    "category": "Infectious Disease",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "schizophrenia",
+    "canonical_name": "Schizophrenia",
+    "alternative_names": [],
+    "category": "Psychiatry",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "systemic-sclerosis",
+    "canonical_name": "Scleroderma",
+    "alternative_names": [
+      "Systemic Sclerosis",
+      "Scleroderma (Diffuse)",
+      "Diffuse Scleroderma",
+      "SSc"
+    ],
+    "category": "Rheumatology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "seborrheic-keratosis",
+    "canonical_name": "Seborrheic Keratosis",
+    "alternative_names": [],
+    "category": "Dermatology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "secondary-syphilis",
+    "canonical_name": "Secondary Syphilis",
+    "alternative_names": [
+      "Syphilis Stage 2"
+    ],
+    "category": "Infectious Disease",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "seizure-disorder",
+    "canonical_name": "Seizure Disorder",
+    "alternative_names": [
+      "Epilepsy",
+      "Seizures"
+    ],
+    "category": "Neurology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "selective-iga-deficiency",
+    "canonical_name": "Selective IgA Deficiency",
+    "alternative_names": [],
+    "category": "Immunology",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "selenium-deficiency",
+    "canonical_name": "Selenium Deficiency",
+    "alternative_names": [
+      "Keshan Disease"
+    ],
+    "category": "Nutrition",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "septic-arthritis",
+    "canonical_name": "Septic Arthritis",
+    "alternative_names": [
+      "Infectious Arthritis",
+      "Bacterial Arthritis"
+    ],
+    "category": "Infectious Disease",
+    "updated_at": "2026-11-21T23:48:57.146022+00:00"
+  },
+  {
+    "slug": "septic-shock",
+    "canonical_name": "Septic Shock",
+    "alternative_names": [
+      "Distributive Shock"
+    ],
+    "category": "Critical Care",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "serotonin-syndrome",
+    "canonical_name": "Serotonin Syndrome",
+    "alternative_names": [],
+    "category": "Psychiatry",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "severe-combined-immunodeficiency",
+    "canonical_name": "Severe Combined Immunodeficiency",
+    "alternative_names": [
+      "SCID",
+      "Bubble Boy Disease"
+    ],
+    "category": "Immunology",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "sheehan-syndrome",
+    "canonical_name": "Sheehan Syndrome",
+    "alternative_names": [
+      "Postpartum Hypopituitarism",
+      "Postpartum Pituitary Necrosis"
+    ],
+    "category": "Endocrinology",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "siadh",
+    "canonical_name": "SIADH",
+    "alternative_names": [
+      "Syndrome of Inappropriate ADH",
+      "Syndrome of Inappropriate Antidiuretic Hormone"
+    ],
+    "category": "Endocrinology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "sick-sinus-syndrome",
+    "canonical_name": "Sick Sinus Syndrome",
+    "alternative_names": [
+      "SSS",
+      "Sinus Node Dysfunction"
+    ],
+    "category": "Cardiology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "sickle-cell-crisis",
+    "canonical_name": "Sickle Cell Crisis",
+    "alternative_names": [
+      "Sickle Cell Disease",
+      "SCD",
+      "Vaso-occlusive Crisis",
+      "Sickle Cell Anemia"
+    ],
+    "category": "Hematology",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "silicosis",
+    "canonical_name": "Silicosis",
+    "alternative_names": [
+      "Pneumoconiosis"
+    ],
+    "category": "Pulmonology",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
   },
   {
     "slug": "sjogren-syndrome",
@@ -1568,694 +3956,37 @@
       "Sicca Syndrome",
       "Sjogren's"
     ],
-    "category": "Rheumatology"
+    "category": "Rheumatology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
   },
   {
-    "slug": "polymyalgia-rheumatica",
-    "canonical_name": "Polymyalgia Rheumatica",
+    "slug": "sleep-apnea",
+    "canonical_name": "Sleep Apnea",
     "alternative_names": [
-      "PMR"
+      "OSA",
+      "Obstructive Sleep Apnea"
     ],
-    "category": "Rheumatology"
+    "category": "Pulmonology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
   },
   {
-    "slug": "systemic-sclerosis",
-    "canonical_name": "Scleroderma",
+    "slug": "scfe",
+    "canonical_name": "Slipped Capital Femoral Epiphysis",
     "alternative_names": [
-      "Systemic Sclerosis",
-      "Scleroderma (Diffuse)",
-      "Diffuse Scleroderma",
-      "SSc"
+      "SCFE"
     ],
-    "category": "Rheumatology"
+    "category": "Orthopedics",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
   },
   {
-    "slug": "dermatomyositis",
-    "canonical_name": "Dermatomyositis",
+    "slug": "small-cell-lung-cancer",
+    "canonical_name": "Small Cell Lung Cancer",
     "alternative_names": [
-      "DM"
+      "SCLC",
+      "Oat Cell Carcinoma"
     ],
-    "category": "Rheumatology"
-  },
-  {
-    "slug": "behcet-disease",
-    "canonical_name": "Behcet Disease",
-    "alternative_names": [
-      "Behçet Disease",
-      "Behcet's Disease"
-    ],
-    "category": "Rheumatology"
-  },
-  {
-    "slug": "mixed-connective-tissue-disease",
-    "canonical_name": "Mixed Connective Tissue Disease",
-    "alternative_names": [
-      "MCTD"
-    ],
-    "category": "Rheumatology"
-  },
-  {
-    "slug": "takayasu-arteritis",
-    "canonical_name": "Takayasu Arteritis",
-    "alternative_names": [
-      "Pulseless Disease"
-    ],
-    "category": "Rheumatology"
-  },
-  {
-    "slug": "polyarteritis-nodosa",
-    "canonical_name": "Polyarteritis Nodosa",
-    "alternative_names": [
-      "PAN"
-    ],
-    "category": "Rheumatology"
-  },
-  {
-    "slug": "relapsing-polychondritis",
-    "canonical_name": "Relapsing Polychondritis",
-    "alternative_names": [],
-    "category": "Rheumatology"
-  },
-  {
-    "slug": "adult-onset-still-disease",
-    "canonical_name": "Adult-Onset Still Disease",
-    "alternative_names": [
-      "AOSD",
-      "Adult Still Disease"
-    ],
-    "category": "Rheumatology"
-  },
-  {
-    "slug": "felty-syndrome",
-    "canonical_name": "Felty Syndrome",
-    "alternative_names": [],
-    "category": "Rheumatology"
-  },
-  {
-    "slug": "henoch-schonlein-purpura",
-    "canonical_name": "Henoch-Schonlein Purpura",
-    "alternative_names": [
-      "HSP",
-      "IgA Vasculitis",
-      "Henoch-Schönlein Purpura"
-    ],
-    "category": "Rheumatology"
-  },
-  {
-    "slug": "microscopic-polyangiitis",
-    "canonical_name": "Microscopic Polyangiitis",
-    "alternative_names": [
-      "MPA"
-    ],
-    "category": "Rheumatology"
-  },
-  {
-    "slug": "cryoglobulinemia",
-    "canonical_name": "Cryoglobulinemia",
-    "alternative_names": [],
-    "category": "Rheumatology"
-  },
-  {
-    "slug": "antiphospholipid-syndrome",
-    "canonical_name": "Antiphospholipid Syndrome",
-    "alternative_names": [
-      "APS",
-      "APLS"
-    ],
-    "category": "Rheumatology"
-  },
-  {
-    "slug": "septic-arthritis",
-    "canonical_name": "Septic Arthritis",
-    "alternative_names": [
-      "Infectious Arthritis"
-    ],
-    "category": "Rheumatology"
-  },
-  {
-    "slug": "sickle-cell-crisis",
-    "canonical_name": "Sickle Cell Crisis",
-    "alternative_names": [
-      "Sickle Cell Disease",
-      "SCD",
-      "Vaso-occlusive Crisis"
-    ],
-    "category": "Hematology"
-  },
-  {
-    "slug": "iron-deficiency-anemia",
-    "canonical_name": "Iron Deficiency Anemia",
-    "alternative_names": [
-      "IDA"
-    ],
-    "category": "Hematology"
-  },
-  {
-    "slug": "apl",
-    "canonical_name": "Acute Promyelocytic Leukemia",
-    "alternative_names": [
-      "APL",
-      "M3 AML"
-    ],
-    "category": "Hematology"
-  },
-  {
-    "slug": "itp",
-    "canonical_name": "Immune Thrombocytopenic Purpura",
-    "alternative_names": [
-      "ITP",
-      "Idiopathic Thrombocytopenic Purpura"
-    ],
-    "category": "Hematology"
-  },
-  {
-    "slug": "vitamin-b12-deficiency",
-    "canonical_name": "Vitamin B12 Deficiency",
-    "alternative_names": [
-      "B12 Deficiency",
-      "Cobalamin Deficiency"
-    ],
-    "category": "Hematology"
-  },
-  {
-    "slug": "aml",
-    "canonical_name": "Acute Myeloid Leukemia",
-    "alternative_names": [
-      "AML"
-    ],
-    "category": "Hematology"
-  },
-  {
-    "slug": "all",
-    "canonical_name": "Acute Lymphoblastic Leukemia",
-    "alternative_names": [
-      "ALL"
-    ],
-    "category": "Hematology"
-  },
-  {
-    "slug": "cml",
-    "canonical_name": "Chronic Myeloid Leukemia",
-    "alternative_names": [
-      "CML"
-    ],
-    "category": "Hematology"
-  },
-  {
-    "slug": "hodgkin-lymphoma",
-    "canonical_name": "Hodgkin Lymphoma",
-    "alternative_names": [
-      "Hodgkin's Lymphoma",
-      "Hodgkin Disease"
-    ],
-    "category": "Hematology"
-  },
-  {
-    "slug": "non-hodgkin-lymphoma",
-    "canonical_name": "Non-Hodgkin Lymphoma",
-    "alternative_names": [
-      "NHL"
-    ],
-    "category": "Hematology"
-  },
-  {
-    "slug": "hemophilia-a",
-    "canonical_name": "Hemophilia A",
-    "alternative_names": [
-      "Factor VIII Deficiency"
-    ],
-    "category": "Hematology"
-  },
-  {
-    "slug": "von-willebrand-disease",
-    "canonical_name": "Von Willebrand Disease",
-    "alternative_names": [
-      "vWD"
-    ],
-    "category": "Hematology"
-  },
-  {
-    "slug": "dic",
-    "canonical_name": "Disseminated Intravascular Coagulation",
-    "alternative_names": [
-      "DIC"
-    ],
-    "category": "Hematology"
-  },
-  {
-    "slug": "thalassemia",
-    "canonical_name": "Thalassemia",
-    "alternative_names": [
-      "Beta Thalassemia",
-      "Alpha Thalassemia"
-    ],
-    "category": "Hematology"
-  },
-  {
-    "slug": "g6pd-deficiency",
-    "canonical_name": "Glucose-6-Phosphate Dehydrogenase Deficiency",
-    "alternative_names": [
-      "G6PD Deficiency"
-    ],
-    "category": "Hematology"
-  },
-  {
-    "slug": "hereditary-spherocytosis",
-    "canonical_name": "Hereditary Spherocytosis",
-    "alternative_names": [
-      "HS"
-    ],
-    "category": "Hematology"
-  },
-  {
-    "slug": "pnh",
-    "canonical_name": "Paroxysmal Nocturnal Hemoglobinuria",
-    "alternative_names": [
-      "PNH"
-    ],
-    "category": "Hematology"
-  },
-  {
-    "slug": "polycythemia-vera",
-    "canonical_name": "Polycythemia Vera",
-    "alternative_names": [
-      "PV"
-    ],
-    "category": "Hematology"
-  },
-  {
-    "slug": "essential-thrombocythemia",
-    "canonical_name": "Essential Thrombocythemia",
-    "alternative_names": [
-      "ET"
-    ],
-    "category": "Hematology"
-  },
-  {
-    "slug": "myelofibrosis",
-    "canonical_name": "Myelofibrosis",
-    "alternative_names": [
-      "Primary Myelofibrosis"
-    ],
-    "category": "Hematology"
-  },
-  {
-    "slug": "multiple-myeloma",
-    "canonical_name": "Multiple Myeloma",
-    "alternative_names": [
-      "MM",
-      "Plasma Cell Myeloma"
-    ],
-    "category": "Hematology"
-  },
-  {
-    "slug": "waldenstrom-macroglobulinemia",
-    "canonical_name": "Waldenstrom Macroglobulinemia",
-    "alternative_names": [
-      "WM",
-      "Waldenström Macroglobulinemia"
-    ],
-    "category": "Hematology"
-  },
-  {
-    "slug": "ttp",
-    "canonical_name": "Thrombotic Thrombocytopenic Purpura",
-    "alternative_names": [
-      "TTP"
-    ],
-    "category": "Hematology"
-  },
-  {
-    "slug": "aplastic-anemia",
-    "canonical_name": "Aplastic Anemia",
-    "alternative_names": [],
-    "category": "Hematology"
-  },
-  {
-    "slug": "myelodysplastic-syndrome",
-    "canonical_name": "Myelodysplastic Syndrome",
-    "alternative_names": [
-      "MDS"
-    ],
-    "category": "Hematology"
-  },
-  {
-    "slug": "hairy-cell-leukemia",
-    "canonical_name": "Hairy Cell Leukemia",
-    "alternative_names": [
-      "HCL"
-    ],
-    "category": "Hematology"
-  },
-  {
-    "slug": "cll",
-    "canonical_name": "Chronic Lymphocytic Leukemia",
-    "alternative_names": [
-      "CLL"
-    ],
-    "category": "Hematology"
-  },
-  {
-    "slug": "langerhans-cell-histiocytosis",
-    "canonical_name": "Langerhans Cell Histiocytosis",
-    "alternative_names": [
-      "LCH",
-      "Histiocytosis X"
-    ],
-    "category": "Hematology"
-  },
-  {
-    "slug": "bernard-soulier-syndrome",
-    "canonical_name": "Bernard-Soulier Syndrome",
-    "alternative_names": [],
-    "category": "Hematology"
-  },
-  {
-    "slug": "glanzmann-thrombasthenia",
-    "canonical_name": "Glanzmann Thrombasthenia",
-    "alternative_names": [],
-    "category": "Hematology"
-  },
-  {
-    "slug": "factor-v-leiden",
-    "canonical_name": "Factor V Leiden",
-    "alternative_names": [
-      "FVL"
-    ],
-    "category": "Hematology"
-  },
-  {
-    "slug": "pernicious-anemia",
-    "canonical_name": "Pernicious Anemia",
-    "alternative_names": [],
-    "category": "Hematology"
-  },
-  {
-    "slug": "burkitt-lymphoma",
-    "canonical_name": "Burkitt Lymphoma",
-    "alternative_names": [
-      "Burkitt's Lymphoma"
-    ],
-    "category": "Hematology"
-  },
-  {
-    "slug": "bacterial-meningitis",
-    "canonical_name": "Bacterial Meningitis",
-    "alternative_names": [
-      "Meningitis"
-    ],
-    "category": "Infectious Disease"
-  },
-  {
-    "slug": "tuberculosis",
-    "canonical_name": "Tuberculosis",
-    "alternative_names": [
-      "TB"
-    ],
-    "category": "Infectious Disease"
-  },
-  {
-    "slug": "lyme-disease",
-    "canonical_name": "Lyme Disease",
-    "alternative_names": [
-      "Lyme Borreliosis"
-    ],
-    "category": "Infectious Disease"
-  },
-  {
-    "slug": "rocky-mountain-spotted-fever",
-    "canonical_name": "Rocky Mountain Spotted Fever",
-    "alternative_names": [
-      "RMSF"
-    ],
-    "category": "Infectious Disease"
-  },
-  {
-    "slug": "hiv-aids",
-    "canonical_name": "HIV/AIDS",
-    "alternative_names": [
-      "HIV",
-      "AIDS"
-    ],
-    "category": "Infectious Disease"
-  },
-  {
-    "slug": "infectious-mononucleosis",
-    "canonical_name": "Infectious Mononucleosis",
-    "alternative_names": [
-      "Mono",
-      "EBV Infection"
-    ],
-    "category": "Infectious Disease"
-  },
-  {
-    "slug": "toxic-shock-syndrome",
-    "canonical_name": "Toxic Shock Syndrome",
-    "alternative_names": [
-      "TSS"
-    ],
-    "category": "Infectious Disease"
-  },
-  {
-    "slug": "candidiasis",
-    "canonical_name": "Candidiasis",
-    "alternative_names": [
-      "Candida Infection",
-      "Thrush"
-    ],
-    "category": "Infectious Disease"
-  },
-  {
-    "slug": "pneumocystis-pneumonia",
-    "canonical_name": "Pneumocystis Pneumonia",
-    "alternative_names": [
-      "PCP",
-      "Pneumocystis Jirovecii Pneumonia",
-      "PJP"
-    ],
-    "category": "Infectious Disease"
-  },
-  {
-    "slug": "malaria",
-    "canonical_name": "Malaria",
-    "alternative_names": [],
-    "category": "Infectious Disease"
-  },
-  {
-    "slug": "toxoplasmosis",
-    "canonical_name": "Toxoplasmosis",
-    "alternative_names": [
-      "Toxoplasma Infection"
-    ],
-    "category": "Infectious Disease"
-  },
-  {
-    "slug": "cryptococcal-meningitis",
-    "canonical_name": "Cryptococcal Meningitis",
-    "alternative_names": [
-      "Cryptococcosis"
-    ],
-    "category": "Infectious Disease"
-  },
-  {
-    "slug": "histoplasmosis",
-    "canonical_name": "Histoplasmosis",
-    "alternative_names": [],
-    "category": "Infectious Disease"
-  },
-  {
-    "slug": "coccidioidomycosis",
-    "canonical_name": "Coccidioidomycosis",
-    "alternative_names": [
-      "Valley Fever"
-    ],
-    "category": "Infectious Disease"
-  },
-  {
-    "slug": "blastomycosis",
-    "canonical_name": "Blastomycosis",
-    "alternative_names": [],
-    "category": "Infectious Disease"
-  },
-  {
-    "slug": "actinomycosis",
-    "canonical_name": "Actinomycosis",
-    "alternative_names": [],
-    "category": "Infectious Disease"
-  },
-  {
-    "slug": "nocardiosis",
-    "canonical_name": "Nocardiosis",
-    "alternative_names": [],
-    "category": "Infectious Disease"
-  },
-  {
-    "slug": "cat-scratch-disease",
-    "canonical_name": "Cat Scratch Disease",
-    "alternative_names": [
-      "Bartonella Infection"
-    ],
-    "category": "Infectious Disease"
-  },
-  {
-    "slug": "erythema-migrans",
-    "canonical_name": "Erythema Migrans",
-    "alternative_names": [],
-    "category": "Infectious Disease"
-  },
-  {
-    "slug": "scarlet-fever",
-    "canonical_name": "Scarlet Fever",
-    "alternative_names": [
-      "Scarlatina"
-    ],
-    "category": "Infectious Disease"
-  },
-  {
-    "slug": "roseola-infantum",
-    "canonical_name": "Roseola Infantum",
-    "alternative_names": [
-      "Sixth Disease",
-      "Exanthem Subitum"
-    ],
-    "category": "Infectious Disease"
-  },
-  {
-    "slug": "hand-foot-mouth-disease",
-    "canonical_name": "Hand-Foot-Mouth Disease",
-    "alternative_names": [
-      "HFMD"
-    ],
-    "category": "Infectious Disease"
-  },
-  {
-    "slug": "botulism",
-    "canonical_name": "Botulism",
-    "alternative_names": [],
-    "category": "Infectious Disease"
-  },
-  {
-    "slug": "tetanus",
-    "canonical_name": "Tetanus",
-    "alternative_names": [
-      "Lockjaw"
-    ],
-    "category": "Infectious Disease"
-  },
-  {
-    "slug": "major-depressive-disorder",
-    "canonical_name": "Major Depressive Disorder",
-    "alternative_names": [
-      "MDD",
-      "Depression",
-      "Major Depression"
-    ],
-    "category": "Psychiatry"
-  },
-  {
-    "slug": "generalized-anxiety-disorder",
-    "canonical_name": "Generalized Anxiety Disorder",
-    "alternative_names": [
-      "GAD",
-      "Anxiety"
-    ],
-    "category": "Psychiatry"
-  },
-  {
-    "slug": "schizophrenia",
-    "canonical_name": "Schizophrenia",
-    "alternative_names": [],
-    "category": "Psychiatry"
-  },
-  {
-    "slug": "bipolar-disorder",
-    "canonical_name": "Bipolar Disorder",
-    "alternative_names": [
-      "Bipolar",
-      "Manic Depression"
-    ],
-    "category": "Psychiatry"
-  },
-  {
-    "slug": "panic-disorder",
-    "canonical_name": "Panic Disorder",
-    "alternative_names": [
-      "Panic Attacks"
-    ],
-    "category": "Psychiatry"
-  },
-  {
-    "slug": "anorexia-nervosa",
-    "canonical_name": "Anorexia Nervosa",
-    "alternative_names": [
-      "Anorexia"
-    ],
-    "category": "Psychiatry"
-  },
-  {
-    "slug": "ocd",
-    "canonical_name": "Obsessive-Compulsive Disorder",
-    "alternative_names": [
-      "OCD"
-    ],
-    "category": "Psychiatry"
-  },
-  {
-    "slug": "ptsd",
-    "canonical_name": "Post-Traumatic Stress Disorder",
-    "alternative_names": [
-      "PTSD"
-    ],
-    "category": "Psychiatry"
-  },
-  {
-    "slug": "alcohol-withdrawal",
-    "canonical_name": "Alcohol Withdrawal",
-    "alternative_names": [
-      "Delirium Tremens",
-      "DTs"
-    ],
-    "category": "Psychiatry"
-  },
-  {
-    "slug": "bulimia-nervosa",
-    "canonical_name": "Bulimia Nervosa",
-    "alternative_names": [
-      "Bulimia"
-    ],
-    "category": "Psychiatry"
-  },
-  {
-    "slug": "adhd",
-    "canonical_name": "Attention-Deficit Hyperactivity Disorder",
-    "alternative_names": [
-      "ADHD",
-      "ADD"
-    ],
-    "category": "Psychiatry"
-  },
-  {
-    "slug": "autism-spectrum-disorder",
-    "canonical_name": "Autism Spectrum Disorder",
-    "alternative_names": [
-      "ASD",
-      "Autism"
-    ],
-    "category": "Psychiatry"
-  },
-  {
-    "slug": "neuroleptic-malignant-syndrome",
-    "canonical_name": "Neuroleptic Malignant Syndrome",
-    "alternative_names": [
-      "NMS"
-    ],
-    "category": "Psychiatry"
-  },
-  {
-    "slug": "serotonin-syndrome",
-    "canonical_name": "Serotonin Syndrome",
-    "alternative_names": [],
-    "category": "Psychiatry"
+    "category": "Pulmonology",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
   },
   {
     "slug": "somatization-disorder",
@@ -2263,53 +3994,35 @@
     "alternative_names": [
       "Somatic Symptom Disorder"
     ],
-    "category": "Psychiatry"
+    "category": "Psychiatry",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
   },
   {
-    "slug": "conversion-disorder",
-    "canonical_name": "Conversion Disorder",
+    "slug": "spontaneous-bacterial-peritonitis",
+    "canonical_name": "Spontaneous Bacterial Peritonitis",
     "alternative_names": [
-      "Functional Neurological Disorder"
+      "SBP"
     ],
-    "category": "Psychiatry"
+    "category": "Gastroenterology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
   },
   {
-    "slug": "tourette-syndrome",
-    "canonical_name": "Tourette Syndrome",
+    "slug": "squamous-cell-carcinoma",
+    "canonical_name": "Squamous Cell Carcinoma",
     "alternative_names": [
-      "Tourette's Syndrome"
+      "SCC"
     ],
-    "category": "Psychiatry"
+    "category": "Dermatology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
   },
   {
-    "slug": "psoriasis",
-    "canonical_name": "Psoriasis",
-    "alternative_names": [],
-    "category": "Dermatology"
-  },
-  {
-    "slug": "melanoma",
-    "canonical_name": "Melanoma",
+    "slug": "statin-induced-myopathy",
+    "canonical_name": "Statin-Induced Myopathy",
     "alternative_names": [
-      "Malignant Melanoma"
+      "Statin Induced Myopathy"
     ],
-    "category": "Dermatology"
-  },
-  {
-    "slug": "basal-cell-carcinoma",
-    "canonical_name": "Basal Cell Carcinoma",
-    "alternative_names": [
-      "BCC"
-    ],
-    "category": "Dermatology"
-  },
-  {
-    "slug": "eczema",
-    "canonical_name": "Eczema",
-    "alternative_names": [
-      "Atopic Dermatitis"
-    ],
-    "category": "Dermatology"
+    "category": "Pharmacology",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
   },
   {
     "slug": "stevens-johnson-syndrome",
@@ -2319,190 +4032,211 @@
       "TEN",
       "Toxic Epidermal Necrolysis"
     ],
-    "category": "Dermatology"
+    "category": "Dermatology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
   },
   {
-    "slug": "squamous-cell-carcinoma",
-    "canonical_name": "Squamous Cell Carcinoma",
+    "slug": "strongyloidiasis",
+    "canonical_name": "Strongyloidiasis",
     "alternative_names": [
-      "SCC"
+      "Strongyloides Stercoralis"
     ],
-    "category": "Dermatology"
+    "category": "Infectious Disease",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
   },
   {
-    "slug": "pemphigus-vulgaris",
-    "canonical_name": "Pemphigus Vulgaris",
+    "slug": "subarachnoid-hemorrhage",
+    "canonical_name": "Subarachnoid Hemorrhage",
+    "alternative_names": [
+      "SAH"
+    ],
+    "category": "Neurology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "subdural-hematoma",
+    "canonical_name": "Subdural Hematoma",
+    "alternative_names": [
+      "SDH"
+    ],
+    "category": "Neurology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "sulfonamide-hypersensitivity",
+    "canonical_name": "Sulfonamide Hypersensitivity",
+    "alternative_names": [
+      "Sulfa Allergy"
+    ],
+    "category": "Pharmacology",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "syringomyelia",
+    "canonical_name": "Syringomyelia",
+    "alternative_names": [
+      "Syrinx"
+    ],
+    "category": "Neurology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "systemic-lupus-erythematosus",
+    "canonical_name": "Systemic Lupus Erythematosus",
+    "alternative_names": [
+      "SLE",
+      "Lupus"
+    ],
+    "category": "Rheumatology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "takayasu-arteritis",
+    "canonical_name": "Takayasu Arteritis",
+    "alternative_names": [
+      "Pulseless Disease"
+    ],
+    "category": "Rheumatology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "takotsubo-cardiomyopathy",
+    "canonical_name": "Takotsubo Cardiomyopathy",
+    "alternative_names": [
+      "Broken Heart Syndrome",
+      "Stress Cardiomyopathy"
+    ],
+    "category": "Cardiology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "tangier-disease",
+    "canonical_name": "Tangier Disease",
     "alternative_names": [],
-    "category": "Dermatology"
+    "category": "Biochemistry",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
   },
   {
-    "slug": "bullous-pemphigoid",
-    "canonical_name": "Bullous Pemphigoid",
+    "slug": "tay-sachs-disease",
+    "canonical_name": "Tay-Sachs Disease",
+    "alternative_names": [
+      "Hexosaminidase A Deficiency",
+      "Tay Sachs Disease"
+    ],
+    "category": "Biochemistry",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "tension-pneumothorax",
+    "canonical_name": "Tension Pneumothorax",
+    "alternative_names": [
+      "Tension PTX"
+    ],
+    "category": "Pulmonology",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "tertiary-syphilis",
+    "canonical_name": "Tertiary Syphilis",
+    "alternative_names": [
+      "Syphilis Stage 3"
+    ],
+    "category": "Infectious Disease",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "testicular-nsgct",
+    "canonical_name": "Testicular Non-Seminomatous Germ Cell Tumor",
+    "alternative_names": [
+      "NSGCT"
+    ],
+    "category": "Urology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "testicular-seminoma",
+    "canonical_name": "Testicular Seminoma",
+    "alternative_names": [
+      "Seminoma"
+    ],
+    "category": "Urology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "testicular-torsion",
+    "canonical_name": "Testicular Torsion",
     "alternative_names": [],
-    "category": "Dermatology"
+    "category": "Urology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
   },
   {
-    "slug": "erythema-multiforme",
-    "canonical_name": "Erythema Multiforme",
+    "slug": "tetanus",
+    "canonical_name": "Tetanus",
     "alternative_names": [
-      "EM"
+      "Lockjaw"
     ],
-    "category": "Dermatology"
+    "category": "Infectious Disease",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
   },
   {
-    "slug": "acanthosis-nigricans",
-    "canonical_name": "Acanthosis Nigricans",
-    "alternative_names": [],
-    "category": "Dermatology"
-  },
-  {
-    "slug": "pityriasis-rosea",
-    "canonical_name": "Pityriasis Rosea",
-    "alternative_names": [],
-    "category": "Dermatology"
-  },
-  {
-    "slug": "seborrheic-keratosis",
-    "canonical_name": "Seborrheic Keratosis",
-    "alternative_names": [],
-    "category": "Dermatology"
-  },
-  {
-    "slug": "actinic-keratosis",
-    "canonical_name": "Actinic Keratosis",
+    "slug": "tetralogy-of-fallot",
+    "canonical_name": "Tetralogy of Fallot",
     "alternative_names": [
-      "Solar Keratosis"
+      "TOF",
+      "Tet Spell",
+      "Tetralogy of Fallot - Tet Spell",
+      "Hypercyanotic Spell",
+      "Tet Spells"
     ],
-    "category": "Dermatology"
+    "category": "Cardiology",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
   },
   {
-    "slug": "dermatitis-herpetiformis",
-    "canonical_name": "Dermatitis Herpetiformis",
+    "slug": "thalassemia",
+    "canonical_name": "Thalassemia",
     "alternative_names": [
-      "DH"
+      "Beta Thalassemia",
+      "Alpha Thalassemia"
     ],
-    "category": "Dermatology"
+    "category": "Hematology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
   },
   {
-    "slug": "kawasaki-disease",
-    "canonical_name": "Kawasaki Disease",
+    "slug": "ttp",
+    "canonical_name": "Thrombotic Thrombocytopenic Purpura",
     "alternative_names": [
-      "Mucocutaneous Lymph Node Syndrome"
+      "TTP"
     ],
-    "category": "Pediatrics"
+    "category": "Hematology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
   },
   {
-    "slug": "croup",
-    "canonical_name": "Croup",
+    "slug": "tourette-syndrome",
+    "canonical_name": "Tourette Syndrome",
     "alternative_names": [
-      "Laryngotracheobronchitis"
+      "Tourette's Syndrome",
+      "TS"
     ],
-    "category": "Pediatrics"
+    "category": "Psychiatry",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
   },
   {
-    "slug": "epiglottitis",
-    "canonical_name": "Epiglottitis",
-    "alternative_names": [],
-    "category": "Pediatrics"
-  },
-  {
-    "slug": "intussusception",
-    "canonical_name": "Intussusception",
-    "alternative_names": [],
-    "category": "Pediatrics"
-  },
-  {
-    "slug": "pyloric-stenosis",
-    "canonical_name": "Pyloric Stenosis",
+    "slug": "toxic-shock-syndrome",
+    "canonical_name": "Toxic Shock Syndrome",
     "alternative_names": [
-      "Hypertrophic Pyloric Stenosis",
-      "Hypertrophic Pyloric Stenosis - Late Presentation"
+      "TSS"
     ],
-    "category": "Pediatrics"
+    "category": "Infectious Disease",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
   },
   {
-    "slug": "respiratory-distress-syndrome",
-    "canonical_name": "Respiratory Distress Syndrome",
+    "slug": "toxoplasmosis",
+    "canonical_name": "Toxoplasmosis",
     "alternative_names": [
-      "RDS",
-      "Hyaline Membrane Disease"
+      "Toxoplasma Infection"
     ],
-    "category": "Pediatrics"
-  },
-  {
-    "slug": "neonatal-jaundice",
-    "canonical_name": "Neonatal Jaundice",
-    "alternative_names": [
-      "Physiologic Jaundice",
-      "Hyperbilirubinemia"
-    ],
-    "category": "Pediatrics"
-  },
-  {
-    "slug": "hirschsprung-disease",
-    "canonical_name": "Hirschsprung Disease",
-    "alternative_names": [
-      "Congenital Megacolon"
-    ],
-    "category": "Pediatrics"
-  },
-  {
-    "slug": "necrotizing-enterocolitis",
-    "canonical_name": "Necrotizing Enterocolitis",
-    "alternative_names": [
-      "NEC"
-    ],
-    "category": "Pediatrics"
-  },
-  {
-    "slug": "retinopathy-of-prematurity",
-    "canonical_name": "Retinopathy of Prematurity",
-    "alternative_names": [
-      "ROP"
-    ],
-    "category": "Pediatrics"
-  },
-  {
-    "slug": "digeorge-syndrome",
-    "canonical_name": "DiGeorge Syndrome",
-    "alternative_names": [
-      "22q11.2 Deletion Syndrome",
-      "Velocardiofacial Syndrome"
-    ],
-    "category": "Pediatrics"
-  },
-  {
-    "slug": "wiskott-aldrich-syndrome",
-    "canonical_name": "Wiskott-Aldrich Syndrome",
-    "alternative_names": [
-      "WAS"
-    ],
-    "category": "Pediatrics"
-  },
-  {
-    "slug": "bronchiolitis",
-    "canonical_name": "Bronchiolitis",
-    "alternative_names": [
-      "RSV Bronchiolitis"
-    ],
-    "category": "Pediatrics"
-  },
-  {
-    "slug": "kernicterus",
-    "canonical_name": "Kernicterus",
-    "alternative_names": [
-      "Bilirubin Encephalopathy"
-    ],
-    "category": "Pediatrics"
-  },
-  {
-    "slug": "erb-palsy",
-    "canonical_name": "Erb Palsy",
-    "alternative_names": [
-      "Erb's Palsy",
-      "Erb-Duchenne Palsy"
-    ],
-    "category": "Pediatrics"
+    "category": "Infectious Disease",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
   },
   {
     "slug": "tracheoesophageal-fistula",
@@ -2511,257 +4245,203 @@
       "TEF",
       "Esophageal Atresia"
     ],
-    "category": "Pediatrics"
+    "category": "Pediatrics",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
   },
   {
-    "slug": "ectopic-pregnancy",
-    "canonical_name": "Ectopic Pregnancy",
+    "slug": "tia",
+    "canonical_name": "Transient Ischemic Attack",
     "alternative_names": [
-      "Tubal Pregnancy"
+      "TIA",
+      "Mini Stroke"
     ],
-    "category": "Obstetrics/Gynecology"
+    "category": "Neurology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
   },
   {
-    "slug": "pcos",
-    "canonical_name": "Polycystic Ovary Syndrome",
+    "slug": "transposition-great-arteries",
+    "canonical_name": "Transposition of Great Arteries",
     "alternative_names": [
-      "PCOS"
+      "TGA",
+      "D-TGA"
     ],
-    "category": "Obstetrics/Gynecology"
+    "category": "Cardiology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
   },
   {
-    "slug": "preeclampsia",
-    "canonical_name": "Preeclampsia",
+    "slug": "trichinellosis",
+    "canonical_name": "Trichinellosis",
     "alternative_names": [
-      "Pre-eclampsia",
-      "Toxemia of Pregnancy"
+      "Trichinella Spiralis"
     ],
-    "category": "Obstetrics/Gynecology"
+    "category": "Infectious Disease",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
   },
   {
-    "slug": "endometriosis",
-    "canonical_name": "Endometriosis",
+    "slug": "trichomoniasis",
+    "canonical_name": "Trichomoniasis",
+    "alternative_names": [
+      "Trichomonas Vaginalis"
+    ],
+    "category": "Infectious Disease",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "tricuspid-regurgitation",
+    "canonical_name": "Tricuspid Regurgitation",
+    "alternative_names": [
+      "TR"
+    ],
+    "category": "Cardiology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "tricyclic-antidepressant-toxicity",
+    "canonical_name": "Tricyclic Antidepressant Toxicity",
+    "alternative_names": [
+      "TCA Overdose"
+    ],
+    "category": "Toxicology",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "trigeminal-neuralgia",
+    "canonical_name": "Trigeminal Neuralgia",
+    "alternative_names": [
+      "Tic Douloureux"
+    ],
+    "category": "Neurology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "tropical-sprue",
+    "canonical_name": "Tropical Sprue",
     "alternative_names": [],
-    "category": "Obstetrics/Gynecology"
+    "category": "Gastroenterology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
   },
   {
-    "slug": "placenta-previa",
-    "canonical_name": "Placenta Previa",
+    "slug": "tuberculosis",
+    "canonical_name": "Tuberculosis",
+    "alternative_names": [
+      "TB",
+      "Pulmonary TB"
+    ],
+    "category": "Infectious Disease",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "tuberous-sclerosis",
+    "canonical_name": "Tuberous Sclerosis",
+    "alternative_names": [
+      "TSC"
+    ],
+    "category": "Neurology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "tumor-lysis-syndrome",
+    "canonical_name": "Tumor Lysis Syndrome",
+    "alternative_names": [
+      "TLS"
+    ],
+    "category": "Nephrology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "turner-syndrome",
+    "canonical_name": "Turner Syndrome",
+    "alternative_names": [
+      "45 XO",
+      "XO",
+      "45,X"
+    ],
+    "category": "Endocrinology",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "type-2-diabetes",
+    "canonical_name": "Type 2 Diabetes Mellitus",
+    "alternative_names": [
+      "T2DM",
+      "Type 2 Diabetes",
+      "Diabetes Mellitus",
+      "Diabetes"
+    ],
+    "category": "Endocrinology",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "tyrosinemia-type-i",
+    "canonical_name": "Tyrosinemia Type I",
     "alternative_names": [],
-    "category": "Obstetrics/Gynecology"
+    "category": "Biochemistry",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
   },
   {
-    "slug": "hellp-syndrome",
-    "canonical_name": "HELLP Syndrome",
+    "slug": "ulcerative-colitis",
+    "canonical_name": "Ulcerative Colitis",
+    "alternative_names": [
+      "UC"
+    ],
+    "category": "Gastroenterology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "ulnar-canal-syndrome",
+    "canonical_name": "Ulnar Canal Syndrome",
+    "alternative_names": [
+      "Guyon Canal Syndrome"
+    ],
+    "category": "Orthopedics",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "unhappy-triad",
+    "canonical_name": "Unhappy Triad",
     "alternative_names": [],
-    "category": "Obstetrics/Gynecology"
+    "category": "Orthopedics",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
   },
   {
-    "slug": "placental-abruption",
-    "canonical_name": "Placental Abruption",
-    "alternative_names": [
-      "Abruptio Placentae"
-    ],
-    "category": "Obstetrics/Gynecology"
-  },
-  {
-    "slug": "gestational-trophoblastic-disease",
-    "canonical_name": "Gestational Trophoblastic Disease",
-    "alternative_names": [
-      "Molar Pregnancy",
-      "Hydatidiform Mole"
-    ],
-    "category": "Obstetrics/Gynecology"
-  },
-  {
-    "slug": "chorioamnionitis",
-    "canonical_name": "Chorioamnionitis",
-    "alternative_names": [
-      "Intra-amniotic Infection"
-    ],
-    "category": "Obstetrics/Gynecology"
-  },
-  {
-    "slug": "testicular-torsion",
-    "canonical_name": "Testicular Torsion",
+    "slug": "vancomycin-red-man-syndrome",
+    "canonical_name": "Vancomycin Red Man Syndrome",
     "alternative_names": [],
-    "category": "Urology"
-  },
-  {
-    "slug": "bph",
-    "canonical_name": "Benign Prostatic Hyperplasia",
-    "alternative_names": [
-      "BPH",
-      "Enlarged Prostate"
-    ],
-    "category": "Urology"
-  },
-  {
-    "slug": "prostate-cancer",
-    "canonical_name": "Prostate Cancer",
-    "alternative_names": [],
-    "category": "Urology"
-  },
-  {
-    "slug": "testicular-seminoma",
-    "canonical_name": "Testicular Seminoma",
-    "alternative_names": [
-      "Seminoma"
-    ],
-    "category": "Urology"
-  },
-  {
-    "slug": "testicular-nsgct",
-    "canonical_name": "Testicular Non-Seminomatous Germ Cell Tumor",
-    "alternative_names": [
-      "NSGCT"
-    ],
-    "category": "Urology"
-  },
-  {
-    "slug": "epididymitis",
-    "canonical_name": "Epididymitis",
-    "alternative_names": [],
-    "category": "Urology"
+    "category": "Pharmacology",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
   },
   {
     "slug": "varicocele",
     "canonical_name": "Varicocele",
     "alternative_names": [],
-    "category": "Urology"
+    "category": "Urology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
   },
   {
-    "slug": "hydrocele",
-    "canonical_name": "Hydrocele",
+    "slug": "varicose-veins",
+    "canonical_name": "Varicose Veins",
     "alternative_names": [],
-    "category": "Urology"
+    "category": "Vascular",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
   },
   {
-    "slug": "osteomyelitis",
-    "canonical_name": "Osteomyelitis",
-    "alternative_names": [],
-    "category": "Orthopedics"
-  },
-  {
-    "slug": "osgood-schlatter",
-    "canonical_name": "Osgood-Schlatter Disease",
+    "slug": "ventricular-septal-defect",
+    "canonical_name": "Ventricular Septal Defect",
     "alternative_names": [
-      "Osgood Schlatter"
+      "VSD"
     ],
-    "category": "Orthopedics"
+    "category": "Cardiology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
   },
   {
-    "slug": "scfe",
-    "canonical_name": "Slipped Capital Femoral Epiphysis",
+    "slug": "vertebrobasilar-insufficiency",
+    "canonical_name": "Vertebrobasilar Insufficiency",
     "alternative_names": [
-      "SCFE"
+      "VBI",
+      "Posterior Circulation Stroke"
     ],
-    "category": "Orthopedics"
-  },
-  {
-    "slug": "legg-calve-perthes",
-    "canonical_name": "Legg-Calve-Perthes Disease",
-    "alternative_names": [
-      "Legg Calve Perthes",
-      "Perthes Disease"
-    ],
-    "category": "Orthopedics"
-  },
-  {
-    "slug": "developmental-dysplasia-hip",
-    "canonical_name": "Developmental Dysplasia of the Hip",
-    "alternative_names": [
-      "DDH",
-      "Hip Dysplasia"
-    ],
-    "category": "Orthopedics"
-  },
-  {
-    "slug": "compartment-syndrome",
-    "canonical_name": "Compartment Syndrome",
-    "alternative_names": [],
-    "category": "Orthopedics"
-  },
-  {
-    "slug": "osteosarcoma",
-    "canonical_name": "Osteosarcoma",
-    "alternative_names": [],
-    "category": "Orthopedics"
-  },
-  {
-    "slug": "ewing-sarcoma",
-    "canonical_name": "Ewing Sarcoma",
-    "alternative_names": [
-      "Ewing's Sarcoma"
-    ],
-    "category": "Orthopedics"
-  },
-  {
-    "slug": "paget-disease-bone",
-    "canonical_name": "Paget Disease of Bone",
-    "alternative_names": [
-      "Paget's Disease"
-    ],
-    "category": "Orthopedics"
-  },
-  {
-    "slug": "glaucoma",
-    "canonical_name": "Glaucoma",
-    "alternative_names": [
-      "Open-Angle Glaucoma",
-      "Acute Angle-Closure Glaucoma"
-    ],
-    "category": "Ophthalmology"
-  },
-  {
-    "slug": "cataract",
-    "canonical_name": "Cataract",
-    "alternative_names": [],
-    "category": "Ophthalmology"
-  },
-  {
-    "slug": "retinal-detachment",
-    "canonical_name": "Retinal Detachment",
-    "alternative_names": [],
-    "category": "Ophthalmology"
-  },
-  {
-    "slug": "macular-degeneration",
-    "canonical_name": "Macular Degeneration",
-    "alternative_names": [
-      "AMD",
-      "Age-Related Macular Degeneration"
-    ],
-    "category": "Ophthalmology"
-  },
-  {
-    "slug": "diabetic-retinopathy",
-    "canonical_name": "Diabetic Retinopathy",
-    "alternative_names": [],
-    "category": "Ophthalmology"
-  },
-  {
-    "slug": "central-retinal-artery-occlusion",
-    "canonical_name": "Central Retinal Artery Occlusion",
-    "alternative_names": [
-      "CRAO"
-    ],
-    "category": "Ophthalmology"
-  },
-  {
-    "slug": "papilledema",
-    "canonical_name": "Papilledema",
-    "alternative_names": [],
-    "category": "Ophthalmology"
-  },
-  {
-    "slug": "meniere-disease",
-    "canonical_name": "Meniere Disease",
-    "alternative_names": [
-      "Ménière Disease",
-      "Meniere's Disease"
-    ],
-    "category": "ENT"
+    "category": "Neurology",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
   },
   {
     "slug": "vestibular-schwannoma",
@@ -2769,161 +4449,155 @@
     "alternative_names": [
       "Acoustic Neuroma"
     ],
-    "category": "ENT"
+    "category": "ENT",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
   },
   {
-    "slug": "acute-otitis-media",
-    "canonical_name": "Acute Otitis Media",
-    "alternative_names": [
-      "AOM",
-      "Ear Infection"
-    ],
-    "category": "ENT"
-  },
-  {
-    "slug": "otitis-externa",
-    "canonical_name": "Otitis Externa",
-    "alternative_names": [
-      "Swimmer's Ear"
-    ],
-    "category": "ENT"
-  },
-  {
-    "slug": "acute-bacterial-sinusitis",
-    "canonical_name": "Acute Bacterial Sinusitis",
-    "alternative_names": [
-      "Sinusitis"
-    ],
-    "category": "ENT"
-  },
-  {
-    "slug": "allergic-rhinitis",
-    "canonical_name": "Allergic Rhinitis",
-    "alternative_names": [
-      "Hay Fever"
-    ],
-    "category": "ENT"
-  },
-  {
-    "slug": "dvt",
-    "canonical_name": "Deep Vein Thrombosis",
-    "alternative_names": [
-      "DVT"
-    ],
-    "category": "Vascular"
-  },
-  {
-    "slug": "peripheral-arterial-disease",
-    "canonical_name": "Peripheral Arterial Disease",
-    "alternative_names": [
-      "PAD",
-      "Peripheral Vascular Disease"
-    ],
-    "category": "Vascular"
-  },
-  {
-    "slug": "aaa",
-    "canonical_name": "Abdominal Aortic Aneurysm",
-    "alternative_names": [
-      "AAA"
-    ],
-    "category": "Vascular"
-  },
-  {
-    "slug": "varicose-veins",
-    "canonical_name": "Varicose Veins",
+    "slug": "vincristine-neurotoxicity",
+    "canonical_name": "Vincristine Neurotoxicity",
     "alternative_names": [],
-    "category": "Vascular"
+    "category": "Pharmacology",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
   },
   {
-    "slug": "phenylketonuria",
-    "canonical_name": "Phenylketonuria",
+    "slug": "vipoma",
+    "canonical_name": "VIPoma",
     "alternative_names": [
-      "PKU"
+      "Verner-Morrison Syndrome",
+      "WDHA Syndrome"
     ],
-    "category": "Genetics"
+    "category": "Endocrinology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
   },
   {
-    "slug": "maple-syrup-urine-disease",
-    "canonical_name": "Maple Syrup Urine Disease",
+    "slug": "vitamin-a-deficiency",
+    "canonical_name": "Vitamin A Deficiency",
     "alternative_names": [
-      "MSUD"
+      "Retinol Deficiency"
     ],
-    "category": "Genetics"
+    "category": "Nutrition",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
   },
   {
-    "slug": "fragile-x-syndrome",
-    "canonical_name": "Fragile X Syndrome",
+    "slug": "vitamin-b1-deficiency",
+    "canonical_name": "Vitamin B1 Deficiency",
+    "alternative_names": [
+      "Thiamine Deficiency",
+      "Beriberi"
+    ],
+    "category": "Nutrition",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "vitamin-b12-deficiency",
+    "canonical_name": "Vitamin B12 Deficiency",
+    "alternative_names": [
+      "B12 Deficiency",
+      "Cobalamin Deficiency",
+      "Pernicious Anemia"
+    ],
+    "category": "Hematology",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "vitamin-b2-deficiency",
+    "canonical_name": "Vitamin B2 Deficiency",
+    "alternative_names": [
+      "Riboflavin Deficiency"
+    ],
+    "category": "Nutrition",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "vitamin-b3-deficiency",
+    "canonical_name": "Vitamin B3 Deficiency",
+    "alternative_names": [
+      "Niacin Deficiency",
+      "Pellagra"
+    ],
+    "category": "Nutrition",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "vitamin-b5-deficiency",
+    "canonical_name": "Vitamin B5 Deficiency",
+    "alternative_names": [
+      "Pantothenic Acid Deficiency"
+    ],
+    "category": "Nutrition",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "vitamin-b6-deficiency",
+    "canonical_name": "Vitamin B6 Deficiency",
+    "alternative_names": [
+      "Pyridoxine Deficiency"
+    ],
+    "category": "Nutrition",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "vitamin-b7-deficiency",
+    "canonical_name": "Vitamin B7 Deficiency",
+    "alternative_names": [
+      "Biotin Deficiency"
+    ],
+    "category": "Nutrition",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "vitamin-b9-deficiency",
+    "canonical_name": "Vitamin B9 Deficiency",
+    "alternative_names": [
+      "Folate Deficiency"
+    ],
+    "category": "Nutrition",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "vitamin-c-deficiency",
+    "canonical_name": "Vitamin C Deficiency",
+    "alternative_names": [
+      "Scurvy"
+    ],
+    "category": "Nutrition",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "vitamin-d-deficiency",
+    "canonical_name": "Vitamin D Deficiency",
+    "alternative_names": [
+      "Rickets",
+      "Osteomalacia"
+    ],
+    "category": "Nutrition",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "vitamin-e-deficiency",
+    "canonical_name": "Vitamin E Deficiency",
+    "alternative_names": [
+      "Tocopherol Deficiency"
+    ],
+    "category": "Nutrition",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "vitamin-k-deficiency",
+    "canonical_name": "Vitamin K Deficiency",
     "alternative_names": [],
-    "category": "Genetics"
+    "category": "Nutrition",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
   },
   {
-    "slug": "prader-willi-syndrome",
-    "canonical_name": "Prader-Willi Syndrome",
+    "slug": "von-gierke-disease",
+    "canonical_name": "Von Gierke Disease",
     "alternative_names": [
-      "PWS"
+      "GSD Type I",
+      "Glycogen Storage Disease Type I"
     ],
-    "category": "Genetics"
-  },
-  {
-    "slug": "angelman-syndrome",
-    "canonical_name": "Angelman Syndrome",
-    "alternative_names": [],
-    "category": "Genetics"
-  },
-  {
-    "slug": "achondroplasia",
-    "canonical_name": "Achondroplasia",
-    "alternative_names": [],
-    "category": "Genetics"
-  },
-  {
-    "slug": "marfan-syndrome",
-    "canonical_name": "Marfan Syndrome",
-    "alternative_names": [],
-    "category": "Genetics"
-  },
-  {
-    "slug": "ehlers-danlos-syndrome",
-    "canonical_name": "Ehlers-Danlos Syndrome",
-    "alternative_names": [
-      "EDS"
-    ],
-    "category": "Genetics"
-  },
-  {
-    "slug": "osteogenesis-imperfecta",
-    "canonical_name": "Osteogenesis Imperfecta",
-    "alternative_names": [
-      "OI",
-      "Brittle Bone Disease"
-    ],
-    "category": "Genetics"
-  },
-  {
-    "slug": "duchenne-muscular-dystrophy",
-    "canonical_name": "Duchenne Muscular Dystrophy",
-    "alternative_names": [
-      "DMD"
-    ],
-    "category": "Genetics"
-  },
-  {
-    "slug": "becker-muscular-dystrophy",
-    "canonical_name": "Becker Muscular Dystrophy",
-    "alternative_names": [
-      "BMD"
-    ],
-    "category": "Genetics"
-  },
-  {
-    "slug": "myotonic-dystrophy",
-    "canonical_name": "Myotonic Dystrophy",
-    "alternative_names": [
-      "DM1",
-      "Steinert Disease"
-    ],
-    "category": "Genetics"
+    "category": "Biochemistry",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
   },
   {
     "slug": "von-hippel-lindau",
@@ -2932,34 +4606,135 @@
       "VHL",
       "Von Hippel Lindau Disease"
     ],
-    "category": "Genetics"
+    "category": "Genetics",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
   },
   {
-    "slug": "ovarian-cancer",
-    "canonical_name": "Ovarian Cancer",
-    "alternative_names": [],
-    "category": "Oncology"
-  },
-  {
-    "slug": "cin",
-    "canonical_name": "Cervical Intraepithelial Neoplasia",
+    "slug": "von-willebrand-disease",
+    "canonical_name": "Von Willebrand Disease",
     "alternative_names": [
-      "CIN"
+      "vWD"
     ],
-    "category": "Oncology"
+    "category": "Hematology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
   },
   {
-    "slug": "cervical-cancer",
-    "canonical_name": "Invasive Cervical Cancer",
+    "slug": "waldenstrom-macroglobulinemia",
+    "canonical_name": "Waldenstrom Macroglobulinemia",
     "alternative_names": [
-      "Cervical Cancer"
+      "WM",
+      "Waldenström Macroglobulinemia"
     ],
-    "category": "Oncology"
+    "category": "Hematology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
   },
   {
-    "slug": "breast-cancer",
-    "canonical_name": "Breast Cancer",
+    "slug": "warfarin-therapy",
+    "canonical_name": "Warfarin Therapy",
+    "alternative_names": [
+      "Coumadin"
+    ],
+    "category": "Pharmacology",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "wernicke-encephalopathy",
+    "canonical_name": "Wernicke Encephalopathy",
+    "alternative_names": [
+      "Wernicke's Encephalopathy",
+      "Wernicke-Korsakoff",
+      "Thiamine Deficiency",
+      "Vitamin B1 Deficiency",
+      "Wernicke-Korsakoff Syndrome"
+    ],
+    "category": "Neurology",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "whipple-disease",
+    "canonical_name": "Whipple Disease",
+    "alternative_names": [
+      "Whipple's Disease",
+      "Tropheryma whipplei infection"
+    ],
+    "category": "Gastroenterology",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "wilson-disease",
+    "canonical_name": "Wilson Disease",
+    "alternative_names": [
+      "Wilson's Disease",
+      "Hepatolenticular Degeneration"
+    ],
+    "category": "Gastroenterology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "wiskott-aldrich-syndrome",
+    "canonical_name": "Wiskott-Aldrich Syndrome",
+    "alternative_names": [
+      "WAS"
+    ],
+    "category": "Pediatrics",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
+  },
+  {
+    "slug": "wolff-parkinson-white-syndrome",
+    "canonical_name": "Wolff-Parkinson-White Syndrome",
+    "alternative_names": [
+      "WPW",
+      "Wolff Parkinson White",
+      "WPW Syndrome"
+    ],
+    "category": "Cardiology",
+    "updated_at": "2026-11-21T19:44:07.69731+00:00"
+  },
+  {
+    "slug": "x-linked-agammaglobulinemia",
+    "canonical_name": "X-Linked Agammaglobulinemia",
+    "alternative_names": [
+      "Bruton Agammaglobulinemia",
+      "X Linked Agammaglobulinemia"
+    ],
+    "category": "Immunology",
+    "updated_at": "2026-10-20T17:27:20.380675+00:00"
+  },
+  {
+    "slug": "xeroderma-pigmentosum",
+    "canonical_name": "Xeroderma Pigmentosum",
+    "alternative_names": [
+      "XP"
+    ],
+    "category": "Biochemistry",
+    "updated_at": "2026-10-20T17:27:16.939288+00:00"
+  },
+  {
+    "slug": "zenker-diverticulum",
+    "canonical_name": "Zenker Diverticulum",
+    "alternative_names": [
+      "Zenker's Diverticulum",
+      "Pharyngeal Pouch",
+      "Pharyngoesophageal Diverticulum"
+    ],
+    "category": "Gastroenterology",
+    "updated_at": "2026-11-21T19:42:20.229621+00:00"
+  },
+  {
+    "slug": "zinc-deficiency",
+    "canonical_name": "Zinc Deficiency",
     "alternative_names": [],
-    "category": "Oncology"
+    "category": "Nutrition",
+    "updated_at": "2026-10-20T17:26:54.900416+00:00"
+  },
+  {
+    "slug": "zollinger-ellison-syndrome",
+    "canonical_name": "Zollinger-Ellison Syndrome",
+    "alternative_names": [
+      "ZES",
+      "Gastrinoma"
+    ],
+    "category": "Endocrinology",
+    "updated_at": "2026-07-27T03:28:07.156672+00:00"
   }
 ]

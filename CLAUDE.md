@@ -22,7 +22,7 @@ Rounds is an **iOS game for medical students** (USMLE Step 1 prep). It's a Wordl
 | File | Role |
 |------|------|
 | `Rounds/CaseStore.swift` | Case library loader — Supabase, cached to disk, bundled JSON seed |
-| `Rounds/Content/*.json` | Bundled library seed, exported by `tools/export_case_library.py` |
+| `Rounds/Content/*.json` | Bundled library seed, exported from Supabase by `tools/export_seed_from_supabase.py` |
 | `Rounds/CaseLibrary.swift` | `legacyCases()` — the old hard-coded array, now only a last-resort fallback |
 | `Rounds/GameModels.swift` | MedicalCase, GameSession, PlayerStats SwiftData models |
 | `Rounds/DiagnosisRegistry.swift` | Alternative diagnosis name matching via slugs |
@@ -33,7 +33,7 @@ Rounds is an **iOS game for medical students** (USMLE Step 1 prep). It's a Wordl
 
 ## Critical Nuances
 
-1. **Cases live in Supabase** (`public.cases`, `public.diagnoses`). Edit there, not in Swift. `CaseStore` loads disk cache → bundled JSON → `legacyCases()`. Re-export with `tools/export_case_library.py` only when refreshing the bundled seed.
+1. **Cases live in Supabase** (`public.cases`, `public.diagnoses`). Edit there, not in Swift. `CaseStore` loads disk cache → bundled JSON → `legacyCases()`. Re-export with `tools/export_seed_from_supabase.py` (published cases only, validated before writing) only when refreshing the bundled seed. `tools/export_case_library.py` is the one-time Swift-literal migration.
 2. **MedicalCase UUIDs are deterministic** (SHA256 of diagnosis name) — stable across reinstalls, and identical in Supabase. This makes a case's **diagnosis name its permanent identity**: renaming one orphans every `CaseHistoryEntry` pointing at it.
 3. **`gameStateRaw` is a String** on GameSession (not an enum) — required for CloudKit compat. Use the `gameState` computed property.
 4. **TestFlight + DEBUG builds auto-grant Pro** — no sandbox purchase needed for beta.
