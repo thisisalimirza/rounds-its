@@ -24,6 +24,10 @@
 // Run (loop until remaining=0):
 //   curl -s -X POST "$URL/functions/v1/seed-illness-scripts" -H "x-seed-secret: <SECRET>"
 //
+// Seed a named list instead of the built-in one (same loop, one per call):
+//   -d '{"conditions":["Hyponatremia","Delirium"]}'
+// Auth: x-seed-secret, or the project's service-role key as a Bearer token.
+//
 // Force rebuild ONE stored script at full quality (still requires x-seed-secret):
 //   -d '{"rebuild":true,"condition_key":"<existing condition_key>"}'
 //   → 202 {status:"building", condition_key} — the build runs in
@@ -49,6 +53,7 @@ import {
 const BATCH = 1; // ONE condition per invocation — edge functions can't do more
                  // without hitting WORKER_RESOURCE_LIMIT. The loop calls it repeatedly.
 const PREVIEW_LIMIT = 8;
+const SEED_LIST_LIMIT = 100;
 
 const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { "Content-Type": "application/json" } });
 
@@ -177,9 +182,19 @@ async function rebuildStatus(admin: Admin, key: string): Promise<Response> {
   });
 }
 
-Deno.serve(async (req) => {
+/**
+ * The shared seed secret, or the project's own service-role key (which can already write
+ * illness_scripts directly, so accepting it opens nothing new).
+ */
+function authorized(req: Request): boolean {
   const seedSecret = Deno.env.get("SEED_SECRET");
-  if (!seedSecret || req.headers.get("x-seed-secret") !== seedSecret) {
+  if (seedSecret && req.headers.get("x-seed-secret") === seedSecret) return true;
+  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  return !!serviceKey && req.headers.get("authorization") === `Bearer ${serviceKey}`;
+}
+
+Deno.serve(async (req) => {
+  if (!authorized(req)) {
     return json({ error: "forbidden" }, 403);
   }
 
@@ -234,7 +249,12 @@ Deno.serve(async (req) => {
   const done = new Set(
     [...existing.entries()].filter(([, version]) => (version ?? 0) >= SCHEMA_VERSION).map(([key]) => key),
   );
-  const missing = SEED_CONDITIONS.filter((c) => {
+  // A named list ({"conditions":[...]} without preview) seeds those instead of the built-in set,
+  // one per call, the same way: e.g. every condition Rounds Hospital teaches.
+  const named = previewNames(body);
+  if (named && named.length > SEED_LIST_LIMIT) return json({ error: "too_many_conditions", limit: SEED_LIST_LIMIT }, 400);
+  const list = named && named.length ? named : SEED_CONDITIONS;
+  const missing = list.filter((c) => {
     const key = normalizeKey(c);
     if (done.has(key)) return false;
     const target = aliasTo.get(key);
@@ -283,7 +303,7 @@ Deno.serve(async (req) => {
     failed,
     processed: batch.length,
     remaining: Math.max(0, missing.length - batch.length),
-    total: SEED_CONDITIONS.length,
+    total: list.length,
     already_done: done.size,
   });
 });
