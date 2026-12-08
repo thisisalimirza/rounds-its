@@ -6,17 +6,51 @@
 //   1. Exact normalized key hit                → serve stored script.
 //   2. Known alias hit                         → resolve → serve stored script.
 //   3. Fuzzy (pg_trgm) match above threshold   → learn alias → serve stored.
-//   4. Miss → ONE Claude call returning the CANONICAL name + script.
-// Stored scripts below the current schema version auto-regenerate on open.
+//   4. Miss → draft + one review pass, then store the corrected script only.
+// Stored scripts below the current schema version regenerate in place on open.
+// That update keeps condition_key (so aliases still resolve) and does not
+// reset miss_count / review_count; the request then bumps the counters.
 //
-// Deploy:  supabase functions deploy illness-script
+// Sync callers (the shipped iOS app — no "async" field) stay on this ladder,
+// including the whitespace keepalive that survives the 150s gateway idle
+// limit. They use the fast thinking profile.
+//
+// Async callers (body `{async: true}`) use the same ladder. A fresh v2 row
+// is returned immediately as 200 in the same shape. Otherwise the function
+// claims a row in illness_script_builds, returns
+//   202 {status:"building", condition_key, condition}
+// and finishes a full-quality build in EdgeRuntime.waitUntil. A claim that
+// is still building and started less than 8 minutes ago does not start a
+// second build; it returns the same 202.
+//
+// Status (does not bump counters):
+//   GET  /illness-script?status_for=<name or key>
+//   POST {"status_for":"<name or key>"}
+//   → {status:"building", condition_key, condition, started_at}
+//   → {status:"done", condition_key, cached:true, ...script}
+//   → {status:"failed", condition_key, condition, error}
+//   → 404 {error:"not_found", condition_key} when nothing is cached or queued
+// Poll the condition_key from the 202. A display name normalizes to the same
+// key. A building row older than 8 minutes is reported as failed/timed_out.
+//
+// Deploy (manual):  supabase functions deploy illness-script
+// The builds table migration is applied separately and is not deployed here.
 
-import { createClient } from "jsr:@supabase/supabase-js@2";
+import { createClient, type SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import Anthropic from "npm:@anthropic-ai/sdk@0.68.0";
+import { buildIsInFlight } from "../_shared/illness-script-build.ts";
+import {
+  generateIllnessScript,
+  normalizeKey,
+  SCHEMA_VERSION,
+  scriptRowUpdate,
+  type IllnessScript,
+  type ScriptQuality,
+} from "../_shared/illness-script-prompt.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, content-type",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
 function json(body: unknown, status = 200) {
@@ -26,88 +60,9 @@ function json(body: unknown, status = 200) {
   });
 }
 
-const SCHEMA_VERSION = 1;               // bump to force auto-regeneration
 const FUZZY_MIN_SIMILARITY = 0.6;
 
-function normalizeKey(s: string): string {
-  return s
-    .normalize("NFKD").replace(/\p{Diacritic}/gu, "")
-    .toLowerCase().replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
-}
-
-const SCRIPT_SCHEMA = {
-  type: "object",
-  additionalProperties: false,
-  properties: {
-    condition: { type: "string", description: "The CANONICAL condition name. Resolve typos/abbreviations/synonyms to the standard name (e.g. 'Ovarian torsion')." },
-    system: { type: "string", description: "Primary specialty/system, Title Case (e.g. 'Obstetrics & Gynecology', 'Cardiology', 'Neurology', 'Gastroenterology', 'Infectious Disease')." },
-    definition: { type: "string", description: "One-line definition / classic snapshot of the condition (max ~28 words)." },
-    predisposing: {
-      type: "array",
-      description: "Epidemiology & predisposing factors — who gets it (age, sex, risk factors, exposures). 3-6 short bullets.",
-      items: { type: "string" },
-    },
-    pathophysiology: {
-      type: "array",
-      description: "The core mechanism — why it happens. 2-4 short bullets.",
-      items: { type: "string" },
-    },
-    presentation: {
-      type: "array",
-      description: "Clinical presentation — classic triad, timeline/onset, pathognomonic signs, key exam findings. 3-6 short bullets.",
-      items: { type: "string" },
-    },
-    diagnostics: {
-      type: "array",
-      description: "Work-up — first-line test, gold standard, and key pearls/pitfalls. 3-5 short bullets.",
-      items: { type: "string" },
-    },
-    management: {
-      type: "array",
-      description: "Management — first-line treatment, definitive treatment, and key contraindications/disposition. 3-5 short bullets.",
-      items: { type: "string" },
-    },
-    pivots: {
-      type: "array",
-      description: "Differential PIVOT POINTS — the closest lookalikes and the single sharpest feature that distinguishes THIS condition from each. 2-4 items.",
-      items: {
-        type: "object",
-        additionalProperties: false,
-        properties: {
-          condition: { type: "string", description: "The competing/lookalike diagnosis." },
-          distinguisher: { type: "string", description: "The sharp discriminating feature (one short sentence)." },
-        },
-        required: ["condition", "distinguisher"],
-      },
-    },
-  },
-  required: ["condition", "system", "definition", "predisposing", "pathophysiology", "presentation", "diagnostics", "management", "pivots"],
-};
-
-const SYSTEM_PROMPT = `You are writing a concise, high-yield, shelf-exam-ready ILLNESS SCRIPT for a medical student, for a single condition.
-
-The user's input may be misspelled, abbreviated, or a synonym (e.g. "heart attack", "MI", "ovarian torsion"). Always resolve it to the correct CANONICAL condition and put the standard name in \`condition\`.
-
-Output tight, scannable bullets — never paragraphs. Each bullet is a short phrase or single clause (aim under ~18 words) teaching the actual content a strong clerkship student holds. Lock down these dimensions:
-- definition: one-line snapshot of what the condition is.
-- predisposing: epidemiology + predisposing/risk factors (who gets it).
-- pathophysiology: the core mechanism (why it happens).
-- presentation: classic triad, timeline/onset, pathognomonic signs, key exam findings.
-- diagnostics: first-line test, gold standard, and a clinical pearl/pitfall.
-- management: first-line and definitive treatment, plus key contraindications/disposition.
-- pivots: the closest lookalike diagnoses and the SINGLE sharpest feature that distinguishes this condition from each (this is the highest-yield part — think like a vignette).
-
-Be accurate and board-relevant. This is an educational reference, not individualized medical advice.`;
-
-// A response payload from either a stored row or a freshly generated script.
-type ScriptShape = {
-  condition: string; system: string; definition: string;
-  predisposing: string[]; pathophysiology: string[]; presentation: string[];
-  diagnostics: string[]; management: string[];
-  pivots: { condition: string; distinguisher: string }[];
-};
-
-function rowToShape(row: Record<string, unknown>): ScriptShape {
+function rowToShape(row: Record<string, unknown>): IllnessScript {
   return {
     condition: (row.condition as string) ?? "",
     system: (row.system as string) ?? "",
@@ -117,8 +72,62 @@ function rowToShape(row: Record<string, unknown>): ScriptShape {
     presentation: (row.presentation as string[]) ?? [],
     diagnostics: (row.diagnostics as string[]) ?? [],
     management: (row.management as string[]) ?? [],
-    pivots: (row.pivots as { condition: string; distinguisher: string }[]) ?? [],
+    pivots: (row.pivots as IllnessScript["pivots"]) ?? [],
   };
+}
+
+function isFresh(row: Record<string, unknown> | null): row is Record<string, unknown> {
+  return !!row && ((row.schema_version as number | null) ?? 0) >= SCHEMA_VERSION;
+}
+
+function publicError(err: unknown): string {
+  const raw = err instanceof Error ? err.message : String(err);
+  return raw.replace(/sk-ant-[A-Za-z0-9_-]+/g, "[redacted]").slice(0, 500);
+}
+
+// A cached script answers in well under a second, so it is returned as-is.
+// Building one takes about a minute: past HEARTBEAT_AFTER_MS the response
+// switches to a 200 stream that sends a space every HEARTBEAT_EVERY_MS (JSON
+// allows leading whitespace) and ends with the real JSON body. That keeps the
+// gateway's 150s idle timer and client idle timeouts (iOS 60s) from cutting
+// the request. Errors after the switch arrive as {"error": ...} with 200.
+const HEARTBEAT_AFTER_MS = 4_000;
+const HEARTBEAT_EVERY_MS = 5_000;
+
+async function respondWithHeartbeat(pending: Promise<Response>): Promise<Response> {
+  const early = await Promise.race([
+    pending,
+    new Promise<null>((resolve) => setTimeout(() => resolve(null), HEARTBEAT_AFTER_MS)),
+  ]);
+  if (early) return early;
+
+  const enc = new TextEncoder();
+  let beat: ReturnType<typeof setInterval> | undefined;
+  const body = new ReadableStream<Uint8Array>({
+    start(ctrl) {
+      ctrl.enqueue(enc.encode(" "));
+      beat = setInterval(() => {
+        try { ctrl.enqueue(enc.encode(" ")); } catch { /* client gone */ }
+      }, HEARTBEAT_EVERY_MS);
+      pending
+        .then((res) => res.text())
+        .catch((err) => JSON.stringify({ error: "claude_failed", detail: String(err) }))
+        .then((text) => {
+          clearInterval(beat);
+          try { ctrl.enqueue(enc.encode(text)); ctrl.close(); } catch { /* client gone */ }
+        });
+    },
+    cancel() { clearInterval(beat); },
+  });
+  return new Response(body, { status: 200, headers: { ...cors, "Content-Type": "application/json" } });
+}
+
+type EdgeRuntimeGlobal = { waitUntil(promise: Promise<unknown>): void };
+
+function backgroundRuntime(): EdgeRuntimeGlobal {
+  const runtime = (globalThis as { EdgeRuntime?: EdgeRuntimeGlobal }).EdgeRuntime;
+  if (!runtime?.waitUntil) throw new Error("background_unsupported");
+  return runtime;
 }
 
 Deno.serve(async (req) => {
@@ -132,21 +141,39 @@ Deno.serve(async (req) => {
   const { data: { user }, error: userErr } = await anon.auth.getUser();
   if (userErr || !user) return json({ error: "not_authenticated" }, 401);
 
+  const admin = createClient(
+    Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
+  );
+
+  if (req.method === "GET") {
+    const url = new URL(req.url);
+    const q = url.searchParams.get("status_for") ?? url.searchParams.get("condition") ?? "";
+    if (!q.trim()) return json({ error: "missing_condition" }, 400);
+    return await readStatus(admin, q);
+  }
+  if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
+
   let condition = "";
   let reason = "review";
+  let wantAsync = false;
+  let statusFor: string | null = null;
   try {
     const body = await req.json();
     condition = (body?.condition ?? "").toString().trim();
     reason = (body?.reason ?? "review").toString();
+    wantAsync = body?.async === true;
+    if (typeof body?.status_for === "string") statusFor = body.status_for;
   } catch { /* empty body */ }
+
+  if (statusFor !== null) {
+    if (!statusFor.trim()) return json({ error: "missing_condition" }, 400);
+    return await readStatus(admin, statusFor);
+  }
   if (!condition) return json({ error: "missing_condition" }, 400);
 
   const inputKey = normalizeKey(condition);
   if (!inputKey) return json({ error: "missing_condition" }, 400);
 
-  const admin = createClient(
-    Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
-  );
   const isMiss = reason === "miss";
   const SELECT = "condition, system, one_liner, predisposing, pathophysiology, presentation, diagnostics, management, pivots, schema_version";
 
@@ -160,31 +187,19 @@ Deno.serve(async (req) => {
 
   const client = () => new Anthropic({ apiKey: Deno.env.get("ANTHROPIC_API_KEY")! });
 
-  const generate = async (text: string): Promise<ScriptShape & { key: string }> => {
-    const stream = client().messages.stream({
-      model: "claude-sonnet-4-6",
-      max_tokens: 6000,
-      thinking: { type: "adaptive" },
-      system: [{ type: "text", text: SYSTEM_PROMPT, cache_control: { type: "ephemeral" } }],
-      output_config: { format: { type: "json_schema", schema: SCRIPT_SCHEMA } },
-      messages: [{ role: "user", content: `Write the illness script for: ${text}` }],
-    } as Anthropic.MessageStreamParams);
-    const message = await stream.finalMessage();
-    const block = message.content.find((b) => b.type === "text");
-    if (!block || block.type !== "text") throw new Error("no_output");
-    const s = JSON.parse(block.text) as ScriptShape;
+  const generate = async (text: string, quality: ScriptQuality = "fast"): Promise<IllnessScript & { key: string }> => {
+    const s = await generateIllnessScript(client(), text, { resolveTypos: true, quality });
     return { ...s, key: normalizeKey(s.condition || text) || inputKey };
   };
 
-  // Regenerate an existing (stale) row IN PLACE, preserving its counters.
+  // Regenerate an existing (stale) row IN PLACE. condition_key is the WHERE
+  // clause, not a column we write, so aliases keep pointing at this row.
+  // Counters are not in the payload; bump() adds this request on top.
   const upgrade = async (existingKey: string, conditionText: string) => {
     const s = await generate(conditionText);
-    await admin.from("illness_scripts").update({
-      condition: s.condition, system: s.system, one_liner: s.definition,
-      predisposing: s.predisposing, pathophysiology: s.pathophysiology, presentation: s.presentation,
-      diagnostics: s.diagnostics, management: s.management, pivots: s.pivots,
-      schema_version: SCHEMA_VERSION, model: "claude-sonnet-4-6", updated_at: new Date().toISOString(),
-    }).eq("condition_key", existingKey);
+    const { error } = await admin.from("illness_scripts").update(scriptRowUpdate(s))
+      .eq("condition_key", existingKey);
+    if (error) throw new Error(error.message);
     await bump(existingKey);
     return json({ ...s, cached: false });
   };
@@ -198,46 +213,305 @@ Deno.serve(async (req) => {
     return await upgrade(key, (row.condition as string) ?? key);
   };
 
-  try {
-    // 1. exact
-    const exact = await getRow(inputKey);
-    if (exact) return await serveRow(inputKey, exact);
+  type Hit = { key: string; row: Record<string, unknown>; aliasFrom?: string };
 
-    // 2. alias
+  // Reads only. Side effects stay in serveRow / the async claim path so a
+  // fresh hit and a miss keep the same order as the synchronous ladder.
+  const resolve = async (): Promise<Hit | null> => {
+    const exact = await getRow(inputKey);
+    if (exact) return { key: inputKey, row: exact };
+
     const { data: alias } = await admin.from("illness_aliases").select("condition_key").eq("alias_key", inputKey).maybeSingle();
     if (alias?.condition_key) {
       const row = await getRow(alias.condition_key as string);
-      if (row) return await serveRow(alias.condition_key as string, row);
+      if (row) return { key: alias.condition_key as string, row };
     }
 
-    // 3. fuzzy
     const { data: fkey } = await admin.rpc("resolve_illness_fuzzy", { q: inputKey, min_sim: FUZZY_MIN_SIMILARITY });
     if (typeof fkey === "string" && fkey) {
       const row = await getRow(fkey);
-      if (row) return await serveRow(fkey, row, inputKey);
+      if (row) return { key: fkey, row, aliasFrom: inputKey };
     }
+    return null;
+  };
 
-    // 4. generate new
-    if (!Deno.env.get("ANTHROPIC_API_KEY")) return json({ error: "server_misconfigured" }, 500);
-    const s = await generate(condition);
+  if (wantAsync) return await startAsyncBuild();
+  return await respondWithHeartbeat(syncWork());
 
-    if (s.key !== inputKey) {
-      const canon = await getRow(s.key);
-      if (canon) { await learnAlias(inputKey, s.key); return await serveRow(s.key, canon); }
+  async function syncWork(): Promise<Response> {
+    try {
+      const found = await resolve();
+      if (found) return await serveRow(found.key, found.row, found.aliasFrom);
+
+      // 4. generate new
+      if (!Deno.env.get("ANTHROPIC_API_KEY")) return json({ error: "server_misconfigured" }, 500);
+      const s = await generate(condition);
+
+      if (s.key !== inputKey) {
+        const canon = await getRow(s.key);
+        if (canon) { await learnAlias(inputKey, s.key); return await serveRow(s.key, canon); }
+      }
+
+      const { error } = await admin.from("illness_scripts").upsert({
+        condition_key: s.key,
+        ...scriptRowUpdate(s),
+        miss_count: isMiss ? 1 : 0,
+        review_count: 1,
+      }, { onConflict: "condition_key" });
+      if (error) throw new Error(error.message);
+      await learnAlias(inputKey, s.key);
+
+      return json({ ...s, cached: false });
+    } catch (err) {
+      const detail = err instanceof Error ? err.message : String(err);
+      return json({ error: "claude_failed", detail }, 502);
     }
+  }
 
-    await admin.from("illness_scripts").upsert({
-      condition_key: s.key, condition: s.condition, system: s.system, one_liner: s.definition,
-      predisposing: s.predisposing, pathophysiology: s.pathophysiology, presentation: s.presentation,
-      diagnostics: s.diagnostics, management: s.management, pivots: s.pivots,
-      miss_count: isMiss ? 1 : 0, review_count: 1, schema_version: SCHEMA_VERSION,
-      model: "claude-sonnet-4-6", updated_at: new Date().toISOString(),
-    }, { onConflict: "condition_key" });
-    await learnAlias(inputKey, s.key);
+  async function startAsyncBuild(): Promise<Response> {
+    try {
+      const found = await resolve();
+      if (found && isFresh(found.row)) {
+        return await serveRow(found.key, found.row, found.aliasFrom);
+      }
+      // Learn the fuzzy alias before returning so a status poll of the typed
+      // text resolves to the same condition_key we are building.
+      if (found?.aliasFrom) await learnAlias(found.aliasFrom, found.key);
 
-    return json({ ...s, cached: false });
-  } catch (err) {
-    const detail = err instanceof Error ? err.message : String(err);
-    return json({ error: "claude_failed", detail }, 502);
+      if (!Deno.env.get("ANTHROPIC_API_KEY")) return json({ error: "server_misconfigured" }, 500);
+
+      const buildKey = found?.key ?? inputKey;
+      const display = (found?.row.condition as string | undefined) ?? condition;
+      const { data: claimed, error: claimError } = await admin.rpc("claim_illness_script_build", {
+        p_key: buildKey,
+        p_condition: display,
+        p_miss: isMiss,
+      });
+      if (claimError) return json({ error: "build_queue_unavailable", detail: claimError.message }, 500);
+
+      const token = typeof claimed === "string" && claimed.trim() ? claimed : null;
+      if (token) {
+        // Resolve the runtime before starting the task so a missing
+        // EdgeRuntime cannot leave a build running after we mark it failed.
+        let runtime: EdgeRuntimeGlobal;
+        try {
+          runtime = backgroundRuntime();
+        } catch (err) {
+          await markBuild(admin, buildKey, token, {
+            status: "failed",
+            error: publicError(err),
+            finished_at: new Date().toISOString(),
+          });
+          return json({ error: "background_unsupported" }, 500);
+        }
+        runtime.waitUntil(runBuild({
+          admin,
+          getRow,
+          bump,
+          learnAlias,
+          generate,
+          buildKey,
+          token,
+          conditionText: display,
+          existingKey: found ? found.key : null,
+          isMiss,
+        }));
+      }
+
+      return json({ status: "building", condition_key: buildKey, condition: display }, 202);
+    } catch (err) {
+      const detail = err instanceof Error ? err.message : String(err);
+      return json({ error: "claude_failed", detail }, 502);
+    }
   }
 });
+
+type Admin = SupabaseClient;
+
+function markBuild(
+  admin: Admin,
+  key: string,
+  token: string,
+  patch: Record<string, unknown>,
+) {
+  return admin.from("illness_script_builds").update({
+    ...patch,
+    updated_at: new Date().toISOString(),
+  }).eq("condition_key", key).eq("build_token", token);
+}
+
+async function runBuild(args: {
+  admin: Admin;
+  getRow: (key: string) => Promise<Record<string, unknown> | null>;
+  bump: (key: string) => PromiseLike<unknown>;
+  learnAlias: (from: string, to: string) => PromiseLike<unknown>;
+  generate: (text: string, quality?: ScriptQuality) => Promise<IllnessScript & { key: string }>;
+  buildKey: string;
+  token: string;
+  conditionText: string;
+  existingKey: string | null;
+  isMiss: boolean;
+}) {
+  const { admin, getRow, bump, learnAlias, generate, buildKey, token, conditionText, existingKey, isMiss } = args;
+  try {
+    const currentKey = existingKey ?? buildKey;
+    const current = await getRow(currentKey);
+    if (current && isFresh(current)) {
+      await markBuild(admin, buildKey, token, {
+        status: "done",
+        error: null,
+        script_key: currentKey,
+        condition: (current.condition as string) ?? conditionText,
+        finished_at: new Date().toISOString(),
+      });
+      return;
+    }
+
+    console.log(JSON.stringify({ event: "illness_script_build_start", condition_key: buildKey, quality: "full" }));
+    const s = await generate(conditionText, "full");
+    const scriptKey = await saveScript({
+      admin, getRow, bump, learnAlias, script: s, buildKey, existingKey, isMiss,
+    });
+    await markBuild(admin, buildKey, token, {
+      status: "done",
+      error: null,
+      script_key: scriptKey,
+      condition: s.condition || conditionText,
+      finished_at: new Date().toISOString(),
+    });
+    console.log(JSON.stringify({ event: "illness_script_build_done", condition_key: buildKey, script_key: scriptKey }));
+  } catch (err) {
+    const detail = publicError(err);
+    console.error(JSON.stringify({ event: "illness_script_build_failed", condition_key: buildKey, detail }));
+    try {
+      await markBuild(admin, buildKey, token, {
+        status: "failed",
+        error: detail,
+        finished_at: new Date().toISOString(),
+      });
+    } catch (markErr) {
+      console.error("illness_script_build_mark_failed", markErr);
+    }
+  }
+}
+
+async function saveScript(args: {
+  admin: Admin;
+  getRow: (key: string) => Promise<Record<string, unknown> | null>;
+  bump: (key: string) => PromiseLike<unknown>;
+  learnAlias: (from: string, to: string) => PromiseLike<unknown>;
+  script: IllnessScript & { key: string };
+  buildKey: string;
+  existingKey: string | null;
+  isMiss: boolean;
+}): Promise<string> {
+  const { admin, getRow, bump, learnAlias, script, buildKey, existingKey, isMiss } = args;
+
+  const updateInPlace = async (key: string) => {
+    const { error } = await admin.from("illness_scripts").update(scriptRowUpdate(script)).eq("condition_key", key);
+    if (error) throw new Error(error.message);
+    await bump(key);
+    await learnAlias(buildKey, key);
+    return key;
+  };
+
+  // The caller already decided this stored row needs a new script. Keep its
+  // condition_key so existing aliases and counters stay put.
+  if (existingKey) return await updateInPlace(existingKey);
+
+  if (script.key !== buildKey) {
+    const canon = await getRow(script.key);
+    if (canon) {
+      await learnAlias(buildKey, script.key);
+      if (isFresh(canon)) {
+        await bump(script.key);
+        return script.key;
+      }
+      return await updateInPlace(script.key);
+    }
+  }
+
+  const already = await getRow(script.key);
+  if (already) return await updateInPlace(script.key);
+
+  const { error } = await admin.from("illness_scripts").upsert({
+    condition_key: script.key,
+    ...scriptRowUpdate(script),
+    miss_count: isMiss ? 1 : 0,
+    review_count: 1,
+  }, { onConflict: "condition_key" });
+  if (error) throw new Error(error.message);
+  await learnAlias(buildKey, script.key);
+  return script.key;
+}
+
+async function readStatus(admin: Admin, raw: string): Promise<Response> {
+  const key = normalizeKey(raw);
+  if (!key) return json({ error: "missing_condition" }, 400);
+
+  const SELECT = "condition, system, one_liner, predisposing, pathophysiology, presentation, diagnostics, management, pivots, schema_version";
+  const getRow = async (rowKey: string) => {
+    const { data } = await admin.from("illness_scripts").select(SELECT).eq("condition_key", rowKey).maybeSingle();
+    return data as Record<string, unknown> | null;
+  };
+
+  // Exact, then alias. No fuzzy match: a status poll must not attach to a
+  // neighboring condition. Fresh script wins over a stale build row.
+  const exact = await getRow(key);
+  if (isFresh(exact)) {
+    return json({ status: "done", condition_key: key, ...rowToShape(exact), cached: true });
+  }
+  const { data: alias } = await admin.from("illness_aliases").select("condition_key").eq("alias_key", key).maybeSingle();
+  const aliasKey = (alias?.condition_key as string | undefined) ?? null;
+  if (aliasKey) {
+    const row = await getRow(aliasKey);
+    if (isFresh(row)) {
+      return json({ status: "done", condition_key: key, ...rowToShape(row), cached: true });
+    }
+  }
+
+  const buildKey = (!exact && aliasKey) ? aliasKey : key;
+  const { data: build, error } = await admin.from("illness_script_builds")
+    .select("condition_key, condition, status, started_at, error, script_key")
+    .eq("condition_key", buildKey)
+    .maybeSingle();
+  if (error) return json({ error: "status_unavailable", detail: error.message }, 500);
+  if (!build) return json({ error: "not_found", condition_key: key }, 404);
+
+  const status = build.status as string;
+  const condition = (build.condition as string) ?? "";
+  if (status === "building") {
+    const started = Date.parse(build.started_at as string);
+    if (!Number.isFinite(started) || !buildIsInFlight(started, Date.now())) {
+      await admin.from("illness_script_builds").update({
+        status: "failed",
+        error: "timed_out",
+        finished_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      }).eq("condition_key", buildKey).eq("status", "building");
+      return json({ status: "failed", condition_key: key, condition, error: "timed_out" });
+    }
+    return json({
+      status: "building",
+      condition_key: key,
+      condition,
+      started_at: build.started_at,
+    });
+  }
+
+  if (status === "done") {
+    const scriptKey = (build.script_key as string | null) || buildKey;
+    const row = await getRow(scriptKey);
+    if (isFresh(row)) {
+      return json({ status: "done", condition_key: key, ...rowToShape(row), cached: true });
+    }
+    return json({ status: "failed", condition_key: key, condition, error: "script_missing" });
+  }
+
+  return json({
+    status: "failed",
+    condition_key: key,
+    condition,
+    error: (build.error as string | null) ?? "failed",
+  });
+}
