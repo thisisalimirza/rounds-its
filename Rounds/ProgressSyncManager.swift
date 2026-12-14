@@ -126,6 +126,19 @@ final class ProgressSyncManager {
 
     // MARK: - Pull
 
+    /// The server stores `last_played_date` as a plain calendar date, which
+    /// decodes as midnight UTC. Read naively in the Americas that is the
+    /// evening of the day *before*, which made a streak look a day staler
+    /// than it was. Keep the calendar date and place it at local noon, safely
+    /// inside that same local day.
+    nonisolated static func localDay(fromServerDay date: Date) -> Date {
+        var utc = Calendar(identifier: .gregorian)
+        utc.timeZone = TimeZone(secondsFromGMT: 0)!
+        var parts = utc.dateComponents([.year, .month, .day], from: date)
+        parts.hour = 12
+        return Calendar.current.date(from: parts) ?? date
+    }
+
     /// Fetches the merged server state and folds anything the server knows and
     /// this device doesn't back into SwiftData.
     ///
@@ -147,13 +160,27 @@ final class ProgressSyncManager {
             stats.gamesWon    = max(stats.gamesWon,    remote.gamesWon)
             stats.totalScore  = max(stats.totalScore,  remote.totalScore)
             stats.maxStreak   = max(stats.maxStreak,   remote.maxStreak)
-            stats.currentStreak = max(stats.currentStreak, remote.currentStreak)
+            // The current streak is a state, not a record, so it can go down:
+            // take it from whichever side played most recently (the server
+            // stores the newest device's value). Taking the max here revived
+            // streaks that had legitimately ended on another device or on the
+            // web. Same day on both sides: the higher one.
+            let calendar = Calendar.current
+            let remoteLastLocal = remote.lastPlayedDate.map(Self.localDay(fromServerDay:))
+            let localDay = stats.lastPlayedDate.map { calendar.startOfDay(for: $0) }
+            let remoteDay = remoteLastLocal.map { calendar.startOfDay(for: $0) }
+            switch (localDay, remoteDay) {
+            case let (l?, r?) where r > l:  stats.currentStreak = remote.currentStreak
+            case let (l?, r?) where r == l: stats.currentStreak = max(stats.currentStreak, remote.currentStreak)
+            case (nil, _?):                 stats.currentStreak = remote.currentStreak
+            default:                        break // this device is newer
+            }
 
             if remote.guessDistribution.count == stats.guessDistribution.count {
                 stats.guessDistribution = zip(stats.guessDistribution, remote.guessDistribution).map(max)
             }
 
-            if let remoteLast = remote.lastPlayedDate {
+            if let remoteLast = remoteLastLocal {
                 stats.lastPlayedDate = max(stats.lastPlayedDate ?? .distantPast, remoteLast)
             }
 

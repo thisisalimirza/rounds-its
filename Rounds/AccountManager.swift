@@ -59,6 +59,15 @@ final class AccountManager {
     /// Whether this account is still anonymous (no email/Apple linked yet).
     var isAnonymousAccount: Bool { accountEmail == nil }
 
+    /// The same answer, read from the session stored on the device, so it is
+    /// known the instant the app opens rather than after `bootstrap()`'s
+    /// network round trip. The account gate uses it so the home screen is
+    /// never briefly playable before the gate appears. No stored session
+    /// (first launch) counts as anonymous.
+    var storedSessionIsAnonymous: Bool {
+        Self.normalizedEmail(supabase.auth.currentSession?.user.email) == nil
+    }
+
     // MARK: - "Secure your account" nudge
 
     private static let securePromptedKey = "hasPromptedSecureAccount"   // legacy one-shot
@@ -226,6 +235,16 @@ final class AccountManager {
 
         await SubscriptionManager.shared.refreshCustomerInfo()
         await refreshStatus()
+
+        // Name and school only exist for real accounts. Loaded here so the
+        // account gate knows, on launch, whether a signed-in player still owes
+        // us the "About you" step.
+        if accountEmail != nil {
+            await loadProfileDetails()
+        } else {
+            profileDetails = nil
+            profileDetailsLoaded = true
+        }
     }
 
     // MARK: - Referral / Pro status
@@ -623,6 +642,161 @@ final class AccountManager {
         let status: String
     }
 
+    // MARK: - Player details (first name, school, school year)
+    //
+    // Stored on `public.profiles`, the same columns the web app's profile card
+    // writes, so the admin sees one set of answers whichever surface asked.
+    //
+    // School goes to `profiles` directly rather than through `set_web_school`.
+    // That RPC creates a leaderboard row with an empty display name and the
+    // column default visibility of 'school', and the iOS board renders unnamed
+    // rows as "Unknown" — so routing every gate answer through it would put an
+    // "Unknown" player on their classmates' boards in every installed version.
+    // Joining the board stays its own, explicit choice.
+
+    struct PlayerDetails: Equatable {
+        var firstName: String?
+        var schoolID: String?
+        var schoolName: String?
+        var schoolYear: String?
+
+        var isComplete: Bool {
+            !(firstName ?? "").trimmingCharacters(in: .whitespaces).isEmpty
+                && !(schoolName ?? "").trimmingCharacters(in: .whitespaces).isEmpty
+        }
+    }
+
+    /// Mirrors `profiles_school_year_valid` on the server. Keep in step.
+    static let schoolYears = ["MS1", "MS2", "MS3", "MS4", "Resident", "Other"]
+
+    private(set) var profileDetails: PlayerDetails?
+
+    /// False until the first load attempt for the current account finishes,
+    /// so the gate never asks for details it simply hasn't fetched yet.
+    private(set) var profileDetailsLoaded = false
+
+    /// A signed-in player whose profile is missing a name or a school.
+    var needsProfileDetails: Bool {
+        guard accountEmail != nil, profileDetailsLoaded else { return false }
+        return !(profileDetails?.isComplete ?? false)
+    }
+
+    private struct ProfileDetailsRow: Codable {
+        let first_name: String?
+        let school: String?
+        let school_id: String?
+        let school_year: String?
+    }
+
+    func loadProfileDetails() async {
+        guard let uid = supabase.auth.currentSession?.user.id else { return }
+        do {
+            let rows: [ProfileDetailsRow] = try await supabase
+                .from("profiles")
+                .select("first_name, school, school_id, school_year")
+                .eq("id", value: uid.uuidString)
+                .limit(1)
+                .execute()
+                .value
+            let row = rows.first
+            profileDetails = PlayerDetails(
+                firstName: row?.first_name,
+                schoolID: row?.school_id,
+                schoolName: row?.school,
+                schoolYear: row?.school_year
+            )
+            profileDetailsLoaded = true
+        } catch {
+            // Leave `profileDetailsLoaded` false: on a failed read we can't tell
+            // a complete profile from an empty one, and asking someone who
+            // already answered is worse than asking a little later.
+            print("⚠️ loadProfileDetails error: \(error.localizedDescription)")
+        }
+    }
+
+    enum SchoolSource: String {
+        case picker        // chosen from MedicalSchoolDatabase (ids shared with web)
+        case custom        // typed in because it wasn't listed
+    }
+
+    /// Saves the "About you" answers to the signed-in player's profile.
+    func saveProfileDetails(
+        firstName: String,
+        schoolID: String,
+        schoolName: String,
+        source: SchoolSource,
+        schoolYear: String?
+    ) async throws {
+        // Only for real accounts. An anonymous session also has a uid and an
+        // updatable profile row, and writing answers there would attach them
+        // to an account that may be thrown away at the next claim.
+        guard accountEmail != nil, let uid = supabase.auth.currentSession?.user.id else {
+            throw NSError(domain: "Rounds", code: 401,
+                          userInfo: [NSLocalizedDescriptionKey: "You're not signed in."])
+        }
+
+        struct Update: Encodable {
+            let first_name: String
+            let school: String
+            let school_id: String
+            let school_source: String
+            let school_year: String?
+        }
+
+        let name = String(firstName.trimmingCharacters(in: .whitespacesAndNewlines).prefix(40))
+        let school = String(schoolName.trimmingCharacters(in: .whitespacesAndNewlines).prefix(120))
+        let year = schoolYear.flatMap { Self.schoolYears.contains($0) ? $0 : nil }
+
+        // `.select()` so an update that matched no row (no profile yet) is
+        // reported instead of silently succeeding.
+        let updated: [ProfileDetailsRow] = try await supabase
+            .from("profiles")
+            .update(Update(first_name: name, school: school, school_id: schoolID,
+                           school_source: source == .picker ? "picker" : "custom",
+                           school_year: year))
+            .eq("id", value: uid.uuidString)
+            .select("first_name, school, school_id, school_year")
+            .execute()
+            .value
+
+        guard updated.first != nil else {
+            throw NSError(domain: "Rounds", code: 404,
+                          userInfo: [NSLocalizedDescriptionKey: "We couldn't find your profile. Please try again."])
+        }
+
+        profileDetails = PlayerDetails(firstName: name, schoolID: schoolID,
+                                       schoolName: school, schoolYear: year)
+        profileDetailsLoaded = true
+
+        // School and year are what segment the player base; the name and
+        // email stay in Supabase and are never sent to analytics.
+        AnalyticsManager.shared.setUserProperties([
+            "school_id": schoolID,
+            "school_name": school,
+            "school_source": source.rawValue,
+            "school_year": year ?? "unknown",
+            "has_account": true,
+        ])
+    }
+
+    // MARK: - Delete account
+    //
+    // Required by App Store Review Guideline 5.1.1(v) for any app that lets
+    // people create an account. Uses the same server function as the web app,
+    // then starts this device over with a fresh anonymous session.
+
+    func deleteAccount() async throws {
+        _ = try await supabase.rpc("delete_own_account").execute()
+        AnalyticsManager.shared.track("account_deleted")
+        try? await supabase.auth.signOut()
+        _ = try? await Purchases.shared.logOut()
+        accountEmail = nil
+        profileDetails = nil
+        profileDetailsLoaded = false
+        bootstrapTask = nil
+        await bootstrap()
+    }
+
     // MARK: - Progress mirror
 
     /// The signed-in account's id, or nil before bootstrap finishes.
@@ -639,7 +813,11 @@ final class AccountManager {
         let dayFormatter = DateFormatter()
         dayFormatter.calendar = Calendar(identifier: .gregorian)
         dayFormatter.locale = Locale(identifier: "en_US_POSIX")
-        dayFormatter.timeZone = TimeZone(secondsFromGMT: 0)
+        // The player's own calendar day, the same rule the daily case and the
+        // web's record_case_play (p_local_day) use. This was UTC, so a US
+        // player finishing a case in the evening was recorded as playing
+        // tomorrow, and the web then read their streak as broken.
+        dayFormatter.timeZone = .current
         dayFormatter.dateFormat = "yyyy-MM-dd"
 
         return try await supabase

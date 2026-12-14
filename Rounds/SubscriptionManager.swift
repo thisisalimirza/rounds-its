@@ -32,6 +32,15 @@ final class SubscriptionManager {
         return hasProAccess()
     }
 
+    /// Whether `isProUser` can be trusted yet. False from launch until
+    /// RevenueCat's first answer arrives, during which a paying user reads as
+    /// free. Code that would take something away from free users (streak
+    /// freezes) must wait for this. Beta builds grant Pro without asking
+    /// RevenueCat, so they are known at once.
+    var entitlementsKnown: Bool {
+        customerInfo != nil || isProUser
+    }
+
     // MARK: - Beta overrides
 
     /// UserDefaults key backing the "simulate free user" override.
