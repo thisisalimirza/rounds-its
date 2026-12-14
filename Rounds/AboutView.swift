@@ -23,6 +23,8 @@ struct AboutView: View {
     @State private var showingLeaveLeaderboardAlert = false
     @State private var showingEditDisplayName = false
     @State private var editedDisplayName = ""
+    /// Server's reason for refusing a rename, shown in an alert.
+    @State private var leaderboardError: String?
     @State private var notificationsEnabled = false
     @State private var showingNotifPermissionAlert = false
     @State private var selectedIntensity: NotificationIntensity = SmartNotificationManager.shared.currentIntensity
@@ -190,6 +192,15 @@ struct AboutView: View {
         } message: {
             Text("Enter your new display name for the leaderboard.")
         }
+        .alert("Leaderboard", isPresented: Binding(
+            get: { leaderboardError != nil },
+            set: { if !$0 { leaderboardError = nil } }
+        )) {
+            Button("OK", role: .cancel) { }
+        } message: {
+            Text(leaderboardError ?? "")
+        }
+        .task { await LeaderboardManager.shared.refreshMe(context: modelContext) }
         .alert("Leave Leaderboard?", isPresented: $showingLeaveLeaderboardAlert) {
             Button("Cancel", role: .cancel) { }
             Button("Leave", role: .destructive) {
@@ -287,20 +298,48 @@ struct AboutView: View {
             Spacer()
         }
 
+        // Class year (profiles.school_year, shared with the web)
+        Menu {
+            ForEach(SchoolYear.allCases) { year in
+                Button("\(year.emoji) \(year.rawValue)") { saveSchoolYear(year) }
+            }
+            Button("Not set") { saveSchoolYear(nil) }
+        } label: {
+            HStack {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Year")
+                        .font(.body)
+                        .foregroundStyle(.primary)
+                    Text(LeaderboardManager.shared.schoolYear?.rawValue ?? "Not set")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                Spacer()
+                Text("Change")
+                    .font(.caption)
+                    .foregroundStyle(.blue)
+            }
+        }
+
         // Visibility Toggle
         Toggle(isOn: Binding(
             get: { profile.visibilityLevel == .global },
             set: { newValue in
-                profile.visibilityLevel = newValue ? .global : .schoolOnly
-                try? modelContext.save()
-                syncProfileToCloudKit(profile: profile)
+                let visibility: LeaderboardVisibility = newValue ? .global : .schoolOnly
+                Task {
+                    do {
+                        try await LeaderboardManager.shared.setVisibility(visibility, profile: profile, context: modelContext)
+                    } catch {
+                        leaderboardError = "Couldn't change that right now. Check your connection and try again."
+                    }
+                }
             }
         )) {
             VStack(alignment: .leading, spacing: 2) {
                 Text("Public Leaderboards")
                     .font(.body)
                 Text(profile.visibilityLevel == .global
-                     ? "Visible on state & national boards"
+                     ? "Visible on every board"
                      : "Only visible at your school")
                     .font(.caption)
                     .foregroundStyle(.secondary)
@@ -670,24 +709,27 @@ struct AboutView: View {
     }
 
     private func saveDisplayName() {
-        guard let profile = leaderboardProfile,
-              !editedDisplayName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
+        guard let profile = leaderboardProfile else { return }
+        let name = editedDisplayName.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty, name != profile.displayName else { return }
 
-        profile.displayName = editedDisplayName.trimmingCharacters(in: .whitespacesAndNewlines)
-        try? modelContext.save()
-        syncProfileToCloudKit(profile: profile)
+        // The server checks the name (length, characters, blocklist, taken);
+        // the local profile only changes once it accepts.
+        Task {
+            do {
+                try await LeaderboardManager.shared.rename(profile, to: name, context: modelContext)
+            } catch {
+                leaderboardError = (error as? LeaderboardWriteError)?.errorDescription ?? error.localizedDescription
+            }
+        }
     }
 
-    private func syncProfileToCloudKit(profile: LeaderboardProfile) {
+    private func saveSchoolYear(_ year: SchoolYear?) {
         Task {
-            let statsDescriptor = FetchDescriptor<PlayerStats>()
-            if let stats = try? modelContext.fetch(statsDescriptor).first {
-                try? await LeaderboardManager.shared.syncProfile(
-                    profile: profile,
-                    totalScore: stats.totalScore,
-                    gamesPlayed: stats.gamesPlayed,
-                    gamesWon: stats.gamesWon
-                )
+            do {
+                try await LeaderboardManager.shared.setSchoolYear(year)
+            } catch {
+                leaderboardError = "Couldn't save your year right now. Try again."
             }
         }
     }
@@ -696,11 +738,13 @@ struct AboutView: View {
         guard let profile = leaderboardProfile else { return }
 
         Task {
-            try? await LeaderboardManager.shared.deleteProfile(profile: profile)
+            do {
+                try await LeaderboardManager.shared.leave(profile, context: modelContext)
+                hasSeenLeaderboardPrompt = false
+            } catch {
+                leaderboardError = "Couldn't leave right now, so you're still listed. Check your connection and try again."
+            }
         }
-        modelContext.delete(profile)
-        try? modelContext.save()
-        hasSeenLeaderboardPrompt = false
     }
 }
 

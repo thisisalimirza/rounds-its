@@ -273,12 +273,16 @@ final class ProgressSyncManager {
                 }
             }
 
-            if let profile = try context.fetch(FetchDescriptor<LeaderboardProfile>()).first,
-               let stats = try context.fetch(FetchDescriptor<PlayerStats>()).first {
-                let row = LeaderboardSyncRow(profile, stats: stats, userID: uid)
-                if changed("leaderboard_entries", row.signature) {
-                    try await upsert(table: "leaderboard_entries", conflict: "user_id", rows: [row])
-                    pushedSignatures["leaderboard_entries"] = row.signature
+            // The leaderboard row goes through the same server functions as
+            // the web (set_web_school / set_web_display_name), which check the
+            // name. It used to be a direct upsert here that skipped those
+            // checks. Scores need no write at all: sync_progress above updates
+            // player_progress, and a trigger copies the totals across.
+            if let profile = try context.fetch(FetchDescriptor<LeaderboardProfile>()).first {
+                let signature = LeaderboardSyncRow.profileSignature(profile)
+                if changed("leaderboard_entries", signature) {
+                    await LeaderboardManager.shared.reconcile(profile: profile)
+                    pushedSignatures["leaderboard_entries"] = signature
                 }
             }
         } catch {
@@ -750,7 +754,10 @@ nonisolated struct AchievementSyncRow: Codable, Sendable {
     }
 }
 
-nonisolated struct LeaderboardSyncRow: Codable, Sendable {
+/// The account's `leaderboard_entries` row, read back when restoring a
+/// profile onto a new device. Read-only now: writes go through
+/// LeaderboardService, which uses the server's checked RPCs.
+nonisolated struct LeaderboardSyncRow: Decodable, Sendable {
     let user_id: String
     let display_name: String
     let school_id: String
@@ -759,49 +766,17 @@ nonisolated struct LeaderboardSyncRow: Codable, Sendable {
     let country: String
     let is_international: Bool
     let visibility: String
-    let total_score: Int
-    let games_played: Int
-    let games_won: Int
     let legacy_player_id: String?
-    let updated_at: String
 
-    @MainActor init(_ profile: LeaderboardProfile, stats: PlayerStats, userID: String) {
-        user_id = userID
-        display_name = profile.displayName
-        school_id = profile.schoolID
-        school_name = profile.schoolName
-        state = profile.state
-        country = profile.country
-        is_international = profile.isInternational
-        // The column is constrained to these three; anything else would fail
-        // the whole upsert rather than just this field.
-        visibility = ["private", "school", "global"].contains(profile.visibilityLevelRaw)
-            ? profile.visibilityLevelRaw : "school"
-        total_score = max(0, stats.totalScore)
-        games_played = max(0, stats.gamesPlayed)
-        games_won = max(0, stats.gamesWon)
-        // Lets a later cleanup match this entry to the CloudKit record it
-        // replaces, including the duplicates one player accumulated there.
-        legacy_player_id = profile.playerID
-        updated_at = SyncTime.string(from: Date())
-    }
-
-    /// Everything except the timestamp, which changes on every construction
-    /// and would defeat the point of comparing.
-    var signature: Int {
+    /// The profile fields the server row mirrors. Scores are left out: they
+    /// reach the row through player_progress, not from here.
+    @MainActor static func profileSignature(_ profile: LeaderboardProfile) -> Int {
         var hasher = Hasher()
-        // Included so that removing a leaderboard profile and building a new
-        // one always re-pushes: the replacement gets a fresh playerID, which
-        // would otherwise be the only difference and get skipped.
-        hasher.combine(legacy_player_id)
-        hasher.combine(display_name)
-        hasher.combine(school_id)
-        hasher.combine(state)
-        hasher.combine(country)
-        hasher.combine(visibility)
-        hasher.combine(total_score)
-        hasher.combine(games_played)
-        hasher.combine(games_won)
+        hasher.combine(profile.playerID)
+        hasher.combine(profile.displayName)
+        hasher.combine(profile.schoolID)
+        hasher.combine(profile.schoolName)
+        hasher.combine(profile.visibilityLevelRaw)
         return hasher.finalize()
     }
 

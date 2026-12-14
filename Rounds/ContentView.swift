@@ -541,12 +541,23 @@ struct ContentView: View {
 
             // Secondary row: Leaderboard + Case History
             HStack(spacing: 12) {
+                // Says what it does for the player right now: "JOIN" until they
+                // are on the board, then their rank this week. It used to read
+                // just "Leaderboard" either way, so nothing on the home screen
+                // said joining existed.
                 EnhancedFeatureCard(
                     icon: "trophy.fill",
                     title: "Leaderboard",
+                    badgeText: leaderboardBadge,
                     color: .orange
                 ) {
                     showingLeaderboard = true
+                }
+                .accessibilityIdentifier("home.leaderboard")
+                .task(id: leaderboardProfiles.first?.displayName) {
+                    if leaderboardProfiles.first != nil {
+                        await LeaderboardManager.shared.load(.week, .everyone)
+                    }
                 }
 
                 EnhancedFeatureCard(
@@ -870,6 +881,11 @@ struct ContentView: View {
     /// easiest to detect. Returns nil when the honest answer is "nothing much
     /// yet" — asking someone two games in to protect their progress invites the
     /// obvious reply, and burns one of only four asks doing it.
+    private var leaderboardBadge: String? {
+        guard leaderboardProfiles.first != nil else { return "JOIN" }
+        return LeaderboardManager.shared.homeRank.map { "#\($0)" }
+    }
+
     private func securePromptReason(for stats: PlayerStats) -> AccountManager.SecurePromptReason? {
         // Three games is the floor for having anything worth a sentence about.
         guard stats.gamesPlayed >= 3 else { return nil }

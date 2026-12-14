@@ -2,7 +2,12 @@
 //  LeaderboardView.swift
 //  Rounds
 //
-//  Main leaderboard view with scope tabs
+//  The leaderboard: Today / This Week / All Time / Rapid Fire boards, each for
+//  everyone, your class year, or your school — the same boards as the web,
+//  read from the same `web_leaderboard` function.
+//
+//  Anyone can browse. Joining (a name and a school) is what puts you on it,
+//  and the invitation to join sits at the top until you do.
 //
 
 import SwiftUI
@@ -14,706 +19,542 @@ struct LeaderboardView: View {
 
     @Query private var profiles: [LeaderboardProfile]
 
-    @State private var selectedScope: LeaderboardScope = .school
-    @State private var viewMode: LeaderboardViewMode = .individuals
+    @AppStorage("leaderboardBoard") private var boardRaw: String = LeaderboardBoard.week.rawValue
+    @AppStorage("leaderboardGroup") private var groupRaw: String = LeaderboardGroup.everyone.rawValue
+
     @State private var showingProfileSetup = false
-    @State private var isRefreshing = false
     @State private var showingInvitePrompt = false
     @State private var joinedSchoolName: String = ""
-
-    private var profile: LeaderboardProfile? {
-        profiles.first
-    }
+    @State private var justJoined = false
+    @State private var showingRename = false
+    @State private var renameText = ""
+    @State private var renameError: String?
 
     private let manager = LeaderboardManager.shared
 
+    private var profile: LeaderboardProfile? { profiles.first }
+
+    private var board: LeaderboardBoard { LeaderboardBoard(rawValue: boardRaw) ?? .week }
+
+    /// The chosen group, falling back to Everyone when it isn't available
+    /// (no year set, no school yet).
+    private var group: LeaderboardGroup {
+        let wanted = LeaderboardGroup(rawValue: groupRaw) ?? .everyone
+        return manager.availableGroups(profile: profile).contains(wanted) ? wanted : .everyone
+    }
+
+    private var rows: [BoardRow] { manager.rows(board, group) ?? [] }
+    private var top: [BoardRow] { rows.filter { $0.rank <= 50 } }
+    private var me: BoardRow? { rows.first(where: \.isMe) }
+
     var body: some View {
         NavigationStack {
-            Group {
-                if let profile = profile {
-                    leaderboardContent(profile: profile)
-                } else {
-                    noProfileView
+            ScrollView {
+                VStack(spacing: 16) {
+                    if profile == nil {
+                        JoinHeroCard { showingProfileSetup = true }
+                            .padding(.horizontal)
+                            .transition(.scale.combined(with: .opacity))
+                    } else if let problem = manager.nameProblem {
+                        nameProblemBanner(problem)
+                            .padding(.horizontal)
+                    }
+
+                    boardChips
+                    if manager.availableGroups(profile: profile).count > 1 {
+                        groupChips
+                    }
+
+                    headline
+                        .padding(.horizontal)
+
+                    content
                 }
+                .padding(.vertical, 12)
+                .animation(.spring(response: 0.4, dampingFraction: 0.85), value: profile == nil)
             }
+            .background(
+                LinearGradient(
+                    colors: [Color.orange.opacity(0.08), Color.purple.opacity(0.06), Color(.systemBackground)],
+                    startPoint: .top, endPoint: .bottom
+                )
+                .ignoresSafeArea()
+            )
             .navigationTitle("Leaderboard")
             .navigationBarTitleDisplayMode(.large)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Done") {
-                        dismiss()
-                    }
+                    Button("Done") { dismiss() }
                 }
-
-                if profile != nil {
-                    ToolbarItem(placement: .primaryAction) {
-                        Button {
-                            Task {
-                                await refreshLeaderboard()
-                            }
-                        } label: {
-                            Image(systemName: "arrow.clockwise")
-                        }
-                        .disabled(manager.isLoading)
+                ToolbarItem(placement: .primaryAction) {
+                    Button {
+                        Task { await reload() }
+                    } label: {
+                        Image(systemName: "arrow.clockwise")
                     }
+                    .disabled(manager.isLoading(board, group))
                 }
             }
-            .sheet(isPresented: $showingProfileSetup) {
+            .refreshable { await reload() }
+            .task { await initialLoad() }
+            .onChange(of: boardRaw) { _, _ in Task { await manager.load(board, group) } }
+            .onChange(of: groupRaw) { _, _ in Task { await manager.load(board, group) } }
+            .sheet(isPresented: $showingProfileSetup, onDismiss: {
+                // Presented from onDismiss rather than from the setup's
+                // completion callback: that callback runs while the setup
+                // sheet is still on screen, and SwiftUI drops a second sheet
+                // presented then.
+                if justJoined {
+                    justJoined = false
+                    showingInvitePrompt = true
+                }
+            }) {
                 LeaderboardProfileSetupView { newProfile in
-                    // Profile created - sync to CloudKit first, then fetch leaderboard
-                    Task {
-                        // Get player stats to sync
-                        let descriptor = FetchDescriptor<PlayerStats>()
-                        if let stats = try? modelContext.fetch(descriptor).first {
-                            await LeaderboardManager.shared.syncScoreIfNeeded(
-                                profile: newProfile,
-                                totalScore: stats.totalScore,
-                                gamesPlayed: stats.gamesPlayed,
-                                gamesWon: stats.gamesWon
-                            )
-                        } else {
-                            // No stats yet, sync with zeros to create CloudKit record
-                            await LeaderboardManager.shared.syncScoreIfNeeded(
-                                profile: newProfile,
-                                totalScore: 0,
-                                gamesPlayed: 0,
-                                gamesWon: 0
-                            )
-                        }
-                        // Then fetch the leaderboard to show updated data
-                        await fetchLeaderboard(for: selectedScope, profile: newProfile)
-
-                        // Prompt new member to invite classmates — leaderboards are more
-                        // fun (and useful) when the whole class is competing.
-                        joinedSchoolName = newProfile.schoolName
-                        showingInvitePrompt = true
-                    }
+                    joinedSchoolName = newProfile.schoolName
+                    justJoined = true
+                    Task { await reload() }
                 }
             }
             .sheet(isPresented: $showingInvitePrompt) {
                 LeaderboardInvitePromptView(schoolName: joinedSchoolName)
                     .presentationDetents([.medium])
             }
-        }
-    }
-
-    // MARK: - Leaderboard Content
-
-    @ViewBuilder
-    private func leaderboardContent(profile: LeaderboardProfile) -> some View {
-        VStack(spacing: 0) {
-            // Scope picker
-            scopePicker(profile: profile)
-                .padding(.horizontal)
-                .padding(.top, 8)
-
-            // View mode picker (only show for scopes that support school rankings)
-            if supportsSchoolRankings {
-                viewModePicker
-                    .padding(.horizontal)
-                    .padding(.top, 8)
-            }
-
-            // Content
-            ScrollView {
-                LazyVStack(spacing: 12) {
-                    if viewMode == .individuals {
-                        // Individual rankings
-                        // Current user card (if they're on the leaderboard)
-                        if let currentUserEntry = currentUserEntry {
-                            LeaderboardRankCard(entry: currentUserEntry, scope: selectedScope)
-                                .padding(.horizontal)
-                                .padding(.top, 16)
-                        }
-
-                        // Leaderboard entries
-                        if manager.isLoading && currentEntries.isEmpty {
-                            loadingView
-                        } else if currentEntries.isEmpty {
-                            emptyStateView(profile: profile)
-                        } else {
-                            leaderboardList
-                        }
-                    } else {
-                        // School rankings
-                        if let currentUserSchoolEntry = currentUserSchoolEntry {
-                            SchoolRankCard(entry: currentUserSchoolEntry, scope: selectedScope)
-                                .padding(.horizontal)
-                                .padding(.top, 16)
-                        }
-
-                        if manager.isLoading && currentSchoolEntries.isEmpty {
-                            loadingView
-                        } else if currentSchoolEntries.isEmpty {
-                            schoolEmptyStateView(profile: profile)
-                        } else {
-                            schoolLeaderboardList
-                        }
-                    }
-                }
-                .padding(.bottom, 24)
-            }
-            .refreshable {
-                await refreshLeaderboard()
-            }
-        }
-        .task {
-            // Initial fetch
-            if currentEntries.isEmpty {
-                await fetchLeaderboard(for: selectedScope, profile: profile)
-            }
-        }
-        .onChange(of: selectedScope) { _, newScope in
-            // Reset to individuals view when switching scopes (school scope doesn't support school rankings)
-            if newScope == .school {
-                viewMode = .individuals
-            }
-            Task {
-                await fetchLeaderboard(for: newScope, profile: profile)
+            .alert("Pick a new name", isPresented: $showingRename) {
+                TextField("Display name", text: $renameText)
+                Button("Cancel", role: .cancel) { }
+                Button("Save") { Task { await rename() } }
+            } message: {
+                Text(renameError ?? "2 to 20 characters. This is what everyone sees on the board.")
             }
         }
     }
 
-    // MARK: - View Mode Picker
+    // MARK: - Loading
 
-    private var viewModePicker: some View {
-        Picker("View Mode", selection: $viewMode) {
-            ForEach(LeaderboardViewMode.allCases, id: \.self) { mode in
-                Label(mode.rawValue, systemImage: mode.icon)
-                    .tag(mode)
-            }
+    private func initialLoad() async {
+        AnalyticsManager.shared.trackLeaderboardViewed(scope: "\(board.rawValue)/\(group.rawValue)", userRank: me?.rank)
+        if manager.rows(board, group) == nil {
+            await manager.load(board, group)
         }
-        .pickerStyle(.segmented)
+        await manager.refreshMe(context: modelContext)
+        // Today and This Week are summed from synced case history; make sure
+        // the last game is up there before re-reading.
+        await ProgressSyncManager.shared.pushIfPossible(force: true)
+        await manager.load(board, group)
     }
 
-    /// Whether current scope supports school rankings (school scope doesn't make sense for inter-school competition)
-    private var supportsSchoolRankings: Bool {
-        selectedScope != .school && selectedScope != .country
+    private func reload() async {
+        await manager.refreshMe(context: modelContext)
+        await manager.load(board, group)
     }
 
-    // MARK: - Scope Picker
+    private func rename() async {
+        guard let profile else { return }
+        do {
+            try await manager.rename(profile, to: renameText, context: modelContext)
+            renameError = nil
+            await manager.load(board, group)
+        } catch {
+            renameError = (error as? LeaderboardWriteError)?.errorDescription ?? error.localizedDescription
+            // Reopen with the reason in place.
+            try? await Task.sleep(nanoseconds: 400_000_000)
+            showingRename = true
+        }
+    }
 
-    @ViewBuilder
-    private func scopePicker(profile: LeaderboardProfile) -> some View {
+    // MARK: - Chips
+
+    private var boardChips: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
-                ForEach(profile.availableScopes, id: \.self) { scope in
-                    ScopeButton(
-                        scope: scope,
-                        isSelected: selectedScope == scope,
-                        profile: profile
+                ForEach(LeaderboardBoard.allCases) { item in
+                    ChipButton(
+                        label: "\(item.emoji) \(item.label)",
+                        isSelected: item == board,
+                        colors: [.orange, .pink]
                     ) {
-                        withAnimation(.easeInOut(duration: 0.2)) {
-                            selectedScope = scope
-                        }
+                        boardRaw = item.rawValue
                     }
                 }
             }
-            .padding(.vertical, 8)
+            .padding(.horizontal)
+            .padding(.vertical, 2)
         }
     }
 
-    // MARK: - Loading View
+    private var groupChips: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                ForEach(manager.availableGroups(profile: profile)) { item in
+                    ChipButton(
+                        label: groupLabel(item),
+                        icon: item.icon,
+                        isSelected: item == group,
+                        colors: [.blue, .purple]
+                    ) {
+                        groupRaw = item.rawValue
+                    }
+                }
+            }
+            .padding(.horizontal)
+            .padding(.vertical, 2)
+        }
+    }
+
+    private func groupLabel(_ item: LeaderboardGroup) -> String {
+        switch item {
+        case .everyone: return "Everyone"
+        case .year: return manager.schoolYear.map { "\($0.rawValue)s" } ?? "My Year"
+        case .school:
+            let name = manager.myEntry?.schoolName ?? profile?.schoolName ?? ""
+            return name.isEmpty || name.count > 22 ? "My School" : name
+        }
+    }
+
+    // MARK: - Headline
+
+    private var headline: some View {
+        HStack(alignment: .firstTextBaseline) {
+            if let me {
+                (Text("You're ")
+                 + Text("#\(me.rank)").foregroundStyle(.orange).fontWeight(.heavy)
+                 + Text(" \(groupPhrase) \(board.phrase)"))
+                    .font(.system(.headline, design: .rounded))
+                Spacer()
+                Text(me.rank == 1 ? "👑" : me.rank <= 3 ? "🔥" : me.rank <= 10 ? "💪" : "📈")
+                    .font(.title2)
+            } else {
+                Text(profile == nil ? "Who's on top \(board.phrase)" : joinedNotListedLine)
+                    .font(.system(.headline, design: .rounded))
+                    .foregroundStyle(.secondary)
+                Spacer()
+            }
+        }
+    }
+
+    /// Joined but not on this board yet: the board only lists scores above 0.
+    private var joinedNotListedLine: String {
+        switch board {
+        case .allTime: return "Win a case to get on this board"
+        case .today, .week: return "Win a case \(board.phrase) to get on this board"
+        case .rapidDaily, .rapidRandom: return "Play Rapid Fire to get on this board"
+        }
+    }
+
+    private var groupPhrase: String {
+        switch group {
+        case .everyone: return "overall"
+        case .year: return manager.schoolYear.map { "among \($0.rawValue)s" } ?? "in your year"
+        case .school: return "at your school"
+        }
+    }
+
+    // MARK: - Content
+
+    @ViewBuilder
+    private var content: some View {
+        if manager.rows(board, group) == nil && manager.isLoading(board, group) {
+            loadingView
+        } else if manager.didFail(board, group) {
+            messageCard(
+                emoji: "📡",
+                title: "Leaderboard unavailable",
+                body: "The rankings didn't load. Give it a moment and try again.",
+                button: ("Try again", { Task { await reload() } })
+            )
+        } else if top.isEmpty {
+            emptyState
+        } else {
+            VStack(spacing: 10) {
+                if top.count >= 3 {
+                    PodiumView(rows: Array(top.prefix(3)))
+                        .padding(.horizontal)
+                        .padding(.bottom, 4)
+                }
+                ForEach(top.count >= 3 ? Array(top.dropFirst(3)) : top) { row in
+                    BoardRowView(row: row)
+                }
+                if let me, me.rank > 50 {
+                    Text("• • •")
+                        .font(.caption)
+                        .foregroundStyle(.tertiary)
+                    BoardRowView(row: me)
+                }
+            }
+            .padding(.horizontal)
+        }
+    }
+
+    @ViewBuilder
+    private var emptyState: some View {
+        if board.isRapid {
+            messageCard(
+                emoji: "⚡️",
+                title: "The top spot is open",
+                body: "Nobody has scored \(board.phrase) yet. Rapid Fire is on getrounds.app for now — one run puts you on the board.",
+                button: ("Play on the web", {
+                    if let url = URL(string: AppLinks.website) { UIApplication.shared.open(url) }
+                })
+            )
+        } else {
+            messageCard(
+                emoji: "🥇",
+                title: "The top spot is open",
+                body: board == .allTime
+                    ? "Nobody's on this board yet. One solved case puts you on it."
+                    : "Nobody has scored \(board.phrase) yet. One solved case puts you on the board.",
+                button: ("Play a case", { dismiss() })
+            )
+        }
+    }
 
     private var loadingView: some View {
-        VStack(spacing: 16) {
-            ProgressView()
-                .scaleEffect(1.2)
-
-            Text("Loading leaderboard...")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.top, 60)
-    }
-
-    // MARK: - Empty State
-
-    @ViewBuilder
-    private func emptyStateView(profile: LeaderboardProfile) -> some View {
-        VStack(spacing: 16) {
-            Image(systemName: "trophy")
-                .font(.system(size: 50))
-                .foregroundStyle(.secondary)
-
-            Text(emptyStateTitle)
-                .font(.headline)
-
-            Text(emptyStateMessage(profile: profile))
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-                .padding(.horizontal, 32)
-
-            if let error = manager.error {
-                Text(error.localizedDescription)
-                    .font(.caption)
-                    .foregroundStyle(.red)
-                    .padding(.horizontal)
-            }
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.top, 60)
-    }
-
-    private var emptyStateTitle: String {
-        switch selectedScope {
-        case .school: return "No classmates yet"
-        case .state: return "No one in your state yet"
-        case .country: return "No one in your country yet"
-        case .national: return "No US students yet"
-        case .global: return "Be the first!"
-        }
-    }
-
-    private func emptyStateMessage(profile: LeaderboardProfile) -> String {
-        switch selectedScope {
-        case .school:
-            return "Be the first from \(profile.schoolName) to join the leaderboard!"
-        case .state:
-            let stateName = USStates.fullName(for: profile.state) ?? profile.state
-            return "No students from \(stateName) have joined yet."
-        case .country:
-            let countryName = CountryDatabase.country(withCode: profile.country)?.name ?? profile.country
-            return "No students from \(countryName) have joined yet."
-        case .national:
-            return "No US medical students have joined the leaderboard yet."
-        case .global:
-            return "Play games to earn points and climb the global rankings!"
-        }
-    }
-
-    // MARK: - Leaderboard List
-
-    private var leaderboardList: some View {
-        VStack(spacing: 8) {
-            ForEach(currentEntries) { entry in
-                LeaderboardRow(
-                    entry: entry,
-                    showSchool: selectedScope != .school,
-                    currentScope: selectedScope
-                )
-            }
-        }
-        .padding(.horizontal)
-        .padding(.top, 16)
-    }
-
-    // MARK: - School Leaderboard List
-
-    private var schoolLeaderboardList: some View {
-        VStack(spacing: 8) {
-            ForEach(currentSchoolEntries) { entry in
-                SchoolLeaderboardRow(entry: entry, currentScope: selectedScope)
-            }
-        }
-        .padding(.horizontal)
-        .padding(.top, 16)
-    }
-
-    // MARK: - School Empty State
-
-    @ViewBuilder
-    private func schoolEmptyStateView(profile: LeaderboardProfile) -> some View {
-        VStack(spacing: 16) {
-            Image(systemName: "building.columns")
-                .font(.system(size: 50))
-                .foregroundStyle(.secondary)
-
-            Text("No school data yet")
-                .font(.headline)
-
-            Text(schoolEmptyStateMessage(profile: profile))
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-                .padding(.horizontal, 32)
-
-            if let error = manager.error {
-                Text(error.localizedDescription)
-                    .font(.caption)
-                    .foregroundStyle(.red)
-                    .padding(.horizontal)
-            }
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.top, 60)
-    }
-
-    private func schoolEmptyStateMessage(profile: LeaderboardProfile) -> String {
-        switch selectedScope {
-        case .school:
-            return "School rankings aren't available at school level."
-        case .state:
-            let stateName = USStates.fullName(for: profile.state) ?? profile.state
-            return "No schools from \(stateName) have enough students on the leaderboard yet."
-        case .country:
-            return "Country-level school rankings aren't available yet."
-        case .national:
-            return "No US schools have enough students on the leaderboard yet."
-        case .global:
-            return "No schools have enough students on the global leaderboard yet."
-        }
-    }
-
-    // MARK: - No Profile View (preview + join CTA)
-
-    private var noProfileView: some View {
-        ScrollView {
-            VStack(spacing: 20) {
-                joinCTACard
-
-                // Live preview of the global leaderboard to show real activity
-                VStack(alignment: .leading, spacing: 12) {
-                    HStack {
-                        Label("Global · Top Students", systemImage: "globe")
-                            .font(.headline)
-                        Spacer()
-                        if !manager.globalLeaderboard.isEmpty {
-                            let count = manager.globalLeaderboard.count
-                            Text("\(count) \(count == 1 ? "student" : "students") competing")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-                    .padding(.horizontal)
-
-                    if manager.isLoading && manager.globalLeaderboard.isEmpty {
-                        loadingView
-                    } else if manager.globalLeaderboard.isEmpty {
-                        Text("Be the first to climb the global leaderboard!")
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                            .frame(maxWidth: .infinity)
-                            .padding(.top, 40)
-                    } else {
-                        VStack(spacing: 8) {
-                            ForEach(manager.globalLeaderboard.prefix(25)) { entry in
-                                LeaderboardRow(entry: entry, showSchool: true, currentScope: .global)
-                            }
-                        }
-                        .padding(.horizontal)
-
-                        Button {
-                            showingProfileSetup = true
-                        } label: {
-                            Text("Join to see where you rank →")
-                                .font(.subheadline.weight(.semibold))
-                                .frame(maxWidth: .infinity)
-                                .padding()
-                                .background(Color.blue.opacity(0.12), in: RoundedRectangle(cornerRadius: 12))
-                        }
-                        .padding(.horizontal)
-                        .padding(.top, 4)
-                    }
-                }
-            }
-            .padding(.vertical)
-        }
-        .refreshable {
-            try? await manager.fetchGlobalLeaderboard(currentPlayerID: "", visibilityLevel: .global)
-        }
-        .task {
-            if manager.globalLeaderboard.isEmpty {
-                try? await manager.fetchGlobalLeaderboard(currentPlayerID: "", visibilityLevel: .global)
-            }
-        }
-    }
-
-    private var joinCTACard: some View {
         VStack(spacing: 12) {
-            Image(systemName: "trophy.fill")
-                .font(.system(size: 48))
-                .foregroundStyle(.yellow)
+            ProgressView()
+            Text("Loading the rankings…")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.top, 50)
+    }
 
-            Text("Join the Leaderboard")
-                .font(.title3)
-                .fontWeight(.bold)
-
-            Text("Compete with classmates and students nationwide. See who's climbing right now — then claim your spot.")
+    private func messageCard(emoji: String, title: String, body: String, button: (String, () -> Void)) -> some View {
+        VStack(spacing: 12) {
+            Text(emoji).font(.system(size: 48))
+            Text(title)
+                .font(.system(.title3, design: .rounded).weight(.bold))
+            Text(body)
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
-                .padding(.horizontal, 8)
-
-            Button {
-                showingProfileSetup = true
-            } label: {
-                Text("Get Started")
+            Button(action: button.1) {
+                Text(button.0)
                     .font(.headline)
                     .foregroundStyle(.white)
-                    .frame(maxWidth: .infinity)
-                    .padding()
-                    .background(
-                        LinearGradient(colors: [.blue, .purple], startPoint: .leading, endPoint: .trailing)
-                    )
-                    .cornerRadius(12)
+                    .padding(.horizontal, 24)
+                    .padding(.vertical, 12)
+                    .background(LinearGradient(colors: [.orange, .pink], startPoint: .leading, endPoint: .trailing), in: Capsule())
             }
+            .padding(.top, 4)
         }
-        .padding()
-        .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 16))
+        .padding(24)
+        .frame(maxWidth: .infinity)
+        .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 20))
         .padding(.horizontal)
     }
 
-    // MARK: - Helpers
-
-    private var currentEntries: [LeaderboardEntry] {
-        manager.leaderboard(for: selectedScope)
-    }
-
-    private var currentUserEntry: LeaderboardEntry? {
-        currentEntries.first { $0.isCurrentUser }
-    }
-
-    private var currentSchoolEntries: [SchoolRankingEntry] {
-        manager.schoolRankings(for: selectedScope)
-    }
-
-    private var currentUserSchoolEntry: SchoolRankingEntry? {
-        currentSchoolEntries.first { $0.isCurrentUserSchool }
-    }
-
-    private func fetchLeaderboard(for scope: LeaderboardScope, profile: LeaderboardProfile) async {
-        await manager.fetchLeaderboard(for: scope, profile: profile)
-    }
-
-    private func refreshLeaderboard() async {
-        guard let profile = profile else { return }
-        isRefreshing = true
-        await fetchLeaderboard(for: selectedScope, profile: profile)
-        isRefreshing = false
+    private func nameProblemBanner(_ problem: LeaderboardWriteError) -> some View {
+        HStack(alignment: .top, spacing: 12) {
+            Text("🙈").font(.title)
+            VStack(alignment: .leading, spacing: 4) {
+                Text("You're not showing on the board")
+                    .font(.subheadline.weight(.bold))
+                Text("“\(profile?.displayName ?? "")” didn't go through. \(problem.errorDescription ?? "")")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            Spacer(minLength: 0)
+            Button("Fix") {
+                renameText = profile?.displayName ?? ""
+                renameError = problem.errorDescription
+                showingRename = true
+            }
+            .font(.subheadline.weight(.bold))
+            .buttonStyle(.borderedProminent)
+            .tint(.orange)
+        }
+        .padding()
+        .background(Color.orange.opacity(0.12), in: RoundedRectangle(cornerRadius: 16))
+        .overlay(RoundedRectangle(cornerRadius: 16).stroke(Color.orange.opacity(0.35), lineWidth: 1))
     }
 }
 
-// MARK: - Scope Button
+// MARK: - Join Hero
 
-private struct ScopeButton: View {
-    let scope: LeaderboardScope
+/// The way onto the board, at the top until the player joins.
+private struct JoinHeroCard: View {
+    let action: () -> Void
+    @State private var bounce = false
+
+    var body: some View {
+        VStack(spacing: 12) {
+            HStack(spacing: 14) {
+                Text("🏆")
+                    .font(.system(size: 46))
+                    .rotationEffect(.degrees(bounce ? -8 : 8))
+                    .animation(.easeInOut(duration: 1.2).repeatForever(autoreverses: true), value: bounce)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Join the Leaderboard")
+                        .font(.system(.title3, design: .rounded).weight(.heavy))
+                        .foregroundStyle(.white)
+                    Text("Pick a name and your school. Takes 30 seconds.")
+                        .font(.subheadline)
+                        .foregroundStyle(.white.opacity(0.9))
+                }
+                Spacer(minLength: 0)
+            }
+            Button(action: action) {
+                HStack {
+                    Text("Claim my spot")
+                    Image(systemName: "arrow.right")
+                }
+                .font(.headline)
+                .foregroundStyle(.orange)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 12)
+                .background(.white, in: RoundedRectangle(cornerRadius: 14))
+            }
+            .accessibilityIdentifier("leaderboard.join")
+        }
+        .padding(18)
+        .background(
+            LinearGradient(colors: [.orange, .pink, .purple], startPoint: .topLeading, endPoint: .bottomTrailing),
+            in: RoundedRectangle(cornerRadius: 22)
+        )
+        .shadow(color: .pink.opacity(0.3), radius: 10, y: 5)
+        .onAppear { bounce = true }
+    }
+}
+
+// MARK: - Chip
+
+private struct ChipButton: View {
+    let label: String
+    var icon: String? = nil
     let isSelected: Bool
-    let profile: LeaderboardProfile
+    let colors: [Color]
     let action: () -> Void
 
     var body: some View {
-        Button(action: action) {
+        Button {
+            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            withAnimation(.spring(response: 0.3, dampingFraction: 0.75)) { action() }
+        } label: {
             HStack(spacing: 6) {
-                Image(systemName: scope.icon)
-                    .font(.caption)
-                Text(displayName)
-                    .font(.subheadline)
-                    .fontWeight(isSelected ? .semibold : .regular)
+                if let icon { Image(systemName: icon).font(.caption) }
+                Text(label)
+                    .font(.subheadline.weight(isSelected ? .bold : .medium))
+                    .lineLimit(1)
             }
             .padding(.horizontal, 14)
-            .padding(.vertical, 8)
+            .padding(.vertical, 9)
             .background(
-                Capsule()
-                    .fill(isSelected ? Color.blue : Color(.systemGray5))
+                Capsule().fill(isSelected
+                               ? AnyShapeStyle(LinearGradient(colors: colors, startPoint: .leading, endPoint: .trailing))
+                               : AnyShapeStyle(Color(.systemGray5)))
             )
             .foregroundStyle(isSelected ? .white : .primary)
+            .shadow(color: isSelected ? colors[0].opacity(0.35) : .clear, radius: 5, y: 2)
         }
         .buttonStyle(.plain)
     }
-
-    private var displayName: String {
-        switch scope {
-        case .school:
-            // Shorten school name if too long
-            let name = profile.schoolName
-            if name.count > 15 {
-                return "My School"
-            }
-            return name
-        case .state:
-            return USStates.fullName(for: profile.state) ?? profile.state
-        case .country:
-            return CountryDatabase.country(withCode: profile.country)?.name ?? profile.country
-        case .national:
-            return "USA"
-        case .global:
-            return "Global"
-        }
-    }
 }
 
-// MARK: - School Rank Card
+// MARK: - Podium
 
-private struct SchoolRankCard: View {
-    let entry: SchoolRankingEntry
-    let scope: LeaderboardScope
+private struct PodiumView: View {
+    let rows: [BoardRow]
 
     var body: some View {
-        VStack(spacing: 12) {
-            HStack {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Your School")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-
-                    Text(entry.schoolName)
-                        .font(.headline)
-                        .lineLimit(1)
-
-                    Text("\(entry.studentCount) student\(entry.studentCount == 1 ? "" : "s") competing")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-
-                Spacer()
-
-                VStack(alignment: .trailing, spacing: 4) {
-                    Text("#\(entry.rank)")
-                        .font(.title)
-                        .fontWeight(.bold)
-                        .foregroundStyle(.blue)
-
-                    Text("\(entry.totalScore) pts")
-                        .font(.subheadline)
-                        .fontWeight(.semibold)
-                }
+        HStack(alignment: .bottom, spacing: 10) {
+            if rows.count == 3 {
+                column(rows[1], height: 74)
+                column(rows[0], height: 100)
+                column(rows[2], height: 56)
             }
-
-            // Stats row
-            HStack(spacing: 24) {
-                StatItem(
-                    icon: "gamecontroller.fill",
-                    value: "\(entry.totalGamesPlayed)",
-                    label: "Games"
-                )
-
-                StatItem(
-                    icon: "checkmark.circle.fill",
-                    value: "\(entry.totalGamesWon)",
-                    label: "Wins"
-                )
-
-                StatItem(
-                    icon: "percent",
-                    value: entry.winRate,
-                    label: "Win Rate"
-                )
-
-                StatItem(
-                    icon: "chart.bar.fill",
-                    value: entry.avgScorePerStudent,
-                    label: "Avg/Student"
-                )
-            }
-            .font(.caption)
         }
-        .padding()
-        .background(
-            RoundedRectangle(cornerRadius: 12)
-                .fill(Color.blue.opacity(0.1))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 12)
-                        .stroke(Color.blue.opacity(0.3), lineWidth: 1)
-                )
-        )
     }
-}
 
-private struct StatItem: View {
-    let icon: String
-    let value: String
-    let label: String
-
-    var body: some View {
-        VStack(spacing: 2) {
-            HStack(spacing: 4) {
-                Image(systemName: icon)
-                    .foregroundStyle(.secondary)
-                Text(value)
-                    .fontWeight(.medium)
-            }
-            Text(label)
+    // Medal and colour follow the rank, not the position: tied players share
+    // a rank (the RPC uses rank()), so two can both be #2.
+    private func column(_ row: BoardRow, height: CGFloat) -> some View {
+        let medal = row.rank == 1 ? "🥇" : row.rank == 2 ? "🥈" : "🥉"
+        let color: Color = row.rank == 1 ? .yellow : row.rank == 2 ? .gray : .orange
+        return VStack(spacing: 6) {
+            Text(medal).font(.system(size: 34))
+            Text(row.displayName)
+                .font(.system(.subheadline, design: .rounded).weight(.bold))
+                .foregroundStyle(row.isMe ? .orange : .primary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+            Text(row.schoolName.isEmpty ? " " : row.schoolName)
+                .font(.caption2)
                 .foregroundStyle(.secondary)
+                .lineLimit(1)
+            ZStack(alignment: .top) {
+                RoundedRectangle(cornerRadius: 12)
+                    .fill(LinearGradient(colors: [color.opacity(0.55), color.opacity(0.2)], startPoint: .top, endPoint: .bottom))
+                    .frame(height: height)
+                Text(row.score.formatted())
+                    .font(.system(.callout, design: .rounded).weight(.heavy))
+                    .padding(.top, 8)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .overlay(alignment: .topTrailing) {
+            if row.isMe {
+                Text("You")
+                    .font(.caption2.weight(.bold))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 6).padding(.vertical, 2)
+                    .background(Color.orange, in: Capsule())
+            }
         }
     }
 }
 
-// MARK: - School Leaderboard Row
+// MARK: - Row
 
-struct SchoolLeaderboardRow: View {
-    let entry: SchoolRankingEntry
-    let currentScope: LeaderboardScope
+private struct BoardRowView: View {
+    let row: BoardRow
 
     var body: some View {
         HStack(spacing: 12) {
-            // Rank
-            ZStack {
-                if entry.rank <= 3 {
-                    Circle()
-                        .fill(medalColor)
-                        .frame(width: 32, height: 32)
-                } else {
-                    Circle()
-                        .fill(Color(.systemGray5))
-                        .frame(width: 32, height: 32)
-                }
+            Text("\(row.rank)")
+                .font(.system(.subheadline, design: .rounded).weight(.bold))
+                .foregroundStyle(row.isMe ? .white : .secondary)
+                .frame(width: 34, height: 34)
+                .background(Circle().fill(row.isMe ? AnyShapeStyle(Color.orange) : AnyShapeStyle(Color(.systemGray5))))
 
-                Text("\(entry.rank)")
-                    .font(.subheadline)
-                    .fontWeight(.bold)
-                    .foregroundStyle(entry.rank <= 3 ? .white : .primary)
-            }
-
-            // School info
             VStack(alignment: .leading, spacing: 2) {
-                HStack {
-                    Text(entry.schoolName)
-                        .font(.subheadline)
-                        .fontWeight(.medium)
+                HStack(spacing: 6) {
+                    Text(row.displayName)
+                        .font(.headline)
+                        .foregroundStyle(row.isMe ? .orange : .primary)
                         .lineLimit(1)
-
-                    if entry.isCurrentUserSchool {
-                        Image(systemName: "star.fill")
-                            .font(.caption2)
-                            .foregroundStyle(.yellow)
+                    if row.isMe {
+                        Text("You")
+                            .font(.caption2.weight(.bold))
+                            .foregroundStyle(.white)
+                            .padding(.horizontal, 6).padding(.vertical, 2)
+                            .background(Color.orange, in: Capsule())
                     }
                 }
-
-                HStack(spacing: 8) {
-                    // Location info
-                    if currentScope == .national || currentScope == .global {
-                        Text(entry.state.isEmpty ? entry.country : entry.state)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-
-                    Text("\(entry.studentCount) student\(entry.studentCount == 1 ? "" : "s")")
+                if !row.schoolName.isEmpty {
+                    Text(row.schoolName)
                         .font(.caption)
                         .foregroundStyle(.secondary)
+                        .lineLimit(1)
                 }
             }
 
             Spacer()
 
-            // Score
-            VStack(alignment: .trailing, spacing: 2) {
-                Text("\(entry.totalScore)")
-                    .font(.subheadline)
-                    .fontWeight(.bold)
-
-                Text(entry.avgScorePerStudent + " avg")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
+            Text("\(row.score.formatted()) pts")
+                .font(.system(.subheadline, design: .rounded).weight(.semibold))
+                .foregroundStyle(row.isMe ? .orange : .primary)
         }
         .padding(.vertical, 10)
-        .padding(.horizontal, 12)
+        .padding(.horizontal, 14)
         .background(
-            RoundedRectangle(cornerRadius: 10)
-                .fill(entry.isCurrentUserSchool ? Color.blue.opacity(0.1) : Color(.systemGray6))
+            RoundedRectangle(cornerRadius: 14)
+                .fill(row.isMe ? Color.orange.opacity(0.12) : Color(.secondarySystemBackground))
         )
-    }
-
-    private var medalColor: Color {
-        switch entry.rank {
-        case 1: return .yellow
-        case 2: return Color(.systemGray)
-        case 3: return .orange
-        default: return Color(.systemGray5)
-        }
+        .overlay(
+            RoundedRectangle(cornerRadius: 14)
+                .stroke(row.isMe ? Color.orange.opacity(0.5) : .clear, lineWidth: 1.5)
+        )
     }
 }
 

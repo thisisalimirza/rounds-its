@@ -276,20 +276,10 @@ struct GameView: View {
             }
         }
         .sheet(isPresented: $showingLeaderboardSetup) {
-            LeaderboardProfileSetupView { profile in
-                // Profile created - sync initial score
-                Task {
-                    let descriptor = FetchDescriptor<PlayerStats>()
-                    if let stats = try? modelContext.fetch(descriptor).first {
-                        await LeaderboardManager.shared.syncScoreIfNeeded(
-                            profile: profile,
-                            totalScore: stats.totalScore,
-                            gamesPlayed: stats.gamesPlayed,
-                            gamesWon: stats.gamesWon
-                        )
-                    }
-                }
-            }
+            // No score sync needed after joining: totals reach the board from
+            // player_progress, which the post-game push already updated.
+            LeaderboardProfileSetupView()
+                .onAppear { hasSeenLeaderboardPrompt = true }
         }
     }
     
@@ -973,26 +963,23 @@ struct GameView: View {
         // Request review after wins
         AppStoreReviewManager.shared.gameCompleted(won: won)
 
-        // Leaderboard: Sync score or prompt for setup
-        if won {
+        // Leaderboard: invite players who haven't joined, after an early win.
+        //
+        // Scores need no push from here any more (the board reads totals that
+        // sync_progress already updated). The invite used to fire only on the
+        // very first win and mark itself seen before presenting. If anything
+        // else was on screen at that moment (a perfect first game reaches 500
+        // and levels the player up, a sheet that this one can't present over)
+        // SwiftUI dropped it, and the invite never came back. Now it is marked seen only when it actually
+        // appears (see the sheet's onAppear), skips a turn when another sheet
+        // is up, and tries again on the next few wins.
+        if won, leaderboardProfile == nil, !hasSeenLeaderboardPrompt {
             let statsDescriptor = FetchDescriptor<PlayerStats>()
-            if let currentStats = try? modelContext.fetch(statsDescriptor).first {
-                if let profile = leaderboardProfile {
-                    // Sync score to CloudKit
-                    Task {
-                        await LeaderboardManager.shared.syncScoreIfNeeded(
-                            profile: profile,
-                            totalScore: currentStats.totalScore,
-                            gamesPlayed: currentStats.gamesPlayed,
-                            gamesWon: currentStats.gamesWon
-                        )
-                    }
-                } else if !hasSeenLeaderboardPrompt && currentStats.gamesWon == 1 {
-                    // First win and no profile - prompt for leaderboard setup
-                    hasSeenLeaderboardPrompt = true
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) {
-                        showingLeaderboardSetup = true
-                    }
+            if let currentStats = try? modelContext.fetch(statsDescriptor).first,
+               (1...5).contains(currentStats.gamesWon) {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) {
+                    guard !showingLevelUp, !showingLeaderboardSetup else { return }
+                    showingLeaderboardSetup = true
                 }
             }
         }
