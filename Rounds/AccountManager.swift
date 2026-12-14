@@ -516,7 +516,23 @@ final class AccountManager {
     /// identically.
     func sendEmailCode(_ email: String) async throws {
         let trimmed = email.trimmingCharacters(in: .whitespacesAndNewlines)
-        try await supabase.auth.signInWithOTP(email: trimmed, shouldCreateUser: true)
+        // Same rule as the web: while sign-ups are paused, existing players can
+        // still sign in, but no new account is created. Like the web, an
+        // unknown address gets the usual "code sent" screen rather than an
+        // error, so the form never reveals which emails have accounts.
+        let paused = ServerConfig.shared.signupsPaused
+        do {
+            try await supabase.auth.signInWithOTP(email: trimmed, shouldCreateUser: !paused)
+        } catch where paused && Self.isSignupRefusal(error) {
+            AnalyticsManager.shared.track("signup_blocked_paused")
+        }
+    }
+
+    /// GoTrue's refusal when `shouldCreateUser` is false and the address has
+    /// no account ("Signups not allowed for otp", code `otp_disabled`).
+    private static func isSignupRefusal(_ error: Error) -> Bool {
+        let text = "\(error)".lowercased()
+        return text.contains("signups not allowed") || text.contains("otp_disabled")
     }
 
     enum LinkOutcome {

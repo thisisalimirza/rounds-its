@@ -16,6 +16,8 @@ enum MissSource: String, CaseIterable, Codable {
     /// Written by the server (record_rapid_fire_run_v2) for Rapid Fire misses,
     /// and by the iOS Rapid Fire mode, which uses the same name.
     case rapidFire
+    /// Written by the web's Rounds Hospital (`app/hospital/actions.ts`).
+    case hospital
 
     var displayName: String {
         switch self {
@@ -26,6 +28,7 @@ enum MissSource: String, CaseIterable, Codable {
         case .ddxChallenge: return "Differential Challenge"
         case .ddxBuilder: return "Differential Builder"
         case .rapidFire: return "Rapid Fire"
+        case .hospital: return "Rounds Hospital"
         }
     }
 
@@ -36,6 +39,7 @@ enum MissSource: String, CaseIterable, Codable {
         case .ddxChallenge: return "list.bullet.rectangle.portrait.fill"
         case .ddxBuilder: return "stethoscope"
         case .rapidFire: return "bolt.fill"
+        case .hospital: return "building.2.fill"
         }
     }
 
