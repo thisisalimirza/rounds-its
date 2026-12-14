@@ -183,6 +183,12 @@ final class AccountManager {
     }
 
     private func performBootstrap() async {
+        #if DEBUG
+        // Screenshots on a fresh simulator without creating an anonymous
+        // account in the production project. Nothing that writes runs while
+        // isReady stays false.
+        if ProcessInfo.processInfo.arguments.contains("-skipAccount") { return }
+        #endif
         do {
             let session: Session
             if let existing = supabase.auth.currentSession {

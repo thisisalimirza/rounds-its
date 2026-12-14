@@ -702,10 +702,12 @@ struct GateBackground: View {
             Circle().fill(Color.purple.opacity(scheme == .dark ? 0.26 : 0.16)).frame(width: 300).blur(radius: 70)
                 .offset(x: drift ? 140 : 100, y: drift ? 320 : 280)
         }
+        // Scoped to `drift`: a `withAnimation` here would also catch the
+        // screen's own first layout (in a sheet, the scroll content then
+        // drifts forever and its buttons stop taking taps).
+        .animation(.easeInOut(duration: 6).repeatForever(autoreverses: true), value: drift)
         .ignoresSafeArea()
-        .onAppear {
-            withAnimation(.easeInOut(duration: 6).repeatForever(autoreverses: true)) { drift = true }
-        }
+        .onAppear { drift = true }
     }
 }
 

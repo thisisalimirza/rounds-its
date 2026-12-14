@@ -114,6 +114,8 @@ final class ProgressSyncManager {
         await CasePlayRecorder.shared.flush()
         // Training Ground reviews (case_reviews); quiet if the table is missing.
         await TrainingReviewLog.shared.flush()
+        // Then the step-by-step play log (play_events), same moment.
+        await PlayEventRecorder.shared.flush()
 
         do {
             // While a case is still queued, don't push counters: sync_progress
@@ -163,6 +165,7 @@ final class ProgressSyncManager {
         lastSyncedAt = nil
         CasePlayRecorder.shared.reset()
         TrainingReviewLog.shared.reset()
+        PlayEventRecorder.shared.reset()
         // Per-player switches kept outside SwiftData.
         for key in ["connectionsLastPlayDate", "dailyCasesPlayed", "differentialFreeUsesUsed"] {
             UserDefaults.standard.removeObject(forKey: key)
