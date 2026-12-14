@@ -190,10 +190,13 @@ enum Shelf {
     }
 
     /// DEBUG only: `-shelfSample` runs the whole feature on in-memory sample
-    /// questions, so screenshots never read or write a real block.
+    /// questions, so screenshots never read or write a real block. The same
+    /// switch can be set as a default (`defaults write <bundle> shelfSample -bool YES`)
+    /// for tools that launch the app without arguments.
     static var usesSampleData: Bool {
         #if DEBUG
         return ProcessInfo.processInfo.arguments.contains("-shelfSample")
+            || UserDefaults.standard.bool(forKey: "shelfSample")
         #else
         return false
         #endif

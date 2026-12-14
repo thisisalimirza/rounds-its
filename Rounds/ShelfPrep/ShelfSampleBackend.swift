@@ -33,7 +33,8 @@ final class SampleShelfBackend: ShelfBackend {
     private var drillsOn = false
     private var resources: [String] = ["sketchy_micro"]
     /// Free plan by default, like most players; `-shelfSamplePro` shows Pro.
-    private let locked = !ProcessInfo.processInfo.arguments.contains("-shelfSamplePro")
+    private let locked = !(ProcessInfo.processInfo.arguments.contains("-shelfSamplePro")
+                           || UserDefaults.standard.bool(forKey: "shelfSamplePro"))
 
     private init() { seed() }
 
@@ -264,7 +265,9 @@ final class SampleShelfBackend: ShelfBackend {
             }
         }
         // Sample content is small: fill the block from the written items for this area.
-        let written = bankItems.filter { $0.clerkship == ck && items[$0.id] != nil && (exam == .shelf || scope.discipline.map { $0.isEmpty } ?? true || $0.discipline == scope.discipline) }
+        var written = bankItems.filter { $0.clerkship == ck && items[$0.id] != nil && (exam == .shelf || scope.discipline.map { $0.isEmpty } ?? true || $0.discipline == scope.discipline) }
+        // Areas with no written sample items borrow the ones that exist, so every card can be tried.
+        if written.isEmpty { written = bankItems.filter { items[$0.id] != nil && ($0.clerkship == "step1") == (exam == .step1) } }
         var ids = questionIDs.filter { items[$0] != nil }
         for q in written where !ids.contains(q.id) { ids.append(q.id) }
         if ids.isEmpty { ids = written.map(\.id) }
@@ -294,7 +297,9 @@ final class SampleShelfBackend: ShelfBackend {
             for id in ids {
                 // Everyone's answers, faked: the player's pick plus a typical spread.
                 let key = items[id]?.correct ?? "A"
-                stats[id] = ShelfChoiceStat(total: 120, byChoice: [key: 74, "A": key == "A" ? 74 : 18, "C": key == "C" ? 74 : 16, "E": 12])
+                var spread: [String: Int] = ["A": 18, "B": 10, "C": 16, "D": 8, "E": 12]
+                spread[key] = 74
+                stats[id] = ShelfChoiceStat(total: spread.values.reduce(0, +), byChoice: spread)
             }
         }
         return ShelfLoad(ok: true, block: b, questions: questions, answers: answers, stats: stats)
