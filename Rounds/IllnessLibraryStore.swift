@@ -29,6 +29,8 @@ enum IllnessKey {
 @MainActor
 @Observable
 final class IllnessLibraryStore {
+    /// First-time builds still running, by condition key.
+    @ObservationIgnored private var inFlight: [String: Task<IllnessScript, Error>] = [:]
     static let shared = IllnessLibraryStore()
 
     /// The global browsable library (summaries), most-missed first.
@@ -147,7 +149,25 @@ final class IllnessLibraryStore {
         let inputKey = IllnessKey.normalize(condition)
         if let cached = scripts[inputKey] { return cached }
 
-        let fetched = try await AccountManager.shared.illnessScript(condition: condition, reason: reason)
+        // A first-time script can take a while to put together. The request
+        // runs in its own task, so closing the sheet doesn't throw the work
+        // away: it lands in the cache and opens instantly next time. Opening
+        // the same condition again while it's building joins the same request.
+        let request: Task<IllnessScript, Error>
+        if let running = inFlight[inputKey] {
+            request = running
+        } else {
+            request = Task { try await AccountManager.shared.illnessScript(condition: condition, reason: reason) }
+            inFlight[inputKey] = request
+        }
+        let fetched: IllnessScript
+        do {
+            fetched = try await request.value
+            inFlight[inputKey] = nil
+        } catch {
+            inFlight[inputKey] = nil
+            throw error
+        }
         let canonicalKey = IllnessKey.normalize(fetched.condition)
 
         scripts[inputKey] = fetched

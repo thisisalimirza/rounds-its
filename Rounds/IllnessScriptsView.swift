@@ -520,12 +520,7 @@ struct IllnessScriptDetailView: View {
     }
 
     private var loadingView: some View {
-        VStack(spacing: 16) {
-            ProgressView().scaleEffect(1.3)
-            Text("Loading illness script…")
-                .font(.system(.subheadline, design: .rounded).weight(.semibold)).foregroundStyle(.secondary)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        IllnessScriptBuildingView(condition: condition)
     }
 
     private func errorView(_ message: String) -> some View {

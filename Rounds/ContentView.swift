@@ -11,6 +11,11 @@ import UserNotifications
 
 struct ContentView: View {
     @Environment(\.modelContext) private var modelContext
+    #if DEBUG
+    // Design previews opened by launch arguments; dismissible like any sheet.
+    @State private var debugDebriefPreview = ProcessInfo.processInfo.arguments.contains("-debriefPreview")
+    @State private var debugScriptPreview = ProcessInfo.processInfo.arguments.contains("-scriptBuildingPreview")
+    #endif
     @Query private var playerStats: [PlayerStats]
     @Query private var achievementProgressList: [AchievementProgress]
     /// Only read to name the user's school in the securing prompt — "your place
@@ -311,8 +316,16 @@ struct ContentView: View {
                 StatsView()
             }
             #if DEBUG
-            .sheet(isPresented: .constant(ProcessInfo.processInfo.arguments.contains("-debriefPreview"))) {
+            .sheet(isPresented: $debugDebriefPreview) {
                 CaseDebriefPreviewScreen()
+            }
+            .sheet(isPresented: $debugScriptPreview) {
+                NavigationStack {
+                    IllnessScriptBuildingView(condition: "Pancreatic Cancer")
+                        .background(Color(.systemGroupedBackground))
+                        .navigationTitle("Pancreatic Cancer")
+                        .navigationBarTitleDisplayMode(.inline)
+                }
             }
             #endif
             .sheet(isPresented: $showingCategoryAnalytics) {
