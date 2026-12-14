@@ -50,6 +50,7 @@ struct ContentView: View {
     @State private var showingCalculators = false
     @State private var showingDifferential = false
     @State private var showingIllnessScripts = false
+    @State private var showingShelfPrep = Shelf.usesSampleData
     @State private var showingWeakSpots = false
     @State private var showingInviteRedeem = false
     @State private var inviteCodeToRedeem: String?
@@ -362,6 +363,9 @@ struct ContentView: View {
             }
             .sheet(isPresented: $showingIllnessScripts) {
                 IllnessScriptsView()
+            }
+            .fullScreenCover(isPresented: $showingShelfPrep) {
+                ShelfPrepHomeView()
             }
             // Tapped "script ready" notification: open that script.
             .sheet(item: Binding(
@@ -740,6 +744,16 @@ struct ContentView: View {
                     colors: [.blue, .indigo],
                     available: true
                 ) { showingIllnessScripts = true }
+
+                if Shelf.isEnabled {
+                    PracticeToolCard(
+                        icon: "list.bullet.clipboard.fill",
+                        title: "Shelf & Step 1 Prep",
+                        subtitle: "Exam-style question blocks for every clerkship and Step 1, timed or tutor, with explanations",
+                        colors: [.blue, .purple],
+                        available: true
+                    ) { showingShelfPrep = true }
+                }
 
                 PracticeToolCard(
                     icon: "cross.case.fill",
