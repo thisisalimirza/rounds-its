@@ -293,8 +293,10 @@ struct ContentView: View {
                         isDailyCase: isDailyCase,
                         caseContext: isDailyCase ? .daily : .random,
                         onRequestNextCase: { context, excludingID in
-                            // Get a random case excluding the current one
-                            return CaseLibrary.getRandomCase(excluding: [excludingID])
+                            // A random case you haven't solved yet, as on the web
+                            // (lost cases stay eligible); any case once all are solved.
+                            return CaseLibrary.getRandomCase(excluding: solvedCaseIDs() + [excludingID])
+                                ?? CaseLibrary.getRandomCase(excluding: [excludingID])
                         }
                     )
                 }
@@ -308,6 +310,11 @@ struct ContentView: View {
             .sheet(isPresented: $showingStats) {
                 StatsView()
             }
+            #if DEBUG
+            .sheet(isPresented: .constant(ProcessInfo.processInfo.arguments.contains("-debriefPreview"))) {
+                CaseDebriefPreviewScreen()
+            }
+            #endif
             .sheet(isPresented: $showingCategoryAnalytics) {
                 // "Analytics" now surfaces the personalized study plan built from
                 // the user's weak spots (Pro). StudyPlanView handles its own gate.
@@ -406,8 +413,9 @@ struct ContentView: View {
                 ConfettiView(isActive: $showingConfetti)
             }
             .alert("Daily Case Complete!", isPresented: $showingDailyCompleteAlert) {
-                Button("Play Random Case") {
-                    startRandomGame()
+                Button(subscriptionManager.isProUser ? "Play Random Case" : "Unlock Random Cases") {
+                    // Random cases are Pro; this button was the free way in.
+                    if subscriptionManager.isProUser { startRandomGame() } else { showingPaywall = true }
                 }
                 Button("OK", role: .cancel) { }
             } message: {
@@ -908,8 +916,16 @@ struct ContentView: View {
         return daysSinceStart + 1
     }
     
+    /// Cases this player has solved (won), from local history, which also
+    /// holds plays merged from the web. Random skips these, like the web's
+    /// getRandomCase.
+    private func solvedCaseIDs() -> [UUID] {
+        let won = FetchDescriptor<CaseHistoryEntry>(predicate: #Predicate { $0.wasCorrect })
+        return ((try? modelContext.fetch(won)) ?? []).map(\.caseID)
+    }
+
     private func startRandomGame() {
-        if let randomCase = CaseLibrary.getRandomCase() {
+        if let randomCase = CaseLibrary.getRandomCase(excluding: solvedCaseIDs()) ?? CaseLibrary.getRandomCase() {
             currentCase = randomCase
             isDailyCase = false
             showingGame = true

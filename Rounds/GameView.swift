@@ -66,13 +66,18 @@ struct GameView: View {
     @FocusState private var isTextFieldFocused: Bool
     @AppStorage("hideCategoryLabel") private var hideCategoryLabel = false
     @AppStorage("hasSeenLeaderboardPrompt") private var hasSeenLeaderboardPrompt = false
-    let isDailyCase: Bool
+    /// True only for the case the player opened as today's daily. A case
+    /// reached by swiping up afterwards is a regular case: it used to keep
+    /// this flag, so it was saved as "daily", marked the daily done again and
+    /// filed its Weak Spot under Daily Case.
+    @State private var isDailyCase: Bool
 
     // MARK: - Swipe-to-Next-Case State
     @State private var swipeOffset: CGFloat = 0
     @State private var isTransitioning: Bool = false
     @State private var hasTriggeredThresholdHaptic = false
     @State private var showNoMoreCasesAlert = false
+    @State private var showingPaywall = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     // Swipe configuration
@@ -81,7 +86,13 @@ struct GameView: View {
     private let maxDragDistance: CGFloat = 300
 
     // Context and next case provider
-    let caseContext: CaseContext
+    @State private var caseContext: CaseContext
+    /// The saved play this screen just finished, for the debrief to wait on.
+    @State private var finishedEntryID: UUID?
+    /// A replay from Case History: practice only, nothing is recorded (the
+    /// replay screen promises "Your score won't be recorded", and the web
+    /// treats replays the same way). It used to count in full.
+    let isPractice: Bool
     let onRequestNextCase: ((CaseContext, UUID) -> MedicalCase?)?
 
     /// `p_play_mode` for record_case_play, matching the web's names.
@@ -102,12 +113,14 @@ struct GameView: View {
         medicalCase: MedicalCase,
         isDailyCase: Bool = false,
         caseContext: CaseContext = .random,
-        onRequestNextCase: ((CaseContext, UUID) -> MedicalCase?)? = nil
+        onRequestNextCase: ((CaseContext, UUID) -> MedicalCase?)? = nil,
+        isPractice: Bool = false
     ) {
+        self.isPractice = isPractice
         _currentCase = State(initialValue: medicalCase)
         _gameSession = State(initialValue: GameSession(caseID: medicalCase.id))
-        self.isDailyCase = isDailyCase
-        self.caseContext = caseContext
+        _isDailyCase = State(initialValue: isDailyCase)
+        _caseContext = State(initialValue: caseContext)
         self.onRequestNextCase = onRequestNextCase
 
         // Track case started
@@ -274,6 +287,9 @@ struct GameView: View {
             Button("OK") { }
         } message: {
             Text(resultMessage)
+        }
+        .sheet(isPresented: $showingPaywall) {
+            RoundsPaywallView()
         }
         .alert("Great job!", isPresented: $showNoMoreCasesAlert) {
             Button("OK") { }
@@ -473,6 +489,13 @@ struct GameView: View {
                 }
             }
             
+            // "Why did I miss that?" / "Why did I get it?", as on the web.
+            if !isPractice {
+                CaseDebriefCard(caseID: currentCase.id, entryID: finishedEntryID,
+                                won: gameSession.gameState == .won, diagnosis: currentCase.diagnosis)
+                    .id(finishedEntryID ?? currentCase.id)
+            }
+
             // Study nudge: for losses, surface the case history + quick resource links
             // immediately while the learning moment is hot.
             if gameSession.gameState != .won {
@@ -719,6 +742,14 @@ struct GameView: View {
 
     // MARK: - Swipe Transition
     private func completeSwipeTransition() {
+        // The next case is a random or library case, which is Pro, as on the
+        // web (its "Next case" goes to the Pro-only random page). Swiping up
+        // after the free daily used to hand free players unlimited cases.
+        guard SubscriptionManager.shared.isProUser else {
+            snapBack()
+            showingPaywall = true
+            return
+        }
         guard let nextCaseProvider = onRequestNextCase,
               let nextCase = nextCaseProvider(caseContext, currentCase.id) else {
             snapBack()
@@ -741,6 +772,7 @@ struct GameView: View {
             withAnimation(.easeInOut(duration: 0.3)) {
                 currentCase = nextCase
                 gameSession = GameSession(caseID: nextCase.id)
+                markAsRegularCase()
                 swipeOffset = 0
                 isTransitioning = false
             }
@@ -755,6 +787,7 @@ struct GameView: View {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
                 currentCase = nextCase
                 gameSession = GameSession(caseID: nextCase.id)
+                markAsRegularCase()
                 swipeOffset = UIScreen.main.bounds.height * 0.3 // Position slightly below
 
                 // Step 3: Slide new view up into place
@@ -767,6 +800,13 @@ struct GameView: View {
                 HapticManager.shared.newCaseArrived()
             }
         }
+    }
+
+    /// The next case after a swipe is never the daily.
+    private func markAsRegularCase() {
+        finishedEntryID = nil
+        isDailyCase = false
+        if caseContext == .daily { caseContext = .random }
     }
 
     private func snapBack() {
@@ -865,6 +905,12 @@ struct GameView: View {
     }
     
     private func updateStats(won: Bool) {
+        if isPractice {
+            AnalyticsManager.shared.track("practice_replay_finished", properties: [
+                "case_id": currentCase.id.uuidString, "won": won,
+            ])
+            return
+        }
         let isPro = SubscriptionManager.shared.isProUser
         
         // Use the actual hints revealed at win time for stats, not the display count
@@ -946,6 +992,7 @@ struct GameView: View {
             wasDailyCase: isDailyCase
         )
         modelContext.insert(historyEntry)
+        finishedEntryID = historyEntry.id
 
         // Weak Spots log, by the server's rule (record_case_play) so the web
         // and the phone list the same items: every loss, plus wins that

@@ -533,7 +533,7 @@ struct CaseHistoryDetailView: View {
             }
             .navigationDestination(isPresented: $showingGame) {
                 if let caseToReplay = replayCase {
-                    GameView(medicalCase: caseToReplay, isDailyCase: false)
+                    GameView(medicalCase: caseToReplay, isDailyCase: false, isPractice: true)
                 }
             }
         }
