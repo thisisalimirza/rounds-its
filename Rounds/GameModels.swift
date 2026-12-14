@@ -265,35 +265,35 @@ final class PlayerStats {
     
     // MARK: - Streak Freeze Logic
     
-    /// Check and reset weekly streak freeze for Pro users
+    /// Weekly streak-freeze allowance for Pro users: one per week, refilled
+    /// the first time the app checks in a new Monday-to-Sunday week.
+    ///
+    /// Not being Pro does NOT zero the allowance. This used to set it to 0,
+    /// and the home screen calls it at launch, before RevenueCat has answered.
+    /// Every paying user therefore looked free at that moment and lost their
+    /// freeze on every launch (TestFlight and Debug builds grant Pro instantly,
+    /// which is why it never showed up in testing). Freezes are only *spent*
+    /// for Pro users, so leaving the count alone for free users is harmless.
     func checkWeeklyStreakFreezeReset(isPro: Bool) {
-        guard isPro else {
-            streakFreezesAvailable = 0
+        guard isPro else { return }
+
+        var calendar = Calendar.current
+        calendar.firstWeekday = 2 // weeks start on Monday
+        let now = Date()
+
+        guard let lastReset = lastStreakFreezeReset else {
+            streakFreezesAvailable = 1
+            lastStreakFreezeReset = now
             return
         }
-        
-        let calendar = Calendar.current
-        let today = Date()
-        
-        // Reset on Monday each week
-        if let lastReset = lastStreakFreezeReset {
-            let weekday = calendar.component(.weekday, from: today)
-            let lastWeekday = calendar.component(.weekday, from: lastReset)
-            let daysSinceReset = calendar.dateComponents([.day], from: lastReset, to: today).day ?? 0
-            
-            // Reset if it's Monday and we haven't reset this week, or if it's been 7+ days
-            if (weekday == 2 && lastWeekday != 2) || daysSinceReset >= 7 {
-                streakFreezesAvailable = 1
-                lastStreakFreezeReset = today
-                streakFreezeUsedToday = false
-            }
-        } else {
-            // First time - give them a freeze
+
+        let thisWeekStart = calendar.dateInterval(of: .weekOfYear, for: now)?.start ?? now
+        if lastReset < thisWeekStart {
             streakFreezesAvailable = 1
-            lastStreakFreezeReset = today
+            lastStreakFreezeReset = now
         }
     }
-    
+
     /// Check if user can save their streak with a freeze
     /// Returns true if: they have a streak, missed a day, have freezes available, and are Pro
     func canSaveStreak(isPro: Bool) -> Bool {
@@ -357,6 +357,31 @@ final class PlayerStats {
         return missedDays
     }
 
+    /// Brings the streak up to date for today, before anything displays it.
+    ///
+    /// Spends a freeze if one covers the gap, and otherwise zeroes a streak
+    /// that is already broken. Without this the home screen kept showing an
+    /// old streak after missed days, and it only dropped to 1 when the player
+    /// finished their next case — the "my streak is wrong" moment.
+    ///
+    /// Only call once Pro status is actually known: zeroing a Pro player's
+    /// streak before their freeze could apply would be the bug in reverse.
+    /// Safe to call repeatedly. Returns the number of freezes spent.
+    @discardableResult
+    func refreshStreakForToday(isPro: Bool) -> Int {
+        checkWeeklyStreakFreezeReset(isPro: isPro)
+        let used = applyStreakFreezeIfNeeded(isPro: isPro)
+
+        if currentStreak > 0, let lastPlayed = lastPlayedDate {
+            let calendar = Calendar.current
+            let gap = calendar.dateComponents([.day],
+                                              from: calendar.startOfDay(for: lastPlayed),
+                                              to: calendar.startOfDay(for: Date())).day ?? 0
+            if gap >= 2 { currentStreak = 0 }
+        }
+        return used
+    }
+
     /// Check if streak is about to be lost (missed a day but no freeze used yet)
     func isStreakAtRisk() -> Bool {
         guard currentStreak > 0, let lastPlayed = lastPlayedDate else {
@@ -391,56 +416,39 @@ final class PlayerStats {
             }
         }
         
+        // Streak = consecutive days with at least one finished case, win or
+        // lose. A loss used to reset it to 0, and because that loss also
+        // counted as "played today", winning a case later the same day could
+        // not bring it back. That rule also disagreed with PlayerStatsRepair,
+        // which counts played days and runs on every sync, so a streak lost
+        // to a wrong answer would quietly reappear on the next launch.
+        if let lastPlayed = lastPlayedDate {
+            let lastPlayedDay = calendar.startOfDay(for: lastPlayed)
+            let daysBetween = calendar.dateComponents([.day], from: lastPlayedDay, to: todayDay).day ?? 0
+
+            if daysBetween == 1 {
+                currentStreak += 1
+            } else if daysBetween > 1 || currentStreak == 0 {
+                // Missed a day that no freeze covered (freezes were applied
+                // above), or the streak had already been zeroed: start over.
+                currentStreak = 1
+            }
+            // daysBetween == 0 with a live streak: already counted today.
+        } else {
+            currentStreak = 1 // first game ever
+        }
+        maxStreak = max(maxStreak, currentStreak)
+
         if won {
             gamesWon += 1
             totalScore += score
-            
-            // Update streak logic - only increment once per day
-            if let lastPlayed = lastPlayedDate {
-                let lastPlayedDay = calendar.startOfDay(for: lastPlayed)
-                let daysBetween = calendar.dateComponents([.day], from: lastPlayedDay, to: todayDay).day ?? 0
-                
-                if daysBetween == 0 {
-                    // Already played today - don't change streak
-                    // Just record the win
-                } else if daysBetween == 1 {
-                    // Played yesterday - continue the streak!
-                    currentStreak += 1
-                    maxStreak = max(maxStreak, currentStreak)
-                } else if daysBetween > 1 {
-                    // Gap of more than 1 day - streak breaks (unless user manually used freeze earlier)
-                    // The freeze must be used BEFORE playing, not automatically during play
-                    currentStreak = 1
-                    maxStreak = max(maxStreak, currentStreak)
-                }
-            } else {
-                // First game ever - start streak at 1
-                currentStreak = 1
-                maxStreak = 1
-            }
-            
+
             // Record guess distribution with bounds checking
             if guessCount > 0 && guessCount <= guessDistribution.count {
                 guessDistribution[guessCount - 1] += 1
             }
-        } else {
-            // Lost game - only break streak if this is our first game today
-            if let lastPlayed = lastPlayedDate {
-                let lastPlayedDay = calendar.startOfDay(for: lastPlayed)
-                let daysBetween = calendar.dateComponents([.day], from: lastPlayedDay, to: todayDay).day ?? 0
-                
-                if daysBetween == 1 || daysBetween > 1 {
-                    // First game today and it's a loss - break the streak
-                    currentStreak = 0
-                }
-                // If daysBetween == 0, we already played today, don't break streak again
-            } else {
-                // First game ever and it's a loss - streak stays at 0
-                currentStreak = 0
-                maxStreak = 0
-            }
         }
-        
+
         lastPlayedDate = today
     }
     

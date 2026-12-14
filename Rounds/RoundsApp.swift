@@ -120,6 +120,10 @@ struct RoundsApp: App {
     var body: some Scene {
         WindowGroup {
             ContentView()
+                // The "save your progress" gate. An overlay, not a sheet, so it
+                // can't collide with ContentView's own presentations. Empty
+                // (and transparent to touches) unless AccountGate opens it.
+                .overlay { AccountGateHost() }
                 .task {
                     // Track app launch asynchronously to avoid concurrency issues
                     await MainActor.run {
@@ -175,9 +179,10 @@ struct RoundsApp: App {
                         ProgressSyncManager.shared.startBackfillWatch()
                     }
                 }
-                .sheet(isPresented: $showOnboarding) {
+                // Full screen: it is the first thing a new player sees, and a
+                // sheet left the app peeking out above it.
+                .fullScreenCover(isPresented: $showOnboarding) {
                     OnboardingView()
-                        .interactiveDismissDisabled() // Prevent accidental swipe dismissal
                 }
                 .onOpenURL { url in
                     // Handle deep links like rounds://case/{caseID}
