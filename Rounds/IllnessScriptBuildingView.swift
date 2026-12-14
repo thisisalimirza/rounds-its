@@ -11,11 +11,13 @@
 //
 
 import SwiftUI
+import UserNotifications
 
 struct IllnessScriptBuildingView: View {
     let condition: String
 
     @State private var start = Date()
+    @State private var canNotify = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// The real script's sections, in order, with the same icons and colours.
@@ -37,7 +39,7 @@ struct IllnessScriptBuildingView: View {
                 VStack(alignment: .leading, spacing: 18) {
                     header(t)
                     checklist(t)
-                    if t > 30 { closeNote.transition(.opacity) }
+                    if t > 5 { leaveNote.transition(.opacity) }
                 }
                 .padding(20)
                 .animation(reduceMotion ? nil : .easeInOut(duration: 0.35), value: activeStep(t))
@@ -45,15 +47,19 @@ struct IllnessScriptBuildingView: View {
             }
         }
         .onAppear { start = Date() }
+        .task {
+            let settings = await UNUserNotificationCenter.current().notificationSettings()
+            canNotify = [.authorized, .provisional, .ephemeral].contains(settings.authorizationStatus)
+        }
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("Preparing the illness script for \(condition). This can take up to a minute.")
+        .accessibilityLabel("Saving the illness script for \(condition) to your phone. This can take up to a minute. You can leave the app while it downloads.")
     }
 
     // MARK: Header
 
     private func header(_ t: TimeInterval) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("Preparing your script")
+            Text("Saving to your phone")
                 .font(.system(.title3, design: .rounded).weight(.bold))
             Text(message(t))
                 .font(.subheadline)
@@ -73,10 +79,10 @@ struct IllnessScriptBuildingView: View {
     /// Changes with the wait, so a long one never looks frozen.
     private func message(_ t: TimeInterval) -> String {
         switch t {
-        case ..<7: return "Pulling together the high-yield essentials for \(condition)."
-        case ..<16: return "Working through the mechanism, the workup and the treatment."
+        case ..<7: return "Downloading \(condition) so it opens instantly next time, even without Wi-Fi."
+        case ..<16: return "Bringing in the mechanism, the workup and the treatment."
         case ..<30: return "Detailed topics take a little longer. Nearly there."
-        default: return "Still going: this one is a big topic. It's saved once it's ready, so it opens instantly next time."
+        default: return "Still downloading. This one is a big topic."
         }
     }
 
@@ -135,9 +141,12 @@ struct IllnessScriptBuildingView: View {
         }
     }
 
-    private var closeNote: some View {
-        Label("You can close this. The script keeps building and will be waiting for you.",
-              systemImage: "checkmark.shield")
+    /// Low-key: the player may leave; the download carries on.
+    private var leaveNote: some View {
+        Label(canNotify
+              ? "Feel free to leave the app. It keeps downloading, and we'll let you know when it's ready."
+              : "Feel free to leave the app. It keeps downloading and will be here when you're back.",
+              systemImage: "arrow.down.circle")
             .font(.footnote)
             .foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true)

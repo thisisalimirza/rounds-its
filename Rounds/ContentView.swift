@@ -9,6 +9,12 @@ import SwiftUI
 import SwiftData
 import UserNotifications
 
+/// Identifiable wrapper so a condition name can drive `.sheet(item:)`.
+private struct OpenScript: Identifiable {
+    let condition: String
+    var id: String { condition }
+}
+
 struct ContentView: View {
     @Environment(\.modelContext) private var modelContext
     #if DEBUG
@@ -356,6 +362,13 @@ struct ContentView: View {
             }
             .sheet(isPresented: $showingIllnessScripts) {
                 IllnessScriptsView()
+            }
+            // Tapped "script ready" notification: open that script.
+            .sheet(item: Binding(
+                get: { NotificationRouter.shared.illnessScriptToOpen.map(OpenScript.init) },
+                set: { NotificationRouter.shared.illnessScriptToOpen = $0?.condition }
+            )) { item in
+                IllnessScriptSheet(condition: item.condition, reason: "review")
             }
             .sheet(isPresented: $showingAbout) {
                 AboutView()

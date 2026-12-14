@@ -34,9 +34,13 @@ final class AccountManager {
     // Internal (not private) so other backend-facing services — e.g. the
     // feedback / feature-request board — can reuse the same authenticated
     // anonymous session instead of spinning up a second client.
+    static let supabaseURL = URL(string: "https://gvbycponexvxsbrlaejw.supabase.co")!
+    /// The publishable (public) key; shipped in every client by design.
+    static let supabaseKey = "sb_publishable_uzzk3B8lDJfrx51_Ab9iLA_7qjkJZr-"
+
     let supabase = SupabaseClient(
-        supabaseURL: URL(string: "https://gvbycponexvxsbrlaejw.supabase.co")!,
-        supabaseKey: "sb_publishable_uzzk3B8lDJfrx51_Ab9iLA_7qjkJZr-"
+        supabaseURL: AccountManager.supabaseURL,
+        supabaseKey: AccountManager.supabaseKey
     )
 
     // MARK: - Observable state (for the UI)

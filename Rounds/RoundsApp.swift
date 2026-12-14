@@ -54,6 +54,7 @@ class DeepLinkManager {
 
 @main
 struct RoundsApp: App {
+    @UIApplicationDelegateAdaptor(RoundsAppDelegate.self) private var appDelegate
     @AppStorage("hasCompletedOnboarding") private var hasCompletedOnboarding = false
     @State private var showOnboarding = false
 
