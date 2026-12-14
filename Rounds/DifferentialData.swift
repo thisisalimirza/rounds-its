@@ -70,7 +70,14 @@ enum DifferentialLibrary {
         query.isEmpty ? all : all.filter { $0.matches(query) }
     }
 
-    static let all: [DDxPresentation] = [chestPain, dyspnea, abdPain, headache, syncope, backPain]
+    /// The web admin's published presentations (`ddx_presentations`) when the
+    /// app has them, else the copy built into the app. Both apps play from
+    /// the same rows, so an edit in the admin reaches the iPhone too.
+    static var all: [DDxPresentation] { DDxContent.server ?? bundled }
+
+    /// Offline fallback and the source of each presentation's icon, key
+    /// questions and search words, which the server rows don't carry.
+    static let bundled: [DDxPresentation] = [chestPain, dyspnea, abdPain, headache, syncope, backPain]
 
     // MARK: Chest pain
 

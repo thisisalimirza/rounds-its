@@ -261,18 +261,19 @@ final class CaseStore {
                 UserDefaults.standard.set(SyncTime.string(from: Date()), forKey: Self.diagnosisCursorKey)
             }
 
-            // Only when the local copy is running out. The schedule is
-            // months of tiny rows; re-pulling it because a refresh happened
-            // is pure waste.
-            let horizon = Self.dayKey(Date().addingTimeInterval(86_400 * 14))
-            if schedule[Self.dayKey(Date())] == nil || schedule[horizon] == nil {
-                let upcoming: [ScheduleRow] = try await client
-                    .from("daily_cases")
-                    .select("day, case_id")
-                    .gte("day", value: Self.dayKey(Date().addingTimeInterval(-86_400 * 2)))
-                    .execute().value
-                for row in upcoming { schedule[row.day] = row.case_id }
-            }
+            // Every refresh, from two days back. The web admin can swap or
+            // clear any day (app/admin/schedule), and the phone used to
+            // re-pull only when it ran short, so an edited day never reached
+            // it and the two apps served different daily cases. It's a few
+            // dozen tiny rows.
+            let from = Self.dayKey(Date().addingTimeInterval(-86_400 * 2))
+            let upcoming: [ScheduleRow] = try await client
+                .from("daily_cases")
+                .select("day, case_id")
+                .gte("day", value: from)
+                .execute().value
+            for key in schedule.keys where key >= from { schedule[key] = nil }
+            for row in upcoming { schedule[row.day] = row.case_id }
 
             if let newest = incoming.compactMap(\.updated_at).max() {
                 UserDefaults.standard.set(newest, forKey: Self.cursorKey)

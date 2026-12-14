@@ -20,6 +20,8 @@ struct ConnectionsGameView: View {
     @State private var showingPaywall = false
     @State private var showConfetti = false
     @State private var shakeTrigger = 0
+    @State var playID = UUID()
+    @State var startedAt = Date()
 
     // Group colors (yellow / green / blue / purple), revealed when solved.
     static let palette: [Color] = [
@@ -42,6 +44,9 @@ struct ConnectionsGameView: View {
                     gameBoard(game)
                 } else {
                     specialtyPicker
+                        // Latest groups and today's free-play status, shared
+                        // with the web. Cheap; falls back to the bundle.
+                        .task { await GameContentStore.shared.refreshConnections() }
                 }
 
                 ConfettiView(isActive: $showConfetti)
@@ -336,6 +341,8 @@ struct ConnectionsGameView: View {
         ConnectionsAccess.recordPlay()
         selectedSpecialty = specialty
         message = ""
+        playID = UUID()
+        startedAt = Date()
         withAnimation { game = ConnectionsGame(specialty: specialty) }
     }
 
@@ -343,6 +350,7 @@ struct ConnectionsGameView: View {
         let result = game.submit()
         switch result {
         case .win:
+            saveResult(game)
             UINotificationFeedbackGenerator().notificationOccurred(.success)
             withAnimation { message = "" }
             showConfetti = true
@@ -359,6 +367,7 @@ struct ConnectionsGameView: View {
             withAnimation { message = "Not a group — try again" }
             withAnimation(.default) { shakeTrigger += 1 }
         case .loss:
+            saveResult(game)
             UINotificationFeedbackGenerator().notificationOccurred(.error)
             withAnimation { message = "" }
             // Log the concepts the player failed to group.
@@ -369,6 +378,22 @@ struct ConnectionsGameView: View {
         case .ignored:
             break
         }
+    }
+}
+
+extension ConnectionsGameView {
+    /// Same table and shape the web uses (game_plays), so the free-tier rule
+    /// and the admin stats see iPhone plays too.
+    fileprivate func saveResult(_ game: ConnectionsGame) {
+        GameContentStore.shared.recordConnections(
+            id: playID,
+            specialty: game.specialty,
+            won: game.didWin,
+            found: game.solvedGroupIndices.count,
+            mistakes: game.mistakes,
+            durationMs: Int(Date().timeIntervalSince(startedAt) * 1000),
+            concepts: game.groups.map(\.concept)
+        )
     }
 }
 

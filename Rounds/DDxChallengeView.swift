@@ -181,6 +181,7 @@ struct DDxChallengeView: View {
     private func submit() {
         let r = game.submit()
         if let r {
+            GameContentStore.shared.recordDDx(game.round, result: r, playID: game.round.playID)
             // Log the diagnoses the player left off the differential.
             let complaint = game.round.presentation.complaint
             for dx in game.round.options where r.missed.contains(dx.id) {

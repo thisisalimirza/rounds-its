@@ -13,6 +13,9 @@ import SwiftData
 /// Where a miss happened.
 enum MissSource: String, CaseIterable, Codable {
     case dailyCase, randomCase, browseCase, connections, ddxChallenge, ddxBuilder
+    /// Written by the server (record_rapid_fire_run_v2) for Rapid Fire misses,
+    /// and by the iOS Rapid Fire mode, which uses the same name.
+    case rapidFire
 
     var displayName: String {
         switch self {
@@ -22,6 +25,7 @@ enum MissSource: String, CaseIterable, Codable {
         case .connections: return "Case Connections"
         case .ddxChallenge: return "Differential Challenge"
         case .ddxBuilder: return "Differential Builder"
+        case .rapidFire: return "Rapid Fire"
         }
     }
 
@@ -31,6 +35,7 @@ enum MissSource: String, CaseIterable, Codable {
         case .connections: return "square.grid.2x2.fill"
         case .ddxChallenge: return "list.bullet.rectangle.portrait.fill"
         case .ddxBuilder: return "stethoscope"
+        case .rapidFire: return "bolt.fill"
         }
     }
 
@@ -70,12 +75,15 @@ final class MissedItem {
 
 enum MistakeLog {
     /// Record a single miss. Safe to call from any view that has a ModelContext.
-    static func record(_ context: ModelContext, source: MissSource, topic: String, item: String, detail: String = "") {
+    @discardableResult
+    static func record(_ context: ModelContext, source: MissSource, topic: String, item: String, detail: String = "") -> MissedItem? {
         let trimmedTopic = topic.trimmingCharacters(in: .whitespacesAndNewlines)
         let trimmedItem = item.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmedItem.isEmpty else { return }
-        context.insert(MissedItem(source: source, topic: trimmedTopic.isEmpty ? "General" : trimmedTopic, item: trimmedItem, detail: detail))
+        guard !trimmedItem.isEmpty else { return nil }
+        let missed = MissedItem(source: source, topic: trimmedTopic.isEmpty ? "General" : trimmedTopic, item: trimmedItem, detail: detail)
+        context.insert(missed)
         try? context.save()
+        return missed
     }
 }
 

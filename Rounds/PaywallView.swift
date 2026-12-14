@@ -380,6 +380,15 @@ struct CustomRoundsPaywallView: View {
     
     private func purchaseSelectedPackage() async {
         guard let package = selectedPackage else { return }
+
+        // Rounds staff can pause App Store purchases from the server
+        // (app_config.ios_purchases_enabled), e.g. during a pricing fix.
+        // Restore keeps working; nobody loses Pro they already have.
+        guard ServerConfig.shared.purchasesEnabled else {
+            errorMessage = "Upgrades are paused for a moment. Please try again later. Restoring a purchase still works."
+            showingError = true
+            return
+        }
         
         isLoading = true
         defer { isLoading = false }

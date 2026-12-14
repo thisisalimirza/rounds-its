@@ -788,6 +788,9 @@ final class AccountManager {
     func deleteAccount() async throws {
         _ = try await supabase.rpc("delete_own_account").execute()
         AnalyticsManager.shared.track("account_deleted")
+        // Before the new anonymous account exists, so nothing of the deleted
+        // player can be uploaded into it.
+        ProgressSyncManager.shared.wipeLocalPlayerData()
         try? await supabase.auth.signOut()
         _ = try? await Purchases.shared.logOut()
         accountEmail = nil

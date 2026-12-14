@@ -101,6 +101,9 @@ struct ContentView: View {
         return "\(unlockedCount)/\(totalCount)"
     }
 
+    /// The recommended version whose "update available" bar was closed.
+    @AppStorage("dismissedUpdatePrompt") private var dismissedUpdatePrompt = ""
+
     var body: some View {
         NavigationStack {
             ZStack {
@@ -243,6 +246,19 @@ struct ContentView: View {
                         .accessibilityLabel("Your progress isn't backed up. Tap to sign in.")
                     }
 
+                    // MARK: - Server-driven bar (announcement or update)
+                    // Written by Rounds staff in the web admin, same rows the
+                    // web shows; see ServerDriven.swift.
+                    if let bar = AnnouncementCenter.shared.bar {
+                        AnnouncementBar(announcement: bar)
+                            .padding(.bottom, 10)
+                            .transition(.move(edge: .top).combined(with: .opacity))
+                    } else if ServerConfig.shared.updateRecommended,
+                              dismissedUpdatePrompt != ServerConfig.shared.recommendedVersion {
+                        UpdateAvailableBar { dismissedUpdatePrompt = ServerConfig.shared.recommendedVersion ?? "" }
+                            .padding(.bottom, 10)
+                    }
+
                     // MARK: - Main Content (Tab-based)
                     TabView(selection: $selectedTab) {
                         // PLAY TAB
@@ -282,6 +298,12 @@ struct ContentView: View {
                         }
                     )
                 }
+            }
+            .sheet(item: Binding(
+                get: { AnnouncementCenter.shared.popup },
+                set: { if $0 == nil, let p = AnnouncementCenter.shared.popup { AnnouncementCenter.shared.dismiss(p, sendEvent: false) } }
+            )) { popup in
+                AnnouncementPopup(announcement: popup)
             }
             .sheet(isPresented: $showingStats) {
                 StatsView()

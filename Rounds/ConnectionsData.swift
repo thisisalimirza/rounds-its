@@ -11,14 +11,18 @@ import Foundation
 
 /// One group in a Connections puzzle: a clinical concept and its four elements.
 nonisolated struct ConnectionGroup: Identifiable, Hashable, Sendable {
-    let id = UUID()
+    var id: UUID = UUID()
     let specialties: [String]
     let concept: String
     let elements: [String]
 }
 
 nonisolated enum ConnectionsData {
-    static let groups: [ConnectionGroup] = [
+    /// Bundled copy: the offline fallback. The live library comes from the
+    /// server (GameContentStore) and replaces this once loaded.
+    static var groups: [ConnectionGroup] { ConnectionsContent.serverGroups ?? bundled }
+
+    static let bundled: [ConnectionGroup] = [
         ConnectionGroup(specialties: ["emergency medicine", "internal medicine"], concept: "STEMI management", elements: ["Nitroglycerin", "PCI", "Tenecteplase", "DAPT"]),
         ConnectionGroup(specialties: ["emergency medicine"], concept: "Pulseless VT ACLS meds", elements: ["Vasopressin 40 U", "Epinephrine 1 mg IV", "Amiodarone 300 mg", "Lidocaine 1 mg/kg"]),
         ConnectionGroup(specialties: ["emergency medicine", "internal medicine"], concept: "Hypertensive emergency meds", elements: ["Nicardipine", "Nitroprusside", "Labetalol", "Clevidipine"]),

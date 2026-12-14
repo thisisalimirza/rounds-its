@@ -2,6 +2,8 @@
 
 Rounds is an **iOS game for medical students** (USMLE Step 1 prep). It's a Wordle-style clinical case diagnosis game: progressive hints reveal details about a patient case, players guess the diagnosis.
 
+> **Multiplatform:** Rounds is also a web app sharing one Supabase backend. Before touching anything that saves player data, reads content, or adds a feature, read `PLATFORM_CONTRACT.md`: writes go through the same server functions the web uses, content comes from the server, and new features ship behind an `app_config` switch.
+
 ## Quick Facts
 
 - **Platform:** iOS 18+, SwiftUI, SwiftData, Swift 6

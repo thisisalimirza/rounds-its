@@ -109,9 +109,18 @@ final class ProgressSyncManager {
         isSyncing = true
         defer { isSyncing = false }
 
+        // Finished cases go first, through the server's own record_case_play
+        // (see CasePlayRecorder for the full ordering contract).
+        await CasePlayRecorder.shared.flush()
+
         do {
-            _ = try await AccountManager.shared.syncProgress(snapshot)
-            lastSyncedAt = Date()
+            // While a case is still queued, don't push counters: sync_progress
+            // would raise games_played to include it, and the queued call
+            // would then count it a second time.
+            if !CasePlayRecorder.shared.hasPending {
+                _ = try await AccountManager.shared.syncProgress(snapshot)
+                lastSyncedAt = Date()
+            }
         } catch {
             // Never surfaced to the user: the local store is authoritative and
             // the next launch retries.
@@ -122,6 +131,39 @@ final class ProgressSyncManager {
         // played, every miss, every differential — go up separately, and are
         // reconciled rather than replayed so this stays cheap to call often.
         await pushRecords()
+    }
+
+    // MARK: - Account deletion
+
+    /// Removes every trace of the player from this phone after their account
+    /// is deleted. Without this, the next push uploaded the deleted player's
+    /// history, stats and leaderboard name into the fresh anonymous account.
+    ///
+    /// SwiftData deletions also reach the player's iCloud copy, which is the
+    /// point: "delete my account" has to mean the data, not just the login.
+    func wipeLocalPlayerData() {
+        if let context = modelContext {
+            do {
+                try context.delete(model: PlayerStats.self)
+                try context.delete(model: CaseHistoryEntry.self)
+                try context.delete(model: AchievementProgress.self)
+                try context.delete(model: LeaderboardProfile.self)
+                try context.delete(model: MissedItem.self)
+                try context.delete(model: DDxSession.self)
+                try context.delete(model: GameSession.self)
+                try context.save()
+            } catch {
+                print("⚠️ local wipe failed: \(error.localizedDescription)")
+            }
+        }
+        reconciledCounts.removeAll()
+        pushedSignatures.removeAll()
+        lastSyncedAt = nil
+        CasePlayRecorder.shared.reset()
+        // Per-player switches kept outside SwiftData.
+        for key in ["connectionsLastPlayDate", "dailyCasesPlayed", "differentialFreeUsesUsed"] {
+            UserDefaults.standard.removeObject(forKey: key)
+        }
     }
 
     // MARK: - Pull
@@ -149,10 +191,22 @@ final class ProgressSyncManager {
         guard let context = modelContext else { return }
 
         do {
-            guard let remote = try await AccountManager.shared.fetchProgress() else { return }
+            // No progress row yet is not a reason to skip the records below:
+            // an account that has only played Rapid Fire or Connections on the
+            // web still has history and badges to bring down.
+            guard let remote = try await AccountManager.shared.fetchProgress() else {
+                await pullRecords()
+                return
+            }
 
+            // No local stats yet (never finished a case here): not created
+            // here, since iCloud may still be restoring the real one and two
+            // would then exist. The records still come down below.
             let descriptor = FetchDescriptor<PlayerStats>()
-            guard let stats = try context.fetch(descriptor).first else { return }
+            guard let stats = try context.fetch(descriptor).first else {
+                await pullRecords()
+                return
+            }
 
             // Same max/union rules as the server, so push and pull agree and
             // repeated syncs converge instead of oscillating.
@@ -195,6 +249,10 @@ final class ProgressSyncManager {
 
             try context.save()
             lastSyncedAt = Date()
+
+            // Reminders are scheduled from local stats; after a day played on
+            // the web, re-plan them so "your streak is at risk" doesn't fire.
+            SmartNotificationManager.shared.refreshReminders(stats: stats)
         } catch {
             print("⚠️ progress pull failed: \(error.localizedDescription)")
         }
@@ -240,7 +298,11 @@ final class ProgressSyncManager {
                 completedCaseIDs: Array(Set(completed)),
                 lastPlayedDate: stats.lastPlayedDate,
                 lastDailyCasePlayed: stats.lastDailyCasePlayed,
-                deviceUpdatedAt: Date()
+                // When this device's numbers were last true: its last play,
+                // not the moment of the push. Sending "now" made a phone that
+                // was behind (the player had been on the web) count as the
+                // newest report, so it could overwrite a real streak with 0.
+                deviceUpdatedAt: stats.lastPlayedDate ?? .distantPast
             )
         } catch {
             print("⚠️ progress snapshot failed: \(error.localizedDescription)")
@@ -277,7 +339,12 @@ final class ProgressSyncManager {
         let uid = userID.uuidString
 
         do {
+            // Cases still waiting for record_case_play, or ones the server
+            // declined (a second daily case for the same day), never go by
+            // this road: that would count them outside the server's rules.
+            let excluded = CasePlayRecorder.shared.excludedEntryIDs
             let history = try context.fetch(FetchDescriptor<CaseHistoryEntry>())
+                .filter { !excluded.contains($0.id.uuidString.lowercased()) }
             try await reconcile(table: "case_history", userID: uid,
                                 rows: history.map { CaseHistorySyncRow($0, userID: uid) })
 
@@ -293,8 +360,24 @@ final class ProgressSyncManager {
             // only when the row would actually differ, so a phone sitting on
             // the home screen isn't writing the same row every minute.
             if let progress = try context.fetch(FetchDescriptor<AchievementProgress>()).first {
-                let row = AchievementSyncRow(progress, userID: uid)
+                // The freeze count the web shows (achievements row) comes from
+                // PlayerStats, where the phone actually keeps it. Free players
+                // have none to show.
+                let stats = try context.fetch(FetchDescriptor<PlayerStats>()).first
+                let freezes = SubscriptionManager.shared.isProUser ? (stats?.streakFreezesAvailable ?? 0) : 0
+                var row = AchievementSyncRow(progress, userID: uid, freezes: freezes)
                 if changed("achievements", row.signature) {
+                    // The web unlocks badges into this same row. Fold the
+                    // server copy in first (union / max), then write, or a
+                    // phone that is behind wipes badges earned on the web.
+                    let client = AccountManager.shared.supabase
+                    let remote: [AchievementSyncRow] = try await client
+                        .from("achievements").select().eq("user_id", value: uid).limit(1)
+                        .execute().value
+                    if let remote = remote.first {
+                        remote.merge(into: progress)
+                        row = AchievementSyncRow(progress, userID: uid, freezes: freezes)
+                    }
                     try await upsert(table: "achievements", conflict: "user_id", rows: [row])
                     pushedSignatures["achievements"] = row.signature
                 }
@@ -477,8 +560,24 @@ final class ProgressSyncManager {
         pushedSignatures.removeAll()
 
         do {
+            // Rapid Fire runs write case_history rows too (play_mode
+            // 'rapid_fire'), but the server keeps them out of games, score and
+            // streak. The phone has no play_mode column, so it would count
+            // them as ordinary cases: skip them, and drop any pulled before.
+            let rapidIDs: [SyncedRowID] = try await client
+                .from("case_history").select("id")
+                .eq("user_id", value: uid).eq("play_mode", value: "rapid_fire")
+                .execute().value
+            let rapid = Set(rapidIDs.map { $0.id.lowercased() })
+            if !rapid.isEmpty {
+                for entry in try context.fetch(FetchDescriptor<CaseHistoryEntry>())
+                where rapid.contains(entry.id.uuidString.lowercased()) {
+                    context.delete(entry)
+                }
+            }
+
             let localHistory = Set(try context.fetch(FetchDescriptor<CaseHistoryEntry>())
-                .map { $0.id.uuidString.lowercased() })
+                .map { $0.id.uuidString.lowercased() }).union(rapid)
             for row in try await missingRows(CaseHistorySyncRow.self,
                                              table: "case_history", userID: uid, local: localHistory) {
                 if let entry = row.makeEntry() { context.insert(entry) }
@@ -733,12 +832,12 @@ nonisolated struct AchievementSyncRow: Codable, Sendable {
     let last_streak_freeze_reset: String?
     let updated_at: String
 
-    @MainActor init(_ progress: AchievementProgress, userID: String) {
+    @MainActor init(_ progress: AchievementProgress, userID: String, freezes: Int? = nil) {
         user_id = userID
         unlocked = progress.unlockedAchievements
         first_hint_win_count = progress.firstHintWinCount
         category_stats = progress.categoryStats
-        streak_freezes_available = progress.streakFreezesAvailable
+        streak_freezes_available = freezes ?? progress.streakFreezesAvailable
         last_streak_freeze_reset = progress.lastStreakFreezeReset.map(SyncTime.string(from:))
         updated_at = SyncTime.string(from: Date())
     }

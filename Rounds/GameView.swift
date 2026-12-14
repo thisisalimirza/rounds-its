@@ -84,6 +84,16 @@ struct GameView: View {
     let caseContext: CaseContext
     let onRequestNextCase: ((CaseContext, UUID) -> MedicalCase?)?
 
+    /// `p_play_mode` for record_case_play, matching the web's names.
+    private var playMode: String {
+        if isDailyCase { return "daily" }
+        switch caseContext {
+        case .daily: return "daily"
+        case .random: return "random"
+        case .category: return "browse"
+        }
+    }
+
     private var leaderboardProfile: LeaderboardProfile? {
         leaderboardProfiles.first
     }
@@ -940,15 +950,24 @@ struct GameView: View {
         )
         modelContext.insert(historyEntry)
 
-        // Universal miss log — feeds Weak Spots / future study plans.
-        if !won {
-            MistakeLog.record(modelContext,
-                              source: isDailyCase ? .dailyCase : .randomCase,
-                              topic: currentCase.category,
-                              item: currentCase.diagnosis)
+        // Weak Spots log, by the server's rule (record_case_play) so the web
+        // and the phone list the same items: every loss, plus wins that
+        // needed help (an extra clue, a 4th+ guess, or every clue).
+        let neededHelp = won && (actualHintsUsed >= 2 || gameSession.guesses.count >= 4)
+        var miss: MissedItem?
+        if !won || neededHelp {
+            miss = MistakeLog.record(modelContext,
+                                     source: isDailyCase ? .dailyCase : (caseContext == .random ? .randomCase : .browseCase),
+                                     topic: currentCase.category,
+                                     item: currentCase.diagnosis,
+                                     detail: neededHelp ? "needed_help" : "")
         }
 
         try? modelContext.save()
+
+        // Hand the case to the server's referee before any sync runs (the
+        // push Task above starts after this function returns).
+        CasePlayRecorder.shared.enqueue(entry: historyEntry, playMode: playMode, miss: miss)
         
         // Track completion analytics - use actual hints used
         AnalyticsManager.shared.trackCaseCompleted(
