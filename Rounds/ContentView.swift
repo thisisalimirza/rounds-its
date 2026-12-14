@@ -564,6 +564,9 @@ struct ContentView: View {
         VStack(spacing: 16) {
             Spacer()
 
+            // Only when faculty assigned something (StudyHomeViews.swift)
+            AssignmentsHomeRow(refreshKey: stats.gamesPlayed)
+
             // Daily Case Number
             Text("Case #\(Self.getDailyCaseNumber())")
                 .font(.system(size: 11, weight: .medium, design: .monospaced))
@@ -1434,6 +1437,9 @@ struct CompactStreakCard: View {
                         .foregroundStyle(.secondary)
                 }
             }
+
+            // Goal ring + exam countdown, one quiet line (StudyHomeViews.swift)
+            StreakStudyLine(refreshKey: stats.gamesPlayed)
 
             // Weekly Heatmap
             HStack(spacing: 6) {

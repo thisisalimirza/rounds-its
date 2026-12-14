@@ -41,6 +41,11 @@ built on the web can be brought to the iPhone by calling the same function.
 | Announcements | `get_ios_announcement` + `player_announcement_events` | `AnnouncementCenter` | `get_active_announcements` |
 | Account merge | `claim_anonymous_account` | `AccountManager` | `lib/auth/claim-guest.ts` |
 | Pro | RevenueCat (`rc-mirror` mirrors to Supabase) | `SubscriptionManager` | `lib/pro` |
+| Target exam, exam date, goal, show in activity | `profiles.target_exam` (step1/step2ck), `exam_date`, `target_epc` (Step 1 goal: NBME EPC 1–100, since Step 1 is pass/fail), `target_score` (Step 2 CK goal, 1–300), `show_in_activity` (own row, column grants) | `StudyProfileStore.saveExamPlan` | `app/app/profile/actions.ts` |
+| School | `set_web_school` (read back from `leaderboard_entries`) | `AccountManager.saveProfileDetails`, `LeaderboardService.setSchool` | `app/app/profile/actions.ts` |
+| Count me in my class report | `set_cohort_reporting(p_on)` | `StudyProfileStore.setCountedInClass` | `app/app/settings/actions.ts` |
+| Daily goal ring (3 a day) | today's `case_history` rows | `StudyProfileStore` / `StreakStudyLine` | `components/app/GoalRing.tsx` |
+| Faculty assignments | `my_faculty_assignments()` | `StudyProfileStore` / `AssignmentsView`, `AssignmentsHomeRow` | `components/app/Assignments.tsx` |
 
 Contract details for settings and announcements: `rounds-web/docs/server-driven.md`.
 

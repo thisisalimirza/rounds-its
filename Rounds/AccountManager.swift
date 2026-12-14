@@ -664,15 +664,18 @@ final class AccountManager {
 
     // MARK: - Player details (first name, school, school year)
     //
-    // Stored on `public.profiles`, the same columns the web app's profile card
-    // writes, so the admin sees one set of answers whichever surface asked.
+    // First name and school year live on `public.profiles`, the same columns
+    // the web's profile form writes.
     //
-    // School goes to `profiles` directly rather than through `set_web_school`.
-    // That RPC creates a leaderboard row with an empty display name and the
-    // column default visibility of 'school', and the iOS board renders unnamed
-    // rows as "Unknown" — so routing every gate answer through it would put an
-    // "Unknown" player on their classmates' boards in every installed version.
-    // Joining the board stays its own, explicit choice.
+    // School goes through `set_web_school`, exactly as the web saves it, and is
+    // read back from `leaderboard_entries` where the web reads it. Players may
+    // not update `profiles.school` / `school_id` / `school_source` any more
+    // (migration 20261020250000_web_school_shared revoked it), so the old
+    // direct write was refused and a school picked on the phone never reached
+    // the web. The RPC can create a leaderboard row with an empty display
+    // name; `web_leaderboard` and the phone's restore both skip unnamed rows,
+    // and v1.4 reads its board from CloudKit, so nobody shows up as "Unknown".
+    // Joining the board (picking a display name) stays its own, explicit choice.
 
     struct PlayerDetails: Equatable {
         var firstName: String?
@@ -710,6 +713,7 @@ final class AccountManager {
 
     func loadProfileDetails() async {
         guard let uid = supabase.auth.currentSession?.user.id else { return }
+        struct SchoolRow: Decodable { let school_id: String?; let school_name: String? }
         do {
             let rows: [ProfileDetailsRow] = try await supabase
                 .from("profiles")
@@ -718,11 +722,22 @@ final class AccountManager {
                 .limit(1)
                 .execute()
                 .value
+            // Where the web reads school (lib/profile-details.ts).
+            let entries: [SchoolRow] = (try? await supabase
+                .from("leaderboard_entries")
+                .select("school_id, school_name")
+                .eq("user_id", value: uid.uuidString)
+                .limit(1)
+                .execute()
+                .value) ?? []
             let row = rows.first
+            let entry = entries.first.flatMap { ($0.school_id ?? "").isEmpty ? nil : $0 }
             profileDetails = PlayerDetails(
                 firstName: row?.first_name,
-                schoolID: row?.school_id,
-                schoolName: row?.school,
+                // The shared school first; an answer saved before the move
+                // to set_web_school still counts rather than being asked again.
+                schoolID: entry?.school_id ?? row?.school_id,
+                schoolName: entry?.school_name ?? row?.school,
                 schoolYear: row?.school_year
             )
             profileDetailsLoaded = true
@@ -755,13 +770,12 @@ final class AccountManager {
                           userInfo: [NSLocalizedDescriptionKey: "You're not signed in."])
         }
 
+        /// A nil year is left out of the update, so it never erases one set earlier.
         struct Update: Encodable {
             let first_name: String
-            let school: String
-            let school_id: String
-            let school_source: String
             let school_year: String?
         }
+        struct UpdatedRow: Decodable { let first_name: String? }
 
         let name = String(firstName.trimmingCharacters(in: .whitespacesAndNewlines).prefix(40))
         let school = String(schoolName.trimmingCharacters(in: .whitespacesAndNewlines).prefix(120))
@@ -769,13 +783,11 @@ final class AccountManager {
 
         // `.select()` so an update that matched no row (no profile yet) is
         // reported instead of silently succeeding.
-        let updated: [ProfileDetailsRow] = try await supabase
+        let updated: [UpdatedRow] = try await supabase
             .from("profiles")
-            .update(Update(first_name: name, school: school, school_id: schoolID,
-                           school_source: source == .picker ? "picker" : "custom",
-                           school_year: year))
+            .update(Update(first_name: name, school_year: year))
             .eq("id", value: uid.uuidString)
-            .select("first_name, school, school_id, school_year")
+            .select("first_name")
             .execute()
             .value
 
@@ -783,6 +795,11 @@ final class AccountManager {
             throw NSError(domain: "Rounds", code: 404,
                           userInfo: [NSLocalizedDescriptionKey: "We couldn't find your profile. Please try again."])
         }
+
+        // School through the web's own function (listed schools are all US;
+        // a typed-in school has no state, as on the web).
+        let state = source == .picker ? (MedicalSchoolDatabase.school(withID: schoolID)?.state ?? "") : ""
+        try await LeaderboardService.setSchool(id: schoolID, name: school, state: state, country: "US")
 
         profileDetails = PlayerDetails(firstName: name, schoolID: schoolID,
                                        schoolName: school, schoolYear: year)
