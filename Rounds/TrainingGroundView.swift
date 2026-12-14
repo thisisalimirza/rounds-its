@@ -99,6 +99,9 @@ struct TrainingGroundView: View {
                         forecastCard(summary: summary, today: today)
                     }
                     weakSpotsCard(deck: deck)
+                    // "Your reasoning" (Rounds Rx, Reasoning Fingerprint): one
+                    // compact section, hidden while it has nothing to show.
+                    TrainingGroundReasoningSection()
                     toolsCard
                     if !deck.isEmpty {
                         upNextCard(deck: deck)
