@@ -5,7 +5,7 @@
 //  Server calls for Shelf Prep and Step 1 Prep. The web runs these as
 //  Next.js server actions (rounds-web app/app/shelf-prep/actions.ts,
 //  app/app/step1/actions.ts); the phone calls the same rules as Postgres
-//  functions (supabase/drafts/20261214150000_shelf_client_rpcs.sql):
+//  functions (supabase/migrations/20261214233946_shelf_client_rpcs.sql, live):
 //
 //    shelf_bank            published item ids/labels + the free-plan lock
 //    shelf_create_block    start a block (free-plan check, idempotent id)
