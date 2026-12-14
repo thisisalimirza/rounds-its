@@ -190,6 +190,10 @@ struct GameView: View {
                         .padding(.horizontal)
                         .padding(.top, 12)
 
+                    if isReview, gameSession.gameState == .playing {
+                        ReviewBanner(caseID: currentCase.id)
+                            .padding(.horizontal)
+                    }
                     if let plan = rxPlan, gameSession.gameState == .playing {
                         RxBanner(plan: plan)
                             .padding(.horizontal)

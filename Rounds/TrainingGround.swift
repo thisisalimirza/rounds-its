@@ -243,6 +243,17 @@ enum TrainingGround {
         return cal.dateComponents([.day], from: cal.startOfDay(for: Date()), to: cal.startOfDay(for: date)).day ?? 0
     }
 
+    /// "Missed 9 days ago": why a case is back. Shared by the hub, the
+    /// schedule screen and the review banner so they always agree.
+    static func missedLine(_ card: TrainingGroundScheduler.Card) -> String {
+        guard let lapse = card.state.lastLapseAt else { return "Coming back" }
+        switch -daysFromToday(to: lapse) {
+        case ..<1: return "Missed today"
+        case 1: return "Missed yesterday"
+        case let n: return "Missed \(n) days ago"
+        }
+    }
+
     // MARK: DEBUG sample data
 
     enum SampleData {
