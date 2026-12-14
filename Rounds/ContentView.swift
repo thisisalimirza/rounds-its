@@ -823,10 +823,6 @@ struct ContentView: View {
             .buttonStyle(.plain)
             .padding(.horizontal, 20)
 
-            // Reasoning Fingerprint + Rounds Rx (ReasoningViews.swift).
-            ReasoningProgressCard()
-                .padding(.horizontal, 20)
-
             Spacer()
         }
     }

@@ -7,8 +7,8 @@
 //  app/app/play/rx/RxView.tsx, components/game/RxCards.tsx), drawn in the
 //  app's newer style (lavender wash, frosted cards, blue → purple).
 //
-//  Entry point: `ReasoningProgressCard` on the Progress tab. It owns its own
-//  sheets, so ContentView only places it.
+//  Entry point: `ReasoningHubSection`, made to sit inside the Training Ground
+//  hub. Telemetry has no UI.
 //
 
 import SwiftUI
@@ -33,116 +33,152 @@ private func traitColors(_ key: TraitKey) -> [Color] {
 
 private func plural(_ n: Int, _ one: String, _ many: String) -> String { n == 1 ? one : many }
 
-// MARK: - Progress tab card
+// MARK: - Training Ground section
 
-/// Two rows on the Progress tab: your fingerprint, and today's Rx.
-struct ReasoningProgressCard: View {
+/// "Your reasoning": the one place these features show on the phone. Built to
+/// drop into the Training Ground hub (or any NavigationStack): one compact
+/// card with a one-line read of your style and today's Rx; the full
+/// fingerprint and the Rx page are one tap deeper (pushed, not sheets).
+///
+/// Shows nothing when both switches are off, while the first load runs, if it
+/// fails, or when the player has no plays yet.
+struct ReasoningHubSection: View {
     @State private var store = ReasoningStore.shared
-    @State private var sheet: ReasoningSheet?
-
-    enum ReasoningSheet: String, Identifiable {
-        case fingerprint, rx
-        var id: String { rawValue }
-    }
 
     var body: some View {
-        if ReasoningStore.fingerprintEnabled || ReasoningStore.rxEnabled {
-            VStack(spacing: 0) {
-                if ReasoningStore.fingerprintEnabled {
-                    row(icon: "touchid", colors: [.blue, .purple], title: "Reasoning fingerprint",
-                        subtitle: fingerprintLine) { sheet = .fingerprint }
+        // A container that always exists, so `.task` runs (and loads) even
+        // while there's nothing to show; empty, it takes no height.
+        VStack(spacing: 0) {
+            if ReasoningStore.fingerprintEnabled || ReasoningStore.rxEnabled,
+               let fp = store.fingerprint, fp.cases > 0 {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Your reasoning")
+                        .font(.system(.subheadline, design: .rounded).weight(.semibold))
+                    VStack(spacing: 0) {
+                        if fp.unlocked {
+                            unlockedRows(fp)
+                        } else {
+                            row(icon: "touchid", colors: [.blue, .purple],
+                                title: "Your reasoning style",
+                                subtitle: lockedLine(fp), chevron: false)
+                        }
+                    }
+                    .background(Color(.secondarySystemGroupedBackground),
+                                in: RoundedRectangle(cornerRadius: 18, style: .continuous))
                 }
-                if ReasoningStore.fingerprintEnabled && ReasoningStore.rxEnabled {
-                    Divider().padding(.leading, 60)
-                }
-                if ReasoningStore.rxEnabled {
-                    row(icon: "pills.fill", colors: [.purple, .pink], title: "Rounds Rx",
-                        subtitle: rxLine) { sheet = .rx }
-                }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Color.purple.opacity(0.15), lineWidth: 1))
-            .task { await store.refresh() }
-            .onAppear(perform: openFromLaunchArgument)
-            .sheet(item: $sheet, onDismiss: { Task { await store.refresh(force: true) } }) { which in
-                switch which {
-                case .fingerprint: FingerprintScreen()
-                case .rx: RxScreen()
-                }
+        }
+        .task { await store.refresh() }
+    }
+
+    @ViewBuilder
+    private func unlockedRows(_ fp: Fingerprint) -> some View {
+        let showFingerprint = ReasoningStore.fingerprintEnabled
+        let rxPlan = ReasoningStore.rxEnabled ? store.rx?.plan : nil
+        if showFingerprint {
+            NavigationLink { FingerprintContent() } label: {
+                row(icon: "touchid", colors: [.blue, .purple],
+                    title: fp.archetype.map { "\($0.emoji) \($0.name)" } ?? "Your reasoning style",
+                    subtitle: insightLine(fp))
             }
+            .buttonStyle(.plain)
+        }
+        if showFingerprint && rxPlan != nil { Divider().padding(.leading, 60) }
+        if let rx = store.rx, let plan = rxPlan {
+            NavigationLink { RxContent() } label: {
+                row(icon: "pills.fill", colors: [.purple, .pink],
+                    title: "Today's Rx: \(plan.name)",
+                    subtitle: rx.done >= RoundsRx.size
+                        ? "Done for today · \(rx.met) of \(RoundsRx.size) goals hit"
+                        : "\(rx.done) of \(RoundsRx.size) played")
+            }
+            .buttonStyle(.plain)
         }
     }
 
-    private var fingerprintLine: String {
-        guard let fp = store.fingerprint else { return "How you crack a case" }
-        if let a = fp.archetype { return "\(a.emoji) \(a.name)" }
-        let left = max(0, fp.unlockAt - fp.cases)
-        return "\(left) more \(plural(left, "case", "cases")) to reveal your style"
+    /// The one-line read: what to work on, else the archetype's tagline.
+    private func insightLine(_ fp: Fingerprint) -> String {
+        if let g = fp.growth { return "Level up: \(g.label)" }
+        return fp.archetype?.tagline ?? "From \(fp.cases.formatted()) cases"
     }
 
-    private var rxLine: String {
-        guard let rx = store.rx else { return RoundsRx.blurb }
-        if let plan = rx.plan { return "\(plan.emoji) \(plan.name) · \(rx.done) of \(RoundsRx.size) played" }
-        return RoundsRx.blurb
+    private func lockedLine(_ fp: Fingerprint) -> String {
+        let left = max(0, fp.unlockAt - fp.cases)
+        return "\(left) more \(plural(left, "case", "cases")) to reveal it"
     }
 
     private func row(icon: String, colors: [Color], title: String, subtitle: String,
-                     action: @escaping () -> Void) -> some View {
-        Button {
-            UIImpactFeedbackGenerator(style: .light).impactOccurred()
-            action()
-        } label: {
-            HStack(spacing: 12) {
-                RoundedRectangle(cornerRadius: 11, style: .continuous)
-                    .fill(LinearGradient(colors: colors, startPoint: .topLeading, endPoint: .bottomTrailing))
-                    .frame(width: 36, height: 36)
-                    .overlay(Image(systemName: icon).font(.body.weight(.semibold)).foregroundStyle(.white))
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(title)
-                        .font(.system(.headline, design: .rounded))
-                        .foregroundStyle(.primary)
-                    Text(subtitle)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                }
-                Spacer(minLength: 0)
-                Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.tertiary)
+                     chevron: Bool = true) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: icon)
+                .font(.body.weight(.semibold))
+                .foregroundStyle(.white)
+                .frame(width: 32, height: 32)
+                .background(LinearGradient(colors: colors, startPoint: .topLeading, endPoint: .bottomTrailing),
+                            in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(.system(.headline, design: .rounded)).foregroundStyle(.primary)
+                Text(subtitle).font(.caption).foregroundStyle(.secondary).lineLimit(1)
             }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 10)
-            .contentShape(Rectangle())
+            Spacer(minLength: 0)
+            if chevron {
+                Image(systemName: "chevron.right").font(.caption).foregroundStyle(.tertiary)
+            }
         }
-        .buttonStyle(.plain)
-    }
-
-    #if DEBUG
-    /// Once per launch, so closing the sheet doesn't reopen it.
-    private static var openedFromLaunchArgument = false
-    #endif
-
-    /// DEBUG screenshots: `-openFingerprint` / `-openRx`.
-    private func openFromLaunchArgument() {
-        #if DEBUG
-        guard !Self.openedFromLaunchArgument else { return }
-        Self.openedFromLaunchArgument = true
-        let args = ProcessInfo.processInfo.arguments
-        if args.contains("-openFingerprint") { sheet = .fingerprint }
-        if args.contains("-openRx") { sheet = .rx }
-        #endif
+        .padding(16)
+        .contentShape(Rectangle())
     }
 }
+
+#if DEBUG
+/// Screenshot stand-in for the hub until Training Ground lands:
+/// a grouped page with the section, inside a NavigationStack.
+struct ReasoningHubPreview: View {
+    @Environment(\.dismiss) private var dismiss
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(spacing: 16) {
+                    RoundedRectangle(cornerRadius: 18, style: .continuous)
+                        .fill(Color(.secondarySystemGroupedBackground))
+                        .frame(height: 140)
+                        .overlay(Text("Training Ground: due today").foregroundStyle(.secondary))
+                    ReasoningHubSection()
+                }
+                .padding()
+            }
+            .background(Color(.systemGroupedBackground))
+            .navigationTitle("Training Ground")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .navigationBarTrailing) { Button("Done") { dismiss() } } }
+        }
+    }
+}
+#endif
 
 // MARK: - Fingerprint screen
 
 struct FingerprintScreen: View {
     @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            FingerprintContent()
+                .toolbar { CloseToolbarItem { dismiss() } }
+        }
+    }
+}
+
+/// The fingerprint page body, usable inside any NavigationStack (its own
+/// sheet, or pushed from the Training Ground section).
+struct FingerprintContent: View {
+    @Environment(\.dismiss) private var dismiss
     @State private var store = ReasoningStore.shared
     @State private var showingRx = false
 
     var body: some View {
-        NavigationStack {
             ZStack {
                 GateBackground()
                 ScrollView {
@@ -165,10 +201,8 @@ struct FingerprintScreen: View {
             }
             .navigationTitle("Reasoning fingerprint")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { CloseToolbarItem { dismiss() } }
             .navigationDestination(isPresented: $showingRx) { RxContent() }
             .task { await store.refresh() }
-        }
     }
 
     private func lockedCard(_ fp: Fingerprint) -> some View {
