@@ -51,6 +51,7 @@ struct ContentView: View {
     @State private var showingCalculators = false
     @State private var showingDifferential = false
     @State private var showingIllnessScripts = false
+    @State private var showingShelfPrep = Shelf.usesSampleData
     @State private var showingWeakSpots = false
     /// Opens at launch with sample data under `-trainingGroundSample` (DEBUG).
     @State private var showingTrainingGround = TrainingGround.isSampleMode
@@ -371,6 +372,9 @@ struct ContentView: View {
             }
             .sheet(isPresented: $showingIllnessScripts) {
                 IllnessScriptsView()
+            }
+            .fullScreenCover(isPresented: $showingShelfPrep) {
+                ShelfPrepHomeView()
             }
             // Tapped "script ready" notification: open that script.
             .sheet(item: Binding(
@@ -752,6 +756,16 @@ struct ContentView: View {
                     colors: [.blue, .indigo],
                     available: true
                 ) { showingIllnessScripts = true }
+
+                if Shelf.isEnabled {
+                    PracticeToolCard(
+                        icon: "list.bullet.clipboard.fill",
+                        title: "Question Banks",
+                        subtitle: "Shelf and Step 1 practice blocks, with an explanation for every choice",
+                        colors: [.blue, .purple],
+                        available: true
+                    ) { showingShelfPrep = true }
+                }
 
                 PracticeToolCard(
                     icon: "cross.case.fill",
