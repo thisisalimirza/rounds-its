@@ -112,6 +112,8 @@ final class ProgressSyncManager {
         // Finished cases go first, through the server's own record_case_play
         // (see CasePlayRecorder for the full ordering contract).
         await CasePlayRecorder.shared.flush()
+        // Training Ground reviews (case_reviews); quiet if the table is missing.
+        await TrainingReviewLog.shared.flush()
 
         do {
             // While a case is still queued, don't push counters: sync_progress
@@ -160,6 +162,7 @@ final class ProgressSyncManager {
         pushedSignatures.removeAll()
         lastSyncedAt = nil
         CasePlayRecorder.shared.reset()
+        TrainingReviewLog.shared.reset()
         // Per-player switches kept outside SwiftData.
         for key in ["connectionsLastPlayDate", "dailyCasesPlayed", "differentialFreeUsesUsed"] {
             UserDefaults.standard.removeObject(forKey: key)
@@ -552,6 +555,9 @@ final class ProgressSyncManager {
               let userID = AccountManager.shared.authUserID else { return }
         let uid = userID.uuidString
         let client = AccountManager.shared.supabase
+
+        // Training Ground reviews made on the web or another device.
+        await TrainingReviewLog.shared.pull()
 
         // A pull follows a sign-in, which means the account under us may have
         // changed. The cached counts were reconciled against the previous id,

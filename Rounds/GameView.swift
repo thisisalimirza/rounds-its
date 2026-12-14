@@ -93,6 +93,12 @@ struct GameView: View {
     /// replay screen promises "Your score won't be recorded", and the web
     /// treats replays the same way). It used to count in full.
     let isPractice: Bool
+    /// A Training Ground review: practice (nothing above is recorded) whose
+    /// grade goes to the review log, and whose swipe-up plays the next due
+    /// case for free (reviews never count against FreeRandomPlays).
+    let isReview: Bool
+    /// "Back in N days" after a review.
+    @State private var reviewBackInDays: Int?
     let onRequestNextCase: ((CaseContext, UUID) -> MedicalCase?)?
 
     /// `p_play_mode` for record_case_play, matching the web's names.
@@ -114,9 +120,11 @@ struct GameView: View {
         isDailyCase: Bool = false,
         caseContext: CaseContext = .random,
         onRequestNextCase: ((CaseContext, UUID) -> MedicalCase?)? = nil,
-        isPractice: Bool = false
+        isPractice: Bool = false,
+        isReview: Bool = false
     ) {
-        self.isPractice = isPractice
+        self.isPractice = isPractice || isReview
+        self.isReview = isReview
         _currentCase = State(initialValue: medicalCase)
         _gameSession = State(initialValue: GameSession(caseID: medicalCase.id))
         _isDailyCase = State(initialValue: isDailyCase)
@@ -248,7 +256,7 @@ struct GameView: View {
             }
         }
         .animation(.spring(response: 0.3, dampingFraction: 0.8), value: isEnteringDiagnosis)
-        .navigationTitle("Rounds")
+        .navigationTitle(isReview ? "Training Ground" : "Rounds")
         .navigationBarTitleDisplayMode(.inline)
         .overlay(
             ConfettiView(isActive: $showConfetti)
@@ -291,10 +299,12 @@ struct GameView: View {
         .sheet(isPresented: $showingPaywall) {
             RoundsPaywallView()
         }
-        .alert("Great job!", isPresented: $showNoMoreCasesAlert) {
+        .alert(isReview ? "All caught up" : "Great job!", isPresented: $showNoMoreCasesAlert) {
             Button("OK") { }
         } message: {
-            Text("You've completed all available cases. Try a random case to keep practicing!")
+            Text(isReview
+                 ? "That's every case due today. They'll come back just before you'd forget them."
+                 : "You've completed all available cases. Try a random case to keep practicing!")
         }
         .sheet(isPresented: $showingLevelUp) {
             if let level = newLevel {
@@ -489,6 +499,15 @@ struct GameView: View {
                 }
             }
             
+            if isReview, let days = reviewBackInDays {
+                Label(days == 1 ? "Back tomorrow" : "Back in \(days) days", systemImage: "calendar.badge.clock")
+                    .font(.system(.subheadline, design: .rounded).weight(.semibold))
+                    .padding(.horizontal, 12).padding(.vertical, 6)
+                    .background(Color.purple.opacity(0.12), in: Capsule())
+                    .foregroundStyle(.purple)
+                    .accessibilityLabel(days == 1 ? "This case comes back tomorrow" : "This case comes back in \(days) days")
+            }
+
             // "Why did I miss that?" / "Why did I get it?", as on the web.
             if !isPractice {
                 CaseDebriefCard(caseID: currentCase.id, entryID: finishedEntryID,
@@ -497,8 +516,9 @@ struct GameView: View {
             }
 
             // Study nudge: for losses, surface the case history + quick resource links
-            // immediately while the learning moment is hot.
-            if gameSession.gameState != .won {
+            // immediately while the learning moment is hot. (Practice plays
+            // aren't added to Case History, so they don't say so.)
+            if gameSession.gameState != .won && !isPractice {
                 studyNudgeCard
             }
 
@@ -745,8 +765,9 @@ struct GameView: View {
         // The next case is a random or library case: Pro, or one of a free
         // player's daily random plays (FreeRandomPlays). Swiping up used to
         // hand free players unlimited cases.
+        // Training Ground reviews are free for everyone and skip that gate.
         let isPro = SubscriptionManager.shared.isProUser
-        guard FreeRandomPlays.canPlay(isPro: isPro) else {
+        guard isReview || FreeRandomPlays.canPlay(isPro: isPro) else {
             snapBack()
             showingPaywall = true
             return
@@ -757,7 +778,7 @@ struct GameView: View {
             showNoMoreCasesAlert = true
             return
         }
-        FreeRandomPlays.recordPlay(isPro: isPro)
+        if !isReview { FreeRandomPlays.recordPlay(isPro: isPro) }
 
         isTransitioning = true
         HapticManager.shared.swipeTransitionStart()
@@ -807,6 +828,7 @@ struct GameView: View {
     /// The next case after a swipe is never the daily.
     private func markAsRegularCase() {
         finishedEntryID = nil
+        reviewBackInDays = nil
         isDailyCase = false
         if caseContext == .daily { caseContext = .random }
     }
@@ -907,6 +929,13 @@ struct GameView: View {
     }
     
     private func updateStats(won: Bool) {
+        if isReview {
+            let hints = won ? gameSession.hintsRevealedAtWin : gameSession.hintsRevealed
+            reviewBackInDays = TrainingGround.recordReview(
+                caseID: currentCase.id, won: won, guessCount: gameSession.guesses.count,
+                hintsUsed: hints, context: modelContext)
+            return
+        }
         if isPractice {
             AnalyticsManager.shared.track("practice_replay_finished", properties: [
                 "case_id": currentCase.id.uuidString, "won": won,

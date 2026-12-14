@@ -51,6 +51,8 @@ struct ContentView: View {
     @State private var showingDifferential = false
     @State private var showingIllnessScripts = false
     @State private var showingWeakSpots = false
+    /// Opens at launch with sample data under `-trainingGroundSample` (DEBUG).
+    @State private var showingTrainingGround = TrainingGround.isSampleMode
     @State private var showingInviteRedeem = false
     @State private var inviteCodeToRedeem: String?
     @State private var showingSecureAccount = false
@@ -359,6 +361,9 @@ struct ContentView: View {
             }
             .sheet(isPresented: $showingWeakSpots) {
                 WeakSpotsView()
+            }
+            .sheet(isPresented: $showingTrainingGround) {
+                TrainingGroundView()
             }
             .sheet(isPresented: $showingIllnessScripts) {
                 IllnessScriptsView()
@@ -783,22 +788,30 @@ struct ContentView: View {
                         showingStats = true
                     }
 
-                    EnhancedFeatureCard(
-                        icon: "list.bullet.clipboard.fill",
-                        title: "Study Plan",
-                        color: .indigo,
-                        isLocked: !subscriptionManager.isProUser
-                    ) {
-                        if subscriptionManager.isProUser {
-                            showingCategoryAnalytics = true
-                        } else {
-                            showingPaywall = true
+                    // With the Training Ground on, Study Plan lives inside it.
+                    if !TrainingGround.isEnabled {
+                        EnhancedFeatureCard(
+                            icon: "list.bullet.clipboard.fill",
+                            title: "Study Plan",
+                            color: .indigo,
+                            isLocked: !subscriptionManager.isProUser
+                        ) {
+                            if subscriptionManager.isProUser {
+                                showingCategoryAnalytics = true
+                            } else {
+                                showingPaywall = true
+                            }
                         }
                     }
                 }
             }
             .padding(.horizontal, 20)
 
+            // Training Ground: due reviews, Weak Spots, Study Plan, Past Cases.
+            if TrainingGround.isEnabled {
+                TrainingGroundCard { showingTrainingGround = true }
+                    .padding(.horizontal, 20)
+            } else {
             // Weak Spots — universal review of everything missed
             Button {
                 UIImpactFeedbackGenerator(style: .light).impactOccurred()
@@ -825,6 +838,7 @@ struct ContentView: View {
             }
             .buttonStyle(.plain)
             .padding(.horizontal, 20)
+            }
 
             Spacer()
         }
