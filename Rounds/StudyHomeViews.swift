@@ -5,7 +5,7 @@
 //  The study bits on the home tabs, kept small so the app doesn't feel busy:
 //    • StreakStudyLine: one quiet line inside the Progress tab's streak card,
 //      today's goal ring (3 a day, as on the web) and, only when an exam date
-//      is set, the days left.
+//      is set, the days left ("42 days to Step 1").
 //    • AssignmentsHomeRow: one slim row on the Play tab, shown only when the
 //      student's faculty assigned something. Opens the list.
 //
@@ -45,7 +45,7 @@ struct StreakStudyLine: View {
                          : "\(done) of \(StudyProfileStore.dailyGoal) today")
                     if let days = store.daysUntilExam {
                         Text("·").foregroundStyle(.tertiary)
-                        Text(days == 0 ? "Exam day" : "\(days) \(days == 1 ? "day" : "days") to exam")
+                        Text(days == 0 ? "\(store.targetExam?.name ?? "Exam") day" : "\(days) \(days == 1 ? "day" : "days") to \(examName)")
                     }
                     Spacer(minLength: 0)
                 }
@@ -68,10 +68,13 @@ struct StreakStudyLine: View {
         }
     }
 
+    /// "Step 1", "Step 2 CK", or "exam" when no exam is chosen.
+    private var examName: String { store.targetExam?.name ?? "exam" }
+
     private var accessibilityText: String {
         var parts = ["Daily goal: \(done) of \(StudyProfileStore.dailyGoal) cases today"]
         if let days = store.daysUntilExam {
-            parts.append(days == 0 ? "Exam day" : "\(days) days until your exam")
+            parts.append(days == 0 ? "\(store.targetExam?.name ?? "Exam") day" : "\(days) days until \(examName)")
         }
         return parts.joined(separator: ". ")
     }

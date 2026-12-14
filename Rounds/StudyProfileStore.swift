@@ -7,8 +7,10 @@
 //
 //  | What                         | Server                                   | Web                                  |
 //  |------------------------------|------------------------------------------|--------------------------------------|
-//  | Exam date + countdown        | `profiles.exam_date` (date)              | profile form, home greeting line     |
-//  | Target score                 | `profiles.target_score` (1–300)          | profile form                         |
+//  | Target exam                  | `profiles.target_exam` (step1 / step2ck) | profile form                         |
+//  | Exam date + countdown        | `profiles.exam_date` (date of that exam) | profile form, home greeting line     |
+//  | Step 1 goal (pass/fail exam) | `profiles.target_epc` (NBME EPC, 1–100)  | profile form                         |
+//  | Step 2 CK goal               | `profiles.target_score` (1–300)          | profile form                         |
 //  | Show me in community activity| `profiles.show_in_activity`              | profile form                         |
 //  | Include me in research       | `profiles.research_opt_out` (inverted)   | profile form                         |
 //  | Count me in my class report  | `set_cohort_reporting(p_on)` RPC         | Settings → School                    |
@@ -27,6 +29,18 @@ import SwiftData
 import Supabase
 
 /// One assignment from the student's faculty, as `my_faculty_assignments` returns it.
+/// The exam a player is preparing for (`profiles.target_exam`).
+enum TargetExam: String, CaseIterable, Identifiable, Sendable {
+    case step1, step2ck
+    var id: String { rawValue }
+    var name: String { self == .step1 ? "Step 1" : "Step 2 CK" }
+    /// Step 1 is pass/fail, so its goal is a practice-exam percent correct;
+    /// Step 2 CK has a three-digit score.
+    var goalRange: ClosedRange<Int> { self == .step1 ? 1...100 : 1...300 }
+    /// On average, about this NBME EPC is what it takes to pass Step 1.
+    static let step1PassingEPC = 61
+}
+
 struct FacultyAssignment: Identifiable, Equatable, Sendable {
     enum Kind: String, Sendable { case `case`, topic }
     /// Worked out by the server from `case_history`: played on or before the
@@ -54,11 +68,15 @@ final class StudyProfileStore {
 
     // MARK: - State
 
-    /// `YYYY-MM-DD`, or nil when not set.
+    /// `profiles.target_exam`, or nil when not chosen.
+    private(set) var targetExam: TargetExam?
+    /// `YYYY-MM-DD`, the date of the target exam, or nil when not set.
     private(set) var examDate: String?
+    /// `profiles.target_epc`: Step 1 goal, NBME practice exam percent correct.
+    private(set) var targetEPC: Int?
     /// `profiles.cohort_reporting`; the column defaults to true.
     private(set) var countedInClass = true
-    /// `profiles.target_score`, 1–300, or nil.
+    /// `profiles.target_score`: Step 2 CK goal, 1–300, or nil.
     private(set) var targetScore: Int?
     /// `profiles.show_in_activity`; the column defaults to true.
     private(set) var showInActivity = true
@@ -106,6 +124,20 @@ final class StudyProfileStore {
 
     /// Days until the exam on the player's calendar, or nil when unset or past.
     var daysUntilExam: Int? { Self.daysUntil(examDate, today: LocalDay.key()) }
+
+    /// The goal that belongs to the target exam.
+    var currentGoal: Int? {
+        switch targetExam {
+        case .step1: return targetEPC
+        case .step2ck: return targetScore
+        case nil: return nil
+        }
+    }
+
+    /// "Aiming for 65% on NBME practice exams" / "Aiming for 250".
+    static func goalLabel(_ goal: Int, exam: TargetExam) -> String {
+        exam == .step1 ? "Aiming for \(goal)% on NBME practice exams" : "Aiming for \(goal)"
+    }
 
     var openAssignmentCount: Int { assignments.filter { $0.status == .open }.count }
 
@@ -169,7 +201,9 @@ final class StudyProfileStore {
     }
 
     private struct ProfileRow: Decodable, Sendable {
+        let target_exam: String?
         let exam_date: String?
+        let target_epc: Int?
         let cohort_reporting: Bool?
         let target_score: Int?
         let show_in_activity: Bool?
@@ -180,12 +214,14 @@ final class StudyProfileStore {
         do {
             let rows: [ProfileRow] = try await supabase
                 .from("profiles")
-                .select("exam_date, cohort_reporting, target_score, show_in_activity")
+                .select("target_exam, exam_date, target_epc, cohort_reporting, target_score, show_in_activity")
                 .eq("id", value: uid.uuidString)
                 .limit(1)
                 .execute()
                 .value
+            targetExam = rows.first?.target_exam.flatMap(TargetExam.init(rawValue:))
             examDate = rows.first?.exam_date
+            targetEPC = rows.first?.target_epc
             countedInClass = rows.first?.cohort_reporting != false
             targetScore = rows.first?.target_score
             showInActivity = rows.first?.show_in_activity != false
@@ -266,7 +302,9 @@ final class StudyProfileStore {
     /// Forget the previous account's answers (sign-out, account switch).
     func reset() {
         if isSample { return }
+        targetExam = nil
         examDate = nil
+        targetEPC = nil
         countedInClass = true
         targetScore = nil
         showInActivity = true
@@ -279,53 +317,66 @@ final class StudyProfileStore {
     // MARK: - Writing (same columns and RPC as the web)
 
     enum SaveError: LocalizedError {
-        case notSignedIn, noProfile, badScore
+        case notSignedIn, noProfile, badGoal(TargetExam)
         var errorDescription: String? {
             switch self {
-            case .badScore: return "Enter a score between 1 and 300."
+            case .badGoal(.step1): return "Enter a percent between 1 and 100."
+            case .badGoal(.step2ck): return "Enter a score between 1 and 300."
             case .notSignedIn: return "Save your progress to an account first."
             case .noProfile: return "We couldn't find your profile. Please try again."
             }
         }
     }
 
-    private struct ExamRow: Decodable, Sendable { let exam_date: String? }
-
-    /// Writes `profiles.exam_date` (nil clears it), as the web's profile form does.
-    func saveExamDate(_ day: String?) async throws {
-        if isSample { examDate = day; return }
-        guard canEdit, let uid = account.authUserID else { throw SaveError.notSignedIn }
-        // An explicit null, so clearing the date really clears it.
-        let value: AnyJSON = day.map { .string($0) } ?? .null
-        let rows: [ExamRow] = try await supabase
-            .from("profiles")
-            .update(["exam_date": value])
-            .eq("id", value: uid.uuidString)
-            .select("exam_date")
-            .execute()
-            .value
-        guard let row = rows.first else { throw SaveError.noProfile }
-        examDate = row.exam_date
-        AnalyticsManager.shared.track("exam_date_saved", properties: ["has_date": row.exam_date != nil])
+    private struct PlanRow: Decodable, Sendable {
+        let target_exam: String?
+        let exam_date: String?
+        let target_epc: Int?
+        let target_score: Int?
     }
 
-    private struct ScoreRow: Decodable, Sendable { let target_score: Int? }
-
-    /// Writes `profiles.target_score` (nil clears it). Same 1–300 rule as the web.
-    func saveTargetScore(_ score: Int?) async throws {
-        if let score, !(1...300).contains(score) { throw SaveError.badScore }
-        if isSample { targetScore = score; return }
+    /// Saves the exam plan in one update: which exam, its date, and the goal
+    /// that fits it (`target_epc` for Step 1, `target_score` for Step 2 CK).
+    /// The other exam's goal is left alone, so switching back keeps it.
+    /// Passing nil for `exam` removes the whole plan.
+    func saveExamPlan(exam: TargetExam?, date: String?, goal: Int?) async throws {
+        if let exam, let goal, !exam.goalRange.contains(goal) { throw SaveError.badGoal(exam) }
+        var update: [String: AnyJSON] = [
+            "target_exam": exam.map { .string($0.rawValue) } ?? .null,
+            // Explicit nulls, so clearing really clears.
+            "exam_date": date.map { .string($0) } ?? .null,
+        ]
+        switch exam {
+        case .step1: update["target_epc"] = goal.map { .integer($0) } ?? .null
+        case .step2ck: update["target_score"] = goal.map { .integer($0) } ?? .null
+        case nil:
+            update["target_epc"] = .null
+            update["target_score"] = .null
+        }
+        if isSample {
+            targetExam = exam; examDate = date
+            if exam == .step1 || exam == nil { targetEPC = exam == nil ? nil : goal }
+            if exam == .step2ck || exam == nil { targetScore = exam == nil ? nil : goal }
+            return
+        }
         guard canEdit, let uid = account.authUserID else { throw SaveError.notSignedIn }
-        let value: AnyJSON = score.map { .integer($0) } ?? .null
-        let rows: [ScoreRow] = try await supabase
+        let rows: [PlanRow] = try await supabase
             .from("profiles")
-            .update(["target_score": value])
+            .update(update)
             .eq("id", value: uid.uuidString)
-            .select("target_score")
+            .select("target_exam, exam_date, target_epc, target_score")
             .execute()
             .value
         guard let row = rows.first else { throw SaveError.noProfile }
+        targetExam = row.target_exam.flatMap(TargetExam.init(rawValue:))
+        examDate = row.exam_date
+        targetEPC = row.target_epc
         targetScore = row.target_score
+        AnalyticsManager.shared.track("exam_plan_saved", properties: [
+            "exam": row.target_exam ?? "none",
+            "has_date": row.exam_date != nil,
+            "has_goal": currentGoal != nil,
+        ])
     }
 
     private struct ActivityRow: Decodable, Sendable { let show_in_activity: Bool? }
@@ -381,9 +432,10 @@ final class StudyProfileStore {
     private func loadSample() {
         let cal = Calendar.current
         func day(_ offset: Int) -> String { LocalDay.key(cal.date(byAdding: .day, value: offset, to: Date()) ?? Date()) }
+        targetExam = .step1
         examDate = day(42)
+        targetEPC = 68
         countedInClass = true
-        targetScore = 250
         showInActivity = true
         researchOptOut = false
         serverTodayCount = 2

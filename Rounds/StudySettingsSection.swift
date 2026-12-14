@@ -4,7 +4,8 @@
 //
 //  Two Settings sections, using the same server columns and RPC as the web's
 //  profile and settings pages (see StudyProfileStore):
-//    Study:   exam date (with its countdown), target score, daily goal.
+//    Study:   your exam (Step 1 or Step 2 CK, its date and a goal that fits
+//             it), daily goal.
 //    Sharing: count me in my school's class report, show me in community
 //             activity, include my play in research.
 //
@@ -18,11 +19,9 @@ struct StudySettingsSection: View {
     let onSignIn: () -> Void
 
     @Query private var todayEntries: [CaseHistoryEntry]
-    @State private var showingExamDate = false
+    @State private var showingExamPlan = false
     @State private var togglePending = false
     @State private var errorMessage: String?
-    @State private var editingScore = false
-    @State private var scoreText = ""
 
     private var store: StudyProfileStore { StudyProfileStore.shared }
 
@@ -35,9 +34,6 @@ struct StudySettingsSection: View {
     var body: some View {
         Section {
             firstRow
-            if store.canEdit {
-                targetScoreRow
-            }
             dailyGoalRow
         } header: {
             Label("Study", systemImage: "graduationcap.fill")
@@ -68,14 +64,14 @@ struct StudySettingsSection: View {
     private var firstRow: some View {
         Group {
             if store.canEdit {
-                examDateRow
+                examPlanRow
             } else {
                 signInRow
             }
         }
         .task { await store.refresh() }
-        .sheet(isPresented: $showingExamDate) {
-            ExamDateSheet()
+        .sheet(isPresented: $showingExamPlan) {
+            ExamPlanSheet()
         }
         .alert("Couldn't save that", isPresented: Binding(
             get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })) {
@@ -85,38 +81,46 @@ struct StudySettingsSection: View {
         }
         #if DEBUG
         .onAppear {
-            if ProcessInfo.processInfo.arguments.contains("-examDatePreview") { showingExamDate = true }
+            if ProcessInfo.processInfo.arguments.contains("-examDatePreview") { showingExamPlan = true }
         }
         #endif
     }
 
     // MARK: - Rows
 
-    private var examDateRow: some View {
+    private var examPlanRow: some View {
         Button {
-            showingExamDate = true
+            showingExamPlan = true
         } label: {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Exam date")
+                    Text("Your exam")
                         .font(.body)
-                        .foregroundStyle(.primary)
+                        .foregroundStyle(Color.primary)
                     Text(examSubtitle)
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.secondary)
+                    if let exam = store.targetExam, let goal = store.currentGoal {
+                        Text(StudyProfileStore.goalLabel(goal, exam: exam))
+                            .font(.caption)
+                            .foregroundStyle(Color.secondary)
+                    }
                 }
                 Spacer()
-                Text(store.examDate == nil ? "Set" : "Change")
+                Text(store.targetExam == nil && store.examDate == nil ? "Set" : "Change")
                     .font(.caption)
                     .foregroundStyle(.blue)
             }
         }
-        .accessibilityIdentifier("settings.examDate")
+        .accessibilityIdentifier("settings.examPlan")
     }
 
     private var examSubtitle: String {
-        guard let day = store.examDate else { return "Not set. Adds a countdown to your streak card." }
-        let label = StudyProfileStore.longLabel(day)
+        let name = store.targetExam?.name
+        guard let day = store.examDate else {
+            return name.map { "\($0) · no date yet" } ?? "Not set. Adds a countdown and a goal."
+        }
+        let label = [name, StudyProfileStore.longLabel(day)].compactMap { $0 }.joined(separator: " · ")
         switch store.daysUntilExam {
         case .some(0): return "\(label) · Today. You've got this."
         case .some(let n): return "\(label) · \(n) \(n == 1 ? "day" : "days") to go"
@@ -163,53 +167,6 @@ struct StudySettingsSection: View {
             }
         }
         .accessibilityElement(children: .combine)
-    }
-
-    private var targetScoreRow: some View {
-        Button {
-            scoreText = store.targetScore.map(String.init) ?? ""
-            editingScore = true
-        } label: {
-            HStack {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Target score")
-                        .font(.body)
-                        .foregroundStyle(.primary)
-                    Text(store.targetScore.map { "Aiming for \($0)" } ?? "Not set")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-                Spacer()
-                Text(store.targetScore == nil ? "Set" : "Change")
-                    .font(.caption)
-                    .foregroundStyle(.blue)
-            }
-        }
-        .accessibilityIdentifier("settings.targetScore")
-        .alert("Target score", isPresented: $editingScore) {
-            TextField("e.g. 250", text: $scoreText)
-                .keyboardType(.numberPad)
-            Button("Save") { saveScore(scoreText) }
-            if store.targetScore != nil {
-                Button("Remove", role: .destructive) { saveScore("") }
-            }
-            Button("Cancel", role: .cancel) {}
-        } message: {
-            Text("Between 1 and 300.")
-        }
-    }
-
-    private func saveScore(_ text: String) {
-        let trimmed = text.trimmingCharacters(in: .whitespaces)
-        let score: Int? = trimmed.isEmpty ? nil : Int(trimmed)
-        if !trimmed.isEmpty && score == nil {
-            errorMessage = StudyProfileStore.SaveError.badScore.errorDescription
-            return
-        }
-        Task {
-            do { try await store.saveTargetScore(score) }
-            catch { errorMessage = (error as? LocalizedError)?.errorDescription ?? "Check your connection and try again." }
-        }
     }
 
     private var activityRow: some View {
@@ -278,13 +235,20 @@ struct StudySettingsSection: View {
     }
 }
 
-// MARK: - Exam date sheet
+// MARK: - Exam plan sheet
 
-struct ExamDateSheet: View {
+/// Which exam, when, and a goal that fits it. Step 1 is pass/fail, so its
+/// goal is an NBME practice-exam percent correct; Step 2 CK has a score.
+struct ExamPlanSheet: View {
     @Environment(\.dismiss) private var dismiss
+    @State private var exam: TargetExam = .step1
     @State private var date = Date()
+    @State private var hasDate = true
+    @State private var epcText = ""
+    @State private var scoreText = ""
     @State private var saving = false
     @State private var errorMessage: String?
+    @FocusState private var goalFocused: Bool
 
     private var store: StudyProfileStore { StudyProfileStore.shared }
 
@@ -298,12 +262,15 @@ struct ExamDateSheet: View {
         StudyProfileStore.daysUntil(LocalDay.key(date), today: LocalDay.key())
     }
 
+    private var goalText: Binding<String> { exam == .step1 ? $epcText : $scoreText }
+    private var typedGoal: Int? { Int(goalText.wrappedValue.trimmingCharacters(in: .whitespaces)) }
+
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 20) {
                     VStack(spacing: 6) {
-                        Text(pickedDays.map { $0 == 0 ? "Exam day" : "\($0) \($0 == 1 ? "day" : "days") to go" } ?? " ")
+                        Text(pickedDays.map { $0 == 0 ? "\(exam.name) day" : "\($0) \($0 == 1 ? "day" : "days") to \(exam.name)" } ?? " ")
                             .font(.system(.title2, design: .rounded).weight(.bold))
                             .foregroundStyle(LinearGradient(colors: [.blue, .purple], startPoint: .leading, endPoint: .trailing))
                             .monospacedDigit()
@@ -316,14 +283,27 @@ struct ExamDateSheet: View {
                     }
                     .padding(.top, 4)
 
-                    DatePicker("Exam date", selection: $date, in: range, displayedComponents: .date)
-                        .datePickerStyle(.graphical)
-                        .tint(.purple)
-                        .padding(8)
-                        .background(
-                            RoundedRectangle(cornerRadius: 20, style: .continuous)
-                                .fill(Color(.secondarySystemGroupedBackground))
-                        )
+                    Picker("Exam", selection: $exam) {
+                        ForEach(TargetExam.allCases) { Text($0.name).tag($0) }
+                    }
+                    .pickerStyle(.segmented)
+                    .accessibilityIdentifier("examPlan.exam")
+
+                    VStack(spacing: 0) {
+                        DatePicker("Exam date", selection: $date, in: range, displayedComponents: .date)
+                            .font(.system(.body, design: .rounded))
+                            .tint(.purple)
+                            .padding(.horizontal, 16)
+                            .padding(.vertical, 10)
+                        Divider().padding(.leading, 16)
+                        goalRow
+                    }
+                    .background(
+                        RoundedRectangle(cornerRadius: 16, style: .continuous)
+                            .fill(Color(.secondarySystemGroupedBackground))
+                    )
+
+                    goalNote
 
                     if let errorMessage {
                         Text(errorMessage)
@@ -332,46 +312,118 @@ struct ExamDateSheet: View {
                             .multilineTextAlignment(.center)
                     }
 
-                    GatePrimaryButton(title: "Save exam date", busyTitle: "Saving…",
+                    GatePrimaryButton(title: "Save", busyTitle: "Saving…",
                                       isBusy: saving, isEnabled: true) {
-                        save(LocalDay.key(date))
+                        save()
                     }
 
-                    if store.examDate != nil {
+                    if store.targetExam != nil || store.examDate != nil {
                         Button(role: .destructive) {
-                            save(nil)
+                            remove()
                         } label: {
-                            Text("Remove exam date")
+                            Text("Remove my exam")
                                 .font(.system(.subheadline, design: .rounded).weight(.semibold))
                         }
                         .disabled(saving)
                     }
                 }
                 .padding(20)
+                .animation(.snappy, value: exam)
             }
+            .scrollDismissesKeyboard(.interactively)
             .background(Color(.systemGroupedBackground))
-            .navigationTitle("Exam date")
+            .navigationTitle("Your exam")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
                 }
+                ToolbarItemGroup(placement: .keyboard) {
+                    Spacer()
+                    Button("Done") { goalFocused = false }
+                }
             }
         }
         .presentationDetents([.large])
-        .onAppear {
-            if let day = store.examDate, let existing = StudyProfileStore.localDate(day), range.contains(existing) {
-                date = existing
-            }
-        }
+        .onAppear(perform: fillFromStore)
     }
 
-    private func save(_ day: String?) {
+    private var goalRow: some View {
+        HStack {
+            Text(exam == .step1 ? "Target NBME EPC" : "Target score")
+                .font(.system(.body, design: .rounded))
+            Spacer()
+            TextField(exam == .step1 ? "e.g. 68" : "e.g. 250", text: goalText)
+                .keyboardType(.numberPad)
+                .multilineTextAlignment(.trailing)
+                .font(.system(.body, design: .rounded).weight(.semibold))
+                .monospacedDigit()
+                .frame(width: 70)
+                .focused($goalFocused)
+                .accessibilityIdentifier("examPlan.goal")
+            if exam == .step1 {
+                Text("%")
+                    .font(.system(.body, design: .rounded).weight(.semibold))
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
+    }
+
+    /// What the goal means for this exam, and for Step 1, how it compares
+    /// with the usual passing mark.
+    @ViewBuilder
+    private var goalNote: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if exam == .step1 {
+                Text("Step 1 is pass/fail, so set a goal for your NBME practice exams instead: the percent correct (EPC). On average, about \(TargetExam.step1PassingEPC)% is what it takes to pass.")
+                if let goal = typedGoal, TargetExam.step1.goalRange.contains(goal) {
+                    Label(goal >= TargetExam.step1PassingEPC ? "At or above the usual passing mark" : "Below the usual passing mark",
+                          systemImage: goal >= TargetExam.step1PassingEPC ? "checkmark.circle.fill" : "exclamationmark.circle.fill")
+                        .foregroundStyle(goal >= TargetExam.step1PassingEPC ? .green : .orange)
+                        .fontWeight(.semibold)
+                }
+            } else {
+                Text("Step 2 CK is scored. Set the three-digit score you're aiming for, between 1 and 300.")
+            }
+        }
+        .font(.system(.footnote, design: .rounded))
+        .foregroundStyle(.secondary)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 4)
+    }
+
+    private func fillFromStore() {
+        exam = store.targetExam ?? .step1
+        if let day = store.examDate, let existing = StudyProfileStore.localDate(day), range.contains(existing) {
+            date = existing
+        }
+        epcText = store.targetEPC.map(String.init) ?? ""
+        scoreText = store.targetScore.map(String.init) ?? ""
+    }
+
+    private func save() {
+        let trimmed = goalText.wrappedValue.trimmingCharacters(in: .whitespaces)
+        let goal: Int? = trimmed.isEmpty ? nil : Int(trimmed)
+        if !trimmed.isEmpty, goal.map({ exam.goalRange.contains($0) }) != true {
+            errorMessage = StudyProfileStore.SaveError.badGoal(exam).errorDescription
+            return
+        }
+        run { try await store.saveExamPlan(exam: exam, date: LocalDay.key(date), goal: goal) }
+    }
+
+    private func remove() {
+        run { try await store.saveExamPlan(exam: nil, date: nil, goal: nil) }
+    }
+
+    private func run(_ action: @escaping () async throws -> Void) {
+        goalFocused = false
         saving = true
         errorMessage = nil
         Task {
             do {
-                try await store.saveExamDate(day)
+                try await action()
                 UINotificationFeedbackGenerator().notificationOccurred(.success)
                 dismiss()
             } catch {
