@@ -2,11 +2,15 @@
 //  ShelfPrepHomeView.swift
 //  Rounds
 //
-//  Shelf Prep and Step 1 Prep, opened from the Practice tab. One screen with
-//  a switch between the two, as the web has /app/shelf-prep and /app/step1
+//  "Question Banks", opened from one card on the Practice tab: Shelf Prep and
+//  Step 1 Prep behind a switch, as the web has /app/shelf-prep and /app/step1
 //  (ShelfLanding.tsx, Step1Landing.tsx). Free accounts get one sample block
 //  (up to 10 items) per clerkship or Step 1 discipline; Rounds Pro is
 //  unlimited. The server decides who is free, as on the web.
+//
+//  Layout rule: a short summary first, details one tap deeper. The landing
+//  shows what to practice next; stats, drills and past blocks live on the
+//  progress screen.
 //
 
 import SwiftUI
@@ -17,6 +21,8 @@ enum ShelfStartOutcome {
     case started(String)
     case failed(String, upgrade: Bool)
 }
+
+enum QuestionBankPage: Hashable { case shelfProgress, step1Progress }
 
 // MARK: - Hub
 
@@ -33,10 +39,10 @@ struct ShelfPrepHomeView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 18) {
+                VStack(alignment: .leading, spacing: 20) {
                     Picker("Exam", selection: $exam) {
-                        Text("Shelf Prep").tag(ShelfExam.shelf)
-                        Text("Step 1 Prep").tag(ShelfExam.step1)
+                        Text("Shelf").tag(ShelfExam.shelf)
+                        Text("Step 1").tag(ShelfExam.step1)
                     }
                     .pickerStyle(.segmented)
                     #if DEBUG
@@ -46,15 +52,15 @@ struct ShelfPrepHomeView: View {
                     }
                     #endif
                     switch exam {
-                    case .shelf: ShelfLandingView(model: shelf, open: { route = ShelfBlockRoute(id: $0) }, upgrade: { showPaywall = true })
-                    case .step1: Step1LandingView(model: step1, open: { route = ShelfBlockRoute(id: $0) }, upgrade: { showPaywall = true })
+                    case .shelf: ShelfLandingView(model: shelf, open: openBlock, upgrade: { showPaywall = true })
+                    case .step1: Step1LandingView(model: step1, open: openBlock, upgrade: { showPaywall = true })
                     }
                 }
                 .padding(.horizontal, 18)
                 .padding(.bottom, 24)
             }
             .background(Color(.systemGroupedBackground))
-            .navigationTitle(exam == .shelf ? "Shelf Prep" : "Step 1 Prep")
+            .navigationTitle("Question Banks")
             .navigationBarTitleDisplayMode(.large)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -64,11 +70,17 @@ struct ShelfPrepHomeView: View {
             }
             .safeAreaInset(edge: .bottom) {
                 switch exam {
-                case .shelf: ShelfStartBar(model: shelf, open: { route = ShelfBlockRoute(id: $0) }, upgrade: { showPaywall = true })
-                case .step1: Step1StartBar(model: step1, open: { route = ShelfBlockRoute(id: $0) }, upgrade: { showPaywall = true })
+                case .shelf: ShelfStartBar(model: shelf, open: openBlock, upgrade: { showPaywall = true })
+                case .step1: Step1StartBar(model: step1, open: openBlock, upgrade: { showPaywall = true })
                 }
             }
             .refreshable { await refresh() }
+            .navigationDestination(for: QuestionBankPage.self) { page in
+                switch page {
+                case .shelfProgress: ShelfProgressScreen(model: shelf, open: openBlock, upgrade: { showPaywall = true })
+                case .step1Progress: Step1ProgressScreen(model: step1, open: openBlock)
+                }
+            }
         }
         .task { await refresh() }
         .onChange(of: exam) { _, _ in Task { await refresh() } }
@@ -82,6 +94,8 @@ struct ShelfPrepHomeView: View {
             RoundsPaywallView()
         }
     }
+
+    private func openBlock(_ id: String) { route = ShelfBlockRoute(id: id) }
 
     private func refresh() async {
         switch exam {
@@ -216,50 +230,64 @@ struct ShelfLandingView: View {
     @Bindable var model: ShelfLandingModel
     let open: (String) -> Void
     let upgrade: () -> Void
+    @State private var showOptions = false
+    @State private var showDrill = false
 
     var body: some View {
         if !model.loaded {
             loadingOrError
         } else {
-            VStack(alignment: .leading, spacing: 18) {
-                Text("Exam-style blocks for every clerkship, with explanations for every choice.")
-                    .font(.subheadline).foregroundStyle(.secondary)
-                ShelfStatHeader(used: model.totals.used, total: model.totals.total, attempts: model.totals.attempts, correct: model.totals.correct)
+            VStack(alignment: .leading, spacing: 20) {
+                if let b = model.blocks.first(where: { $0.status != "completed" }) {
+                    ShelfResumeCard(title: (ShelfCatalog.clerkship(b.clerkship)?.label ?? b.clerkship) + (b.kind == "drill" ? " drill" : ""),
+                                    block: b) { open(b.id) }
+                }
 
-                LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
-                    ForEach(ShelfCatalog.clerkships) { c in
-                        ShelfAreaCard(ring: c.short, title: c.label, progress: model.progress[c.key] ?? ShelfProgress(),
-                                      selected: model.selected == c.key) {
-                            model.selected = c.key
-                            model.error = nil
+                VStack(alignment: .leading, spacing: 10) {
+                    ShelfSectionTitle("Clerkship")
+                    LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
+                        ForEach(ShelfCatalog.clerkships) { c in
+                            ShelfAreaTile(ring: c.short, title: c.label, progress: model.progress[c.key] ?? ShelfProgress(),
+                                          selected: model.selected == c.key) {
+                                model.selected = c.key
+                                model.error = nil
+                            }
                         }
                     }
                 }
 
-                drillCard
+                ShelfSetupCard(title: ShelfCatalog.clerkship(model.selected)?.label ?? "",
+                               blurb: ShelfCatalog.clerkship(model.selected)?.blurb ?? "",
+                               mode: $model.mode,
+                               summary: ShelfSetupCard.summary(n: model.n, filters: model.filters),
+                               freeNote: model.locked ? "Free: one \(ShelfCatalog.freeBlockSize)-question block per clerkship" : nil,
+                               error: model.error, upgrade: upgrade) { showOptions = true }
 
-                ShelfCard {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("New block").font(.caption).foregroundStyle(.secondary)
-                        Text(ShelfCatalog.clerkship(model.selected)?.label ?? "")
-                            .font(.system(.title2, design: .rounded).weight(.bold))
-                        Text(ShelfCatalog.clerkship(model.selected)?.blurb ?? "")
-                            .font(.subheadline).foregroundStyle(.secondary)
-                    }
-                    if model.locked {
-                        Label("Free: one \(ShelfCatalog.freeBlockSize)-question block per clerkship", systemImage: "graduationcap.fill")
-                            .font(.system(.caption, design: .rounded).weight(.semibold))
-                            .foregroundStyle(.purple)
-                            .padding(.horizontal, 10).padding(.vertical, 6)
-                            .background(Capsule().fill(Color.purple.opacity(0.12)))
-                    }
-                    ShelfBlockOptions(mode: $model.mode, filters: $model.filters, count: $model.count, progress: model.current, cap: model.cap)
-                    if let e = model.error { ShelfErrorBanner(text: e.text, upgrade: e.upgrade, onUpgrade: upgrade) }
-                    Text("Every question is written by the Rounds team, one best answer, A to E.")
-                        .font(.caption).foregroundStyle(.secondary)
+                // Drills appear once the player has answered enough to have weak spots.
+                if model.drill.ready {
+                    ShelfLinkRow(icon: "scope", tint: .red, title: "Drill your weak spots",
+                                 subtitle: model.drill.weakest.map(\.topic).joined(separator: ", ")) { showDrill = true }
                 }
 
-                pastBlocks
+                if model.totals.attempts > 0 || !model.blocks.isEmpty {
+                    NavigationLink(value: QuestionBankPage.shelfProgress) {
+                        ShelfLinkLabel(icon: "chart.bar.fill", tint: .blue, title: "Your progress",
+                                       subtitle: ShelfLinkLabel.progressLine(model.totals, blocks: model.blocks.count))
+                    }
+                    .buttonStyle(PressableButtonStyle())
+                }
+            }
+            .sheet(isPresented: $showOptions) {
+                ShelfOptionsSheet(title: "Block options") {
+                    ShelfBlockOptions(mode: $model.mode, filters: $model.filters, count: $model.count,
+                                      progress: model.current, cap: model.cap, showMode: false)
+                }
+            }
+            .sheet(isPresented: $showDrill) {
+                ShelfOptionsSheet(title: "Weak-spot drills") {
+                    ShelfDrillPanel(model: model, open: { id in showDrill = false; open(id) },
+                                    upgrade: { showDrill = false; upgrade() })
+                }
             }
         }
     }
@@ -273,86 +301,92 @@ struct ShelfLandingView: View {
             ProgressView().frame(maxWidth: .infinity).padding(.top, 60)
         }
     }
+}
 
-    private var drillCard: some View {
+/// The web's drill card: opt in, see the weakest topics, start a drill.
+struct ShelfDrillPanel: View {
+    let model: ShelfLandingModel
+    let open: (String) -> Void
+    let upgrade: () -> Void
+
+    var body: some View {
         let ds = model.drill
         let label = ShelfCatalog.clerkship(model.selected)?.label ?? ""
-        return ShelfCard {
+        VStack(alignment: .leading, spacing: 14) {
             if !model.drillsOn {
-                HStack(alignment: .top, spacing: 12) {
-                    icon("scope", .purple)
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text("Drill my weak spots").font(.system(.headline, design: .rounded))
-                        Text("Blocks built from the topics you miss most, with spaced review of earlier questions mixed in.")
-                            .font(.subheadline).foregroundStyle(.secondary)
-                    }
-                }
-                Button("Turn on") { Task { await model.setDrills(true) } }
-                    .buttonStyle(.bordered).tint(.purple).disabled(model.pending)
+                Text("Blocks built from the topics you miss most, with spaced review of earlier questions mixed in.")
+                    .font(.subheadline).foregroundStyle(.secondary)
+                Button("Turn on drills") { Task { await model.setDrills(true) } }
+                    .buttonStyle(.borderedProminent).tint(.purple).disabled(model.pending)
             } else if ds.ready {
-                HStack(alignment: .top, spacing: 12) {
-                    icon("scope", .red)
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text("\(label) weak spots").font(.caption).foregroundStyle(.secondary)
-                        Text("Weakest: \(ds.weakest.map(\.topic).joined(separator: ", "))").font(.system(.headline, design: .rounded))
-                        Text(ds.weakest.map { "\($0.topic) \($0.pct)%" }.joined(separator: " · ") + " · about 70% weak topics, 30% spaced review")
-                            .font(.caption).foregroundStyle(.secondary)
-                    }
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("\(label) weak spots").font(.caption).foregroundStyle(.secondary)
+                    Text("Weakest: \(ds.weakest.map(\.topic).joined(separator: ", "))").font(.system(.headline, design: .rounded))
+                    Text(ds.weakest.map { "\($0.topic) \($0.pct)%" }.joined(separator: " · ") + " · about 70% weak topics, 30% spaced review")
+                        .font(.caption).foregroundStyle(.secondary)
                 }
-                HStack {
-                    Button("Turn off") { Task { await model.setDrills(false) } }
-                        .font(.caption).foregroundStyle(.secondary).disabled(model.pending)
-                    Spacer()
-                    if model.freeUsed {
-                        Button { upgrade() } label: { Label("Unlock drills", systemImage: "lock.fill") }
-                            .buttonStyle(.borderedProminent).tint(.purple)
-                    } else {
-                        Button {
-                            Task { if case let .started(id)? = await model.start(kind: "drill") { open(id) } }
-                        } label: { Label("Drill \(model.drillN) questions", systemImage: "scope") }
-                            .buttonStyle(.borderedProminent).tint(.purple).disabled(model.pending)
-                    }
+                if model.freeUsed {
+                    Button { upgrade() } label: { Label("Unlock drills", systemImage: "lock.fill") }
+                        .buttonStyle(.borderedProminent).tint(.purple)
+                } else {
+                    Button {
+                        Task { if case let .started(id)? = await model.start(kind: "drill") { open(id) } }
+                    } label: { Label("Drill \(model.drillN) questions", systemImage: "scope") }
+                        .buttonStyle(.borderedProminent).tint(.purple).disabled(model.pending)
                 }
+                Button("Turn off drills") { Task { await model.setDrills(false) } }
+                    .font(.caption).foregroundStyle(.secondary).disabled(model.pending)
             } else {
-                HStack(alignment: .top, spacing: 12) {
-                    icon("leaf.fill", .green)
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text("Your weak spots will show up here").font(.system(.headline, design: .rounded))
-                        Text("Answer \(ds.needed > 0 ? "\(ds.needed) more" : "a few more") \(label) questions across a couple of topics and we'll point you at the ones to drill.")
-                            .font(.subheadline).foregroundStyle(.secondary)
-                    }
-                }
-                Button("Turn off") { Task { await model.setDrills(false) } }
+                Text("Answer \(ds.needed > 0 ? "\(ds.needed) more" : "a few more") \(label) questions across a couple of topics and we'll point you at the ones to drill.")
+                    .font(.subheadline).foregroundStyle(.secondary)
+                Button("Turn off drills") { Task { await model.setDrills(false) } }
                     .font(.caption).foregroundStyle(.secondary).disabled(model.pending)
             }
+            if let e = model.error { ShelfErrorBanner(text: e.text, upgrade: e.upgrade, onUpgrade: upgrade) }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
+}
 
-    private func icon(_ name: String, _ color: Color) -> some View {
-        Image(systemName: name)
-            .font(.system(size: 18, weight: .semibold))
-            .foregroundStyle(color)
-            .frame(width: 40, height: 40)
-            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(color.opacity(0.12)))
-    }
+/// One tap deeper: totals, every clerkship's numbers, drills and past blocks.
+struct ShelfProgressScreen: View {
+    @Environment(\.dismiss) private var dismiss
+    @Bindable var model: ShelfLandingModel
+    let open: (String) -> Void
+    let upgrade: () -> Void
 
-    private var pastBlocks: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("Past blocks").font(.system(.title3, design: .rounded).weight(.bold))
-            if model.blocks.isEmpty {
-                ShelfCard { Text("Your blocks will show up here, ready to review.").font(.subheadline).foregroundStyle(.secondary) }
-            } else {
-                ShelfCard {
-                    ForEach(Array(model.blocks.enumerated()), id: \.element.id) { i, b in
-                        Button { open(b.id) } label: {
-                            ShelfPastBlockRow(title: (ShelfCatalog.clerkship(b.clerkship)?.label ?? b.clerkship) + (b.kind == "drill" ? " drill" : ""), block: b)
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 20) {
+                ShelfStatHeader(used: model.totals.used, total: model.totals.total, attempts: model.totals.attempts, correct: model.totals.correct)
+                VStack(alignment: .leading, spacing: 10) {
+                    ShelfSectionTitle("By clerkship")
+                    LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
+                        ForEach(ShelfCatalog.clerkships) { c in
+                            ShelfAreaCard(ring: c.short, title: c.label, progress: model.progress[c.key] ?? ShelfProgress(),
+                                          selected: model.selected == c.key) {
+                                model.selected = c.key
+                                model.error = nil
+                                dismiss()
+                            }
                         }
-                        .buttonStyle(.plain)
-                        if i < model.blocks.count - 1 { Divider() }
                     }
                 }
+                VStack(alignment: .leading, spacing: 10) {
+                    ShelfSectionTitle("Weak-spot drills")
+                    ShelfCard { ShelfDrillPanel(model: model, open: open, upgrade: upgrade) }
+                }
+                ShelfPastBlocks(blocks: model.blocks, empty: "Your blocks will show up here, ready to review.", open: open) { b in
+                    (ShelfCatalog.clerkship(b.clerkship)?.label ?? b.clerkship) + (b.kind == "drill" ? " drill" : "")
+                }
             }
+            .padding(.horizontal, 18)
+            .padding(.vertical, 12)
         }
+        .background(Color(.systemGroupedBackground))
+        .navigationTitle("Shelf progress")
+        .navigationBarTitleDisplayMode(.inline)
+        .refreshable { await model.refresh() }
     }
 }
 
@@ -471,6 +505,7 @@ struct Step1LandingView: View {
     let open: (String) -> Void
     let upgrade: () -> Void
     @State private var showGuide = false
+    @State private var showOptions = false
 
     var body: some View {
         if !model.loaded {
@@ -480,43 +515,49 @@ struct Step1LandingView: View {
                 ProgressView().frame(maxWidth: .infinity).padding(.top, 60)
             }
         } else {
-            VStack(alignment: .leading, spacing: 18) {
-                Text("Step 1 style blocks by discipline and system, with an explanation for every choice.")
-                    .font(.subheadline).foregroundStyle(.secondary)
-                ShelfStatHeader(used: model.totals.used, total: model.totals.total, attempts: model.totals.attempts, correct: model.totals.correct)
+            VStack(alignment: .leading, spacing: 20) {
+                if let b = model.blocks.first(where: { $0.status != "completed" }) {
+                    ShelfResumeCard(title: Step1LandingModel.title(b), block: b) { open(b.id) }
+                }
 
-                guideCard
+                ShelfLinkRow(icon: "sparkles", tint: .purple, title: "How to prep for Step 1",
+                             subtitle: model.nextResource.map { "Next: finish \($0.label)" } ?? "Foundation resources done") { showGuide = true }
 
-                LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
-                    ForEach(ShelfCatalog.step1Featured, id: \.self) { key in
-                        if let d = ShelfCatalog.step1Discipline(key) {
-                            ShelfAreaCard(ring: ShelfCatalog.step1Ring[key] ?? String(d.short.prefix(2)), title: d.short,
-                                          progress: model.byDiscipline[key] ?? ShelfProgress(), selected: model.discipline == key) {
-                                model.discipline = key
-                                model.error = nil
+                VStack(alignment: .leading, spacing: 10) {
+                    ShelfSectionTitle("Discipline")
+                    LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
+                        ForEach(ShelfCatalog.step1Featured, id: \.self) { key in
+                            if let d = ShelfCatalog.step1Discipline(key) {
+                                ShelfAreaTile(ring: ShelfCatalog.step1Ring[key] ?? String(d.short.prefix(2)), title: d.short,
+                                              progress: model.byDiscipline[key] ?? ShelfProgress(), selected: model.discipline == key) {
+                                    model.discipline = key
+                                    model.error = nil
+                                }
                             }
                         }
                     }
                 }
 
-                ShelfCard {
-                    let d = ShelfCatalog.step1Discipline(model.discipline)
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("New block").font(.caption).foregroundStyle(.secondary)
-                        Text((d?.label ?? "") + (model.system.isEmpty ? "" : " · " + (ShelfCatalog.step1System(model.system)?.short ?? "")))
-                            .font(.system(.title2, design: .rounded).weight(.bold))
-                        if let d, let r = d.range {
-                            Text("\(d.blurb) USMLE weight: \(r.lowerBound)–\(r.upperBound)% of items.")
-                                .font(.subheadline).foregroundStyle(.secondary)
-                        }
+                let d = ShelfCatalog.step1Discipline(model.discipline)
+                ShelfSetupCard(title: d?.label ?? "",
+                               blurb: d.map { d in d.range.map { "\(d.blurb) \($0.lowerBound)–\($0.upperBound)% of the exam." } ?? d.blurb } ?? "",
+                               mode: $model.mode,
+                               summary: (model.system.isEmpty ? "All systems" : ShelfCatalog.step1System(model.system)?.short ?? "")
+                                   + " · " + ShelfSetupCard.summary(n: model.n, filters: model.filters),
+                               freeNote: model.locked ? "Free: one \(ShelfCatalog.freeBlockSize)-question block per discipline" : nil,
+                               error: model.error, upgrade: upgrade) { showOptions = true }
+
+                if model.totals.attempts > 0 || !model.blocks.isEmpty {
+                    NavigationLink(value: QuestionBankPage.step1Progress) {
+                        ShelfLinkLabel(icon: "chart.bar.fill", tint: .blue, title: "Your progress",
+                                       subtitle: ShelfLinkLabel.progressLine(model.totals, blocks: model.blocks.count))
                     }
-                    if model.locked {
-                        Label("Free: one \(ShelfCatalog.freeBlockSize)-question block per discipline", systemImage: "graduationcap.fill")
-                            .font(.system(.caption, design: .rounded).weight(.semibold))
-                            .foregroundStyle(.purple)
-                            .padding(.horizontal, 10).padding(.vertical, 6)
-                            .background(Capsule().fill(Color.purple.opacity(0.12)))
-                    }
+                    .buttonStyle(PressableButtonStyle())
+                }
+            }
+            .sheet(isPresented: $showGuide) { Step1GuideSheet(model: model) }
+            .sheet(isPresented: $showOptions) {
+                ShelfOptionsSheet(title: "Block options") {
                     VStack(alignment: .leading, spacing: 8) {
                         Text("System").font(.system(.subheadline, design: .rounded).weight(.bold))
                         ScrollView(.horizontal, showsIndicators: false) {
@@ -529,69 +570,60 @@ struct Step1LandingView: View {
                             }
                         }
                     }
-                    ShelfBlockOptions(mode: $model.mode, filters: $model.filters, count: $model.count, progress: model.current, cap: model.cap)
-                    if let e = model.error { ShelfErrorBanner(text: e.text, upgrade: e.upgrade, onUpgrade: upgrade) }
-                    Text("Original questions written by the Rounds team, one best answer, A to E.")
-                        .font(.caption).foregroundStyle(.secondary)
+                    ShelfBlockOptions(mode: $model.mode, filters: $model.filters, count: $model.count,
+                                      progress: model.current, cap: model.cap, showMode: false)
                 }
+            }
+        }
+    }
+}
 
+extension Step1LandingModel {
+    static func title(_ b: ShelfBlockSummary) -> String {
+        (ShelfCatalog.step1Discipline(b.scope?.discipline ?? "")?.label ?? "Mixed")
+            + ((b.scope?.system ?? "").isEmpty ? "" : " · " + (ShelfCatalog.step1System(b.scope?.system ?? "")?.short ?? ""))
+    }
+}
+
+/// One tap deeper: totals, every discipline's numbers and past blocks.
+struct Step1ProgressScreen: View {
+    @Environment(\.dismiss) private var dismiss
+    @Bindable var model: Step1LandingModel
+    let open: (String) -> Void
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 20) {
+                ShelfStatHeader(used: model.totals.used, total: model.totals.total, attempts: model.totals.attempts, correct: model.totals.correct)
                 VStack(alignment: .leading, spacing: 10) {
-                    Text("Past blocks").font(.system(.title3, design: .rounded).weight(.bold))
-                    if model.blocks.isEmpty {
-                        ShelfCard { Text("Your Step 1 blocks will show up here, ready to review.").font(.subheadline).foregroundStyle(.secondary) }
-                    } else {
-                        ShelfCard {
-                            ForEach(Array(model.blocks.enumerated()), id: \.element.id) { i, b in
-                                Button { open(b.id) } label: {
-                                    let title = (ShelfCatalog.step1Discipline(b.scope?.discipline ?? "")?.label ?? "Mixed")
-                                        + ((b.scope?.system ?? "").isEmpty ? "" : " · " + (ShelfCatalog.step1System(b.scope?.system ?? "")?.short ?? ""))
-                                    ShelfPastBlockRow(title: title, block: b)
+                    ShelfSectionTitle("By discipline")
+                    LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
+                        ForEach(ShelfCatalog.step1Featured, id: \.self) { key in
+                            if let d = ShelfCatalog.step1Discipline(key) {
+                                ShelfAreaCard(ring: ShelfCatalog.step1Ring[key] ?? String(d.short.prefix(2)), title: d.short,
+                                              progress: model.byDiscipline[key] ?? ShelfProgress(), selected: model.discipline == key) {
+                                    model.discipline = key
+                                    model.error = nil
+                                    dismiss()
                                 }
-                                .buttonStyle(.plain)
-                                if i < model.blocks.count - 1 { Divider() }
                             }
                         }
                     }
                 }
-            }
-            .sheet(isPresented: $showGuide) { Step1GuideSheet(model: model) }
-        }
-    }
-
-    private var guideCard: some View {
-        Button { showGuide = true } label: {
-            HStack(alignment: .top, spacing: 12) {
-                Image(systemName: "sparkles")
-                    .font(.system(size: 18, weight: .semibold))
-                    .foregroundStyle(.white)
-                    .frame(width: 42, height: 42)
-                    .background(RoundedRectangle(cornerRadius: 13, style: .continuous)
-                        .fill(LinearGradient(colors: [.blue, .purple], startPoint: .topLeading, endPoint: .bottomTrailing)))
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("How to prep for Step 1").font(.system(.headline, design: .rounded)).foregroundStyle(.primary)
-                    Text(model.nextResource.map { "Which resources matter and when to start questions. Next up: finish \($0.label) to unlock \(ShelfCatalog.step1Discipline($0.unlocks)?.label.lowercased() ?? "") questions." }
-                         ?? "All three foundation resources done. Mixed blocks by system are the next step.")
-                        .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.leading)
-                    HStack(spacing: 6) {
-                        ForEach(ShelfCatalog.step1Resources) { r in
-                            let done = model.resources.contains(r.key)
-                            Label(r.label, systemImage: done ? "checkmark" : "lock.fill")
-                                .font(.system(.caption2, design: .rounded).weight(.semibold))
-                                .foregroundStyle(done ? .green : .secondary)
-                                .padding(.horizontal, 8).padding(.vertical, 4)
-                                .background(Capsule().fill(done ? Color.green.opacity(0.12) : Color(.tertiarySystemFill)))
-                        }
-                    }
+                ShelfPastBlocks(blocks: model.blocks, empty: "Your Step 1 blocks will show up here, ready to review.", open: open) {
+                    Step1LandingModel.title($0)
                 }
-                Spacer(minLength: 0)
-                Image(systemName: "chevron.right").font(.caption.weight(.bold)).foregroundStyle(.tertiary)
             }
-            .padding(16)
-            .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Color(.secondarySystemGroupedBackground)))
+            .padding(.horizontal, 18)
+            .padding(.vertical, 12)
         }
-        .buttonStyle(PressableButtonStyle())
+        .background(Color(.systemGroupedBackground))
+        .navigationTitle("Step 1 progress")
+        .navigationBarTitleDisplayMode(.inline)
+        .refreshable { await model.refresh() }
     }
 }
+
 
 /// The Step 1 guide's resource checklist (same `step1_guide_progress` row as
 /// the web), with the full article on getrounds.app.

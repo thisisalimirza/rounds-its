@@ -284,12 +284,13 @@ struct ShelfSessionView: View {
     // MARK: Header
 
     private var header: some View {
-        VStack(spacing: 10) {
-            HStack(spacing: 12) {
+        VStack(spacing: 6) {
+            HStack(spacing: 10) {
                 if model.review {
                     Button { onClose() } label: {
                         Label("Results", systemImage: "chevron.left").font(.system(.subheadline, design: .rounded).weight(.semibold))
                     }
+                    .frame(width: 96, alignment: .leading)
                 } else {
                     Button {
                         Task { if await model.suspend() { onClose() } else { model.saveFailed = true } }
@@ -297,41 +298,39 @@ struct ShelfSessionView: View {
                         Label("Suspend", systemImage: "pause.fill").font(.system(.subheadline, design: .rounded).weight(.semibold))
                     }
                     .disabled(model.busy)
+                    .frame(width: 96, alignment: .leading)
                     .accessibilityHint("Saves your place so you can resume later, here or on the web")
                 }
-                Spacer()
-                VStack(spacing: 1) {
-                    Text("Item \(model.idx + 1) of \(model.questions.count)")
+                Spacer(minLength: 0)
+                // The title is the way into the item grid.
+                Button { panel = .list } label: {
+                    VStack(spacing: 1) {
+                        HStack(spacing: 4) {
+                            Text("Item \(model.idx + 1) of \(model.questions.count)")
+                            Image(systemName: "chevron.down").font(.caption2.weight(.bold)).foregroundStyle(.secondary)
+                        }
                         .font(.system(.subheadline, design: .rounded).weight(.bold))
-                    if let q = model.question {
-                        Text("ID \(ShelfCatalog.displayQid(q.qid))")
-                            .font(.caption2.monospacedDigit())
-                            .foregroundStyle(.secondary)
+                        .foregroundStyle(.primary)
+                        clockText
                     }
                 }
-                Spacer()
-                toolsMenu
-            }
-            HStack(spacing: 8) {
-                clockPill
-                Spacer()
-                Button { panel = .list } label: {
-                    Label("Items", systemImage: "square.grid.3x3.fill")
-                        .font(.system(.footnote, design: .rounded).weight(.semibold))
-                        .padding(.horizontal, 12).padding(.vertical, 7)
-                        .background(Capsule().fill(Color(.secondarySystemGroupedBackground)))
+                .buttonStyle(.plain)
+                .accessibilityHint("Shows all items")
+                Spacer(minLength: 0)
+                HStack(spacing: 14) {
+                    if !model.review {
+                        Button { model.toggleMark() } label: {
+                            Image(systemName: model.answer.marked ? "flag.fill" : "flag")
+                                .font(.system(size: 19, weight: .semibold))
+                                .foregroundStyle(model.answer.marked ? .red : .primary)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(model.answer.marked ? "Unmark question" : "Mark question")
+                    }
+                    toolsMenu
                 }
-                Button { model.toggleMark() } label: {
-                    Label(model.answer.marked ? "Marked" : "Mark", systemImage: model.answer.marked ? "flag.fill" : "flag")
-                        .font(.system(.footnote, design: .rounded).weight(.semibold))
-                        .foregroundStyle(model.answer.marked ? .white : .primary)
-                        .padding(.horizontal, 12).padding(.vertical, 7)
-                        .background(Capsule().fill(model.answer.marked ? AnyShapeStyle(Color.red.gradient) : AnyShapeStyle(Color(.secondarySystemGroupedBackground))))
-                }
-                .disabled(model.review)
-                .accessibilityLabel(model.answer.marked ? "Unmark question" : "Mark question")
+                .frame(width: 96, alignment: .trailing)
             }
-            .buttonStyle(.plain)
             if model.saveFailed {
                 Label("Couldn't save. Check your connection; your next change will try again.", systemImage: "wifi.exclamationmark")
                     .font(.caption)
@@ -346,39 +345,42 @@ struct ShelfSessionView: View {
         .overlay(alignment: .bottom) { Divider() }
     }
 
-    private var clockPill: some View {
+    private var clockText: some View {
         let text: String
         var urgent = false
         if model.review {
             text = "Review · \(model.answeredCount)/\(model.questions.count) answered"
         } else if hideTimer {
-            text = "Timer hidden"
+            text = model.isTutor ? "Tutor" : "Timed"
         } else if model.mode == "timed" {
-            text = "Time left " + Self.clock(model.remaining)
+            text = Self.clock(model.remaining) + " left"
             urgent = model.remaining <= 60
         } else {
             text = "Tutor · " + Self.clock(model.elapsed)
         }
-        return HStack(spacing: 5) {
-            Image(systemName: model.mode == "timed" && !model.review ? "timer" : "clock")
-            Text(text).monospacedDigit()
-        }
-        .font(.system(.footnote, design: .rounded).weight(.semibold))
-        .foregroundStyle(urgent ? .white : .primary)
-        .padding(.horizontal, 12).padding(.vertical, 7)
-        .background(Capsule().fill(urgent ? AnyShapeStyle(Color.red) : AnyShapeStyle(Color(.secondarySystemGroupedBackground))))
-        .accessibilityElement(children: .combine)
+        return Text(text)
+            .font(.system(.caption, design: .rounded).weight(urgent ? .bold : .regular))
+            .monospacedDigit()
+            .foregroundStyle(urgent ? .red : .secondary)
     }
 
     private var toolsMenu: some View {
         Menu {
-            Button { panel = .labs } label: { Label("Lab Values", systemImage: "flask") }
-            Button { panel = .notes } label: { Label("Notes", systemImage: "note.text") }
-            Button { panel = .calc } label: { Label("Calculator", systemImage: "plus.forwardslash.minus") }
-            Button { panel = .settings } label: { Label("Settings", systemImage: "textformat.size") }
-            Button { panel = .tutorial } label: { Label("How it works", systemImage: "questionmark.circle") }
+            Section {
+                Button { panel = .list } label: { Label("All items", systemImage: "square.grid.3x3") }
+                Button { model.go(model.idx - 1) } label: { Label("Previous item", systemImage: "chevron.left") }
+                    .disabled(model.idx == 0)
+                Button { model.go(model.idx + 1) } label: { Label("Next item", systemImage: "chevron.right") }
+                    .disabled(model.isLast)
+            }
+            Section {
+                Button { panel = .labs } label: { Label("Lab Values", systemImage: "flask") }
+                Button { panel = .notes } label: { Label("Notes", systemImage: "note.text") }
+                Button { panel = .calc } label: { Label("Calculator", systemImage: "plus.forwardslash.minus") }
+                Button { panel = .settings } label: { Label("Settings", systemImage: "textformat.size") }
+                Button { panel = .tutorial } label: { Label("How it works", systemImage: "questionmark.circle") }
+            }
             if !model.review {
-                Divider()
                 Button(role: .destructive) { askEnd = true } label: { Label("End Block", systemImage: "xmark.circle") }
             }
         } label: {
@@ -398,21 +400,10 @@ struct ShelfSessionView: View {
     // MARK: Item
 
     private func itemMeta(_ q: ShelfQuestion) -> some View {
-        HStack(spacing: 6) {
-            Text(model.label)
-                .font(.system(.caption, design: .rounded).weight(.semibold))
-                .foregroundStyle(.white)
-                .padding(.horizontal, 8).padding(.vertical, 3)
-                .background(Capsule().fill(LinearGradient(colors: [.blue, .purple], startPoint: .leading, endPoint: .trailing)))
-            if !q.topic.isEmpty {
-                Text(q.topic).font(.system(.caption, design: .rounded)).foregroundStyle(.secondary)
-            }
-            Spacer()
-            Text(model.isTutor ? "Tutor" : "Timed")
-                .font(.system(.caption2, design: .rounded).weight(.bold))
-                .foregroundStyle(.secondary)
-        }
-        .lineLimit(1)
+        Text(([model.label, q.topic].filter { !$0.isEmpty } + ["ID \(ShelfCatalog.displayQid(q.qid))"]).joined(separator: " · "))
+            .font(.system(.caption, design: .rounded))
+            .foregroundStyle(.secondary)
+            .lineLimit(1)
     }
 
     private func choices(_ q: ShelfQuestion) -> some View {
@@ -513,9 +504,7 @@ struct ShelfSessionView: View {
     // MARK: Bottom bar
 
     private var bottomBar: some View {
-        HStack(spacing: 10) {
-            arrow("chevron.left", enabled: model.idx > 0) { model.go(model.idx - 1) }
-                .accessibilityLabel("Previous item")
+        ShelfPinnedBar {
             GatePrimaryButton(title: model.proceedTitle, busyTitle: model.isTutor && !model.revealed ? "Checking…" : "Saving…",
                               isBusy: model.busy, isEnabled: model.proceedEnabled) {
                 Task {
@@ -526,30 +515,7 @@ struct ShelfSessionView: View {
                     }
                 }
             }
-            arrow("chevron.right", enabled: !model.isLast) { model.go(model.idx + 1) }
-                .accessibilityLabel("Next item")
         }
-        .padding(.horizontal, 16)
-        .padding(.top, 12)
-        .padding(.bottom, 8)
-        .background(
-            UnevenRoundedRectangle(topLeadingRadius: 20, bottomLeadingRadius: 0, bottomTrailingRadius: 0, topTrailingRadius: 20, style: .continuous)
-                .fill(.regularMaterial)
-                .shadow(color: .black.opacity(0.08), radius: 8, y: -2)
-                .ignoresSafeArea(edges: .bottom)
-        )
-    }
-
-    private func arrow(_ icon: String, enabled: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Image(systemName: icon)
-                .font(.system(size: 18, weight: .bold))
-                .frame(width: 52, height: 56)
-                .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color(.secondarySystemGroupedBackground)))
-        }
-        .buttonStyle(PressableButtonStyle())
-        .disabled(!enabled)
-        .opacity(enabled ? 1 : 0.4)
     }
 
     // MARK: Panels
@@ -794,7 +760,7 @@ struct ShelfTutorialView: View {
             row("hand.tap", "Answer", "Tap a choice.")
             row("strikethrough", "Strike out", "Tap ab next to a choice, or touch and hold it.")
             row("flag", "Mark", "Flag an item to come back to it. Marked items show a flag in the item list.")
-            row("square.grid.3x3", "Move", "Use the arrows, or jump from the item list.")
+            row("square.grid.3x3", "Move", "Tap \"Item 1 of 10\" at the top to jump to any item. Previous and next are in the ••• menu.")
             row(isTutor ? "book" : "timer", isTutor ? "Tutor mode" : "Timed mode",
                 isTutor ? "Submit each answer to see the explanation." : "About 90 seconds per item; answers and explanations appear when you end the block.")
             row("pause", "Suspend", "Saves your place. Resume here or on getrounds.app. End Block scores it and opens review.")

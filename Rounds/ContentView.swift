@@ -748,8 +748,8 @@ struct ContentView: View {
                 if Shelf.isEnabled {
                     PracticeToolCard(
                         icon: "list.bullet.clipboard.fill",
-                        title: "Shelf & Step 1 Prep",
-                        subtitle: "Exam-style question blocks for every clerkship and Step 1, timed or tutor, with explanations",
+                        title: "Question Banks",
+                        subtitle: "Shelf and Step 1 practice blocks, with an explanation for every choice",
                         colors: [.blue, .purple],
                         available: true
                     ) { showingShelfPrep = true }
