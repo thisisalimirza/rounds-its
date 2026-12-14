@@ -564,6 +564,9 @@ struct ContentView: View {
         VStack(spacing: 16) {
             Spacer()
 
+            // Goal ring, exam countdown, assignments (TodayStrip.swift)
+            TodayStrip(refreshKey: stats.gamesPlayed)
+
             // Daily Case Number
             Text("Case #\(Self.getDailyCaseNumber())")
                 .font(.system(size: 11, weight: .medium, design: .monospaced))

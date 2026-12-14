@@ -98,6 +98,11 @@ struct AboutView: View {
                     }
                 }
 
+                // MARK: - Study Section (exam date, daily goal, class report)
+                if StudyProfileStore.shared.isEnabled {
+                    StudySettingsSection(onSignIn: { showingAccount = true })
+                }
+
                 // MARK: - Notifications Section
                 Section {
                     notificationRows

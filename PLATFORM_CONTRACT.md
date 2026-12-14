@@ -41,6 +41,10 @@ built on the web can be brought to the iPhone by calling the same function.
 | Announcements | `get_ios_announcement` + `player_announcement_events` | `AnnouncementCenter` | `get_active_announcements` |
 | Account merge | `claim_anonymous_account` | `AccountManager` | `lib/auth/claim-guest.ts` |
 | Pro | RevenueCat (`rc-mirror` mirrors to Supabase) | `SubscriptionManager` | `lib/pro` |
+| Exam date (countdown) | `profiles.exam_date` (own row, column grant) | `StudyProfileStore.saveExamDate` | `app/app/profile/actions.ts` |
+| Count me in my class report | `set_cohort_reporting(p_on)` | `StudyProfileStore.setCountedInClass` | `app/app/settings/actions.ts` |
+| Daily goal ring (3 a day) | today's `case_history` rows | `StudyProfileStore` / `TodayStrip` | `components/app/GoalRing.tsx` |
+| Faculty assignments | `my_faculty_assignments()` | `StudyProfileStore` / `AssignmentsView` | `components/app/Assignments.tsx` |
 
 Contract details for settings and announcements: `rounds-web/docs/server-driven.md`.
 
