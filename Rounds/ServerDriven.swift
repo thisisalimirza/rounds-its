@@ -99,6 +99,13 @@ final class ServerConfig {
     }
     /// App Store purchases. Default on: a missing row must never hide Pro.
     var purchasesEnabled: Bool { bool("ios_purchases_enabled", default: true) }
+    /// The admin "paywall" switch, the same row the web's `shouldGateFeature`
+    /// reads (`lib/pro/gate.ts`). Off: every Pro gate opens for everyone, on
+    /// both apps at once. A missing or non-boolean row keeps the gates as they
+    /// are (the web falls back to its env flag there, which is on in
+    /// production), so a bad config read never takes Pro away from anyone and
+    /// never changes what free players see.
+    var paywallEnabled: Bool { bool("paywall_enabled", default: true) }
     var minimumVersion: String? { iosString("min_supported_version") }
     /// The admin "pause sign-ups" switch, shared with the web's sign-in route
     /// (`app/api/auth/otp/request`). While on, email codes go only to existing

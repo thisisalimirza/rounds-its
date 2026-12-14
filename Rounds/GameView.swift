@@ -80,6 +80,8 @@ struct GameView: View {
     @State private var showNoMoreCasesAlert = false
     @State private var showingPaywall = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// Set when opened from Past Dailies (Case History → Daily).
+    @Environment(\.archiveDay) private var archiveDay
 
     // Swipe configuration
     private let swipeThreshold: CGFloat = 150
@@ -111,6 +113,7 @@ struct GameView: View {
     /// `p_play_mode` for record_case_play, matching the web's names.
     private var playMode: String {
         if isDailyCase { return "daily" }
+        if archiveDay != nil { return "archive" }
         switch caseContext {
         case .daily: return "daily"
         case .random: return "random"
@@ -337,7 +340,7 @@ struct GameView: View {
             StatsView()
         }
         .sheet(isPresented: $showingReport) {
-            ReportCaseSheet(caseTitle: currentCase.diagnosis)
+            ReportCaseSheet(caseID: currentCase.id, caseTitle: currentCase.diagnosis)
         }
         .alert("Result", isPresented: $showingResult) {
             Button("OK") { }
@@ -1055,7 +1058,7 @@ struct GameView: View {
             ])
             return
         }
-        let isPro = SubscriptionManager.shared.isProUser
+        let isPro = SubscriptionManager.shared.hasProAccess()
         
         // Use the actual hints revealed at win time for stats, not the display count
         let actualHintsUsed = won ? gameSession.hintsRevealedAtWin : gameSession.hintsRevealed
@@ -1317,55 +1320,6 @@ struct CompactHintCard: View {
     }
 }
 
-struct ReportCaseSheet: View {
-    @Environment(\.dismiss) private var dismiss
-    let caseTitle: String
-    @State private var message: String = ""
-
-    private var mailtoURL: URL? {
-        let to = "support@braskgroup.com"
-        let subject = "Rounds - Case Report: \(caseTitle)"
-        let body = message.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? ""
-        let urlString = "mailto:\(to)?subject=\(subject.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? "")&body=\(body)"
-        return URL(string: urlString)
-    }
-
-    var body: some View {
-        NavigationStack {
-            VStack(alignment: .leading, spacing: 16) {
-                Text("Report an issue with this case")
-                    .font(.headline)
-
-                TextEditor(text: $message)
-                    .frame(height: 160)
-                    .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color(.systemGray4)))
-
-                Button {
-                    if let url = mailtoURL {
-                        UIApplication.shared.open(url)
-                    }
-                    dismiss()
-                } label: {
-                    Label("Send via Mail", systemImage: "envelope")
-                        .frame(maxWidth: .infinity)
-                        .padding()
-                        .background(Color.red)
-                        .foregroundStyle(.white)
-                        .cornerRadius(10)
-                }
-
-                Spacer()
-            }
-            .padding()
-            .navigationTitle("Report Case")
-            .toolbar {
-                ToolbarItem(placement: .navigationBarTrailing) {
-                    Button("Done") { dismiss() }
-                }
-            }
-        }
-    }
-}
 // MARK: - Level Up Celebration View
 struct LevelUpView: View {
     @Environment(\.dismiss) private var dismiss

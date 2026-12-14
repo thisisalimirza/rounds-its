@@ -21,6 +21,7 @@ struct ContentView: View {
     // Design previews opened by launch arguments; dismissible like any sheet.
     @State private var debugDebriefPreview = ProcessInfo.processInfo.arguments.contains("-debriefPreview")
     @State private var debugScriptPreview = ProcessInfo.processInfo.arguments.contains("-scriptBuildingPreview")
+    @State private var debugParityPreview = WebParityPreview.requested
     #endif
     @Query private var playerStats: [PlayerStats]
     @Query private var achievementProgressList: [AchievementProgress]
@@ -93,7 +94,7 @@ struct ContentView: View {
         guard subscriptionManager.entitlementsKnown,
               let stats = playerStats.first else { return }
         let before = (stats.currentStreak, stats.streakFreezesAvailable, stats.lastPlayedDate)
-        let used = stats.refreshStreakForToday(isPro: subscriptionManager.isProUser)
+        let used = stats.refreshStreakForToday(isPro: subscriptionManager.hasProAccess())
         let after = (stats.currentStreak, stats.streakFreezesAvailable, stats.lastPlayedDate)
         guard before != after else { return }
 
@@ -152,7 +153,7 @@ struct ContentView: View {
                                 }
                                 #endif
 
-                            if subscriptionManager.isProUser {
+                            if subscriptionManager.hasProAccess() {
                                 ProBadge(size: .small)
                             }
                         }
@@ -192,7 +193,7 @@ struct ContentView: View {
                                 UIImpactFeedbackGenerator(style: .medium).impactOccurred()
                                 showingStats = true
                             } label: {
-                                AnimatedStreakPill(streak: stats.currentStreak, freezes: stats.streakFreezesAvailable, isPro: subscriptionManager.isProUser)
+                                AnimatedStreakPill(streak: stats.currentStreak, freezes: stats.streakFreezesAvailable, isPro: subscriptionManager.hasProAccess())
                             }
                             .buttonStyle(.plain)
                             .accessibilityLabel("Current streak: \(stats.currentStreak). Tap for stats.")
@@ -327,6 +328,9 @@ struct ContentView: View {
             .sheet(isPresented: $debugDebriefPreview) {
                 CaseDebriefPreviewScreen()
             }
+            .sheet(isPresented: $debugParityPreview) {
+                WebParityPreview()
+            }
             .sheet(isPresented: $debugScriptPreview) {
                 NavigationStack {
                     IllnessScriptBuildingView(condition: "Pancreatic Cancer")
@@ -431,7 +435,7 @@ struct ContentView: View {
                         }
                     },
                     onRestoreCompleted: { _ in
-                        if subscriptionManager.isProUser {
+                        if subscriptionManager.hasProAccess() {
                             showingConfetti = true
                             DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
                                 showingConfetti = false
@@ -506,9 +510,9 @@ struct ContentView: View {
                     await StudyPlanStore.shared.refreshIfNeeded(context: modelContext, isPro: subscriptionManager.isProUser)
                 }
                 // Mirror the global illness-script library to the device so any
-                // script opens instantly. Incremental + throttled; Pro only.
+                // script opens instantly. Incremental + throttled; free, as on the web.
                 Task {
-                    await IllnessLibraryStore.shared.syncFullLibrary(isPro: subscriptionManager.isProUser)
+                    await IllnessLibraryStore.shared.syncFullLibrary()
                 }
             }
             .task {
@@ -744,7 +748,7 @@ struct ContentView: View {
                 PracticeToolCard(
                     icon: "books.vertical.fill",
                     title: "Illness Scripts",
-                    subtitle: "High-yield scripts for conditions you've missed — demographics, workup, pathophys & treatment",
+                    subtitle: "Every condition in Rounds — presentation, workup, pathophys & pivots",
                     colors: [.blue, .indigo],
                     available: true
                 ) { showingIllnessScripts = true }
@@ -773,7 +777,7 @@ struct ContentView: View {
             Spacer()
 
             // Compact Streak Display with subtle breathing animation
-            CompactStreakCard(stats: stats, isPro: subscriptionManager.isProUser)
+            CompactStreakCard(stats: stats, isPro: subscriptionManager.hasProAccess())
                 .breathing(intensity: 0.01, duration: 3.0)
                 .padding(.horizontal, 20)
 

@@ -45,7 +45,7 @@ struct AccountView: View {
                 syncSection
                 proSection
                 // Invites require Pro — you cannot gift access you don't have.
-                if subscription.isProUser { inviteSection } else { inviteUpsellSection }
+                if subscription.hasProAccess() { inviteSection } else { inviteUpsellSection }
                 redeemSection
                 accountIDSection
                 betaSection
@@ -204,7 +204,7 @@ struct AccountView: View {
     @ViewBuilder
     private var proSection: some View {
         Section {
-            if subscription.isProUser {
+            if subscription.hasProAccess() {
                 HStack(spacing: 12) {
                     Image(systemName: "crown.fill").font(.title2).foregroundStyle(.yellow).frame(width: 32)
                     VStack(alignment: .leading, spacing: 2) {

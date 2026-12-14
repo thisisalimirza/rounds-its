@@ -2,7 +2,10 @@
 //  CaseHistoryView.swift
 //  Rounds
 //
-//  Case history for Pro members - review past cases and learn from mistakes
+//  Case history for Pro members - review past cases and learn from mistakes.
+//  Matches the web's /app/history: All / Solved / Missed / Daily filters, and
+//  each past case opens with its debrief ("Why did I miss that?"). Under
+//  Daily, Pro players can also play any past day's daily (/app/play/daily?day=).
 //
 
 import SwiftUI
@@ -17,6 +20,7 @@ struct CaseHistoryView: View {
     @State private var selectedEntry: CaseHistoryEntry?
     @State private var showingDetail = false
     @State private var showingStudyPlan = false
+    @State private var showingPastDailies = false
     
     private var subscriptionManager: SubscriptionManager { SubscriptionManager.shared }
     
@@ -24,12 +28,14 @@ struct CaseHistoryView: View {
         case all = "All"
         case correct = "Correct"
         case incorrect = "Missed"
+        case daily = "Daily"
         
         var icon: String {
             switch self {
             case .all: return "list.bullet"
             case .correct: return "checkmark.circle"
             case .incorrect: return "xmark.circle"
+            case .daily: return "calendar"
             }
         }
     }
@@ -42,7 +48,15 @@ struct CaseHistoryView: View {
             return historyEntries.filter { $0.wasCorrect }
         case .incorrect:
             return historyEntries.filter { !$0.wasCorrect }
+        case .daily:
+            return historyEntries.filter { $0.wasDailyCase }
         }
+    }
+
+    /// The debrief explains a player's most recent play of a case (that's
+    /// what the server reads), so an older attempt says so, as on the web.
+    private func latestPlay(of entry: CaseHistoryEntry) -> CaseHistoryEntry {
+        historyEntries.first { $0.caseID == entry.caseID } ?? entry   // newest first
     }
     
     private var stats: (total: Int, correct: Int, incorrect: Int) {
@@ -60,7 +74,10 @@ struct CaseHistoryView: View {
                 filterPicker
 
                 // History List
-                if filteredEntries.isEmpty {
+                if filteredEntries.isEmpty && selectedFilter == .daily {
+                    // Nothing played as a daily yet, but past days are still there.
+                    List { pastDailiesRow }.listStyle(.plain)
+                } else if filteredEntries.isEmpty {
                     emptyStateView
                 } else {
                     historyList
@@ -77,8 +94,11 @@ struct CaseHistoryView: View {
             }
             .sheet(isPresented: $showingDetail) {
                 if let entry = selectedEntry {
-                    CaseHistoryDetailView(entry: entry)
+                    CaseHistoryDetailView(entry: entry, latestPlay: latestPlay(of: entry))
                 }
+            }
+            .sheet(isPresented: $showingPastDailies) {
+                PastDailyPickerView()
             }
             .sheet(isPresented: $showingStudyPlan) {
                 StudyPlanView()
@@ -156,6 +176,7 @@ struct CaseHistoryView: View {
         case .all: return historyEntries.count
         case .correct: return stats.correct
         case .incorrect: return stats.incorrect
+        case .daily: return historyEntries.filter { $0.wasDailyCase }.count
         }
     }
     
@@ -164,6 +185,9 @@ struct CaseHistoryView: View {
     private var historyList: some View {
         List {
             // Study list banner scrolls with content (not sticky)
+            if selectedFilter == .daily {
+                pastDailiesRow
+            }
             if selectedFilter == .incorrect {
                 Section {
                     studyListBanner
@@ -201,8 +225,7 @@ struct CaseHistoryView: View {
         VStack(spacing: 20) {
             Spacer()
             
-            Image(systemName: selectedFilter == .all ? "clock.badge.questionmark" : 
-                  selectedFilter == .correct ? "checkmark.circle" : "xmark.circle")
+            Image(systemName: selectedFilter == .all ? "clock.badge.questionmark" : selectedFilter.icon)
                 .font(.system(size: 60))
                 .foregroundStyle(.secondary)
             
@@ -225,6 +248,7 @@ struct CaseHistoryView: View {
         case .all: return "No Cases Yet"
         case .correct: return "No Correct Cases"
         case .incorrect: return "No Missed Cases"
+        case .daily: return "No Daily Cases Yet"
         }
     }
     
@@ -233,7 +257,39 @@ struct CaseHistoryView: View {
         case .all: return "Your case history will appear here after you play some cases."
         case .correct: return "Cases you diagnose correctly will appear here."
         case .incorrect: return "Nothing here yet — every case you miss will appear here as a study item. Think of it as a personalised to-do list for AMBOSS or UWorld."
+        case .daily: return "Each day's Daily Case you play will appear here."
         }
+    }
+
+    // MARK: - Past dailies (Pro)
+
+    /// One quiet row at the top of the Daily filter, not a new card: the
+    /// calendar of past days is one tap deeper.
+    private var pastDailiesRow: some View {
+        Button {
+            showingPastDailies = true
+        } label: {
+            HStack(spacing: 12) {
+                Image(systemName: "calendar.badge.clock")
+                    .font(.title3)
+                    .foregroundStyle(.orange)
+                    .frame(width: 28)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Play a past daily")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.primary)
+                    Text("Pick any earlier day's case")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                Spacer()
+                Image(systemName: "chevron.right").font(.caption).foregroundStyle(.tertiary)
+            }
+            .padding(.vertical, 4)
+        }
+        .buttonStyle(.plain)
+        .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
+        .accessibilityIdentifier("history.pastDailies")
     }
 
     // MARK: - Study List Banner
@@ -475,6 +531,15 @@ struct CaseHistoryRow: View {
 struct CaseHistoryDetailView: View {
     @Environment(\.dismiss) private var dismiss
     let entry: CaseHistoryEntry
+    /// The player's newest play of this case. When it isn't `entry`, the
+    /// debrief covers that newer play (the server reads the latest), and says so.
+    var latestPlay: CaseHistoryEntry? = nil
+
+    private var isLatestPlay: Bool { latestPlay == nil || latestPlay?.id == entry.id }
+    #if DEBUG
+    /// Sample debrief for design screenshots (no server call).
+    var debriefPreview: CaseDebriefData? = nil
+    #endif
     
     @State private var showingReplayConfirm = false
     @State private var replayCase: MedicalCase?
@@ -498,6 +563,21 @@ struct CaseHistoryDetailView: View {
                     
                     // Your Guesses
                     guessesCard
+
+                    // The same debrief as the end of a game, as on the web's
+                    // /app/history/[id]. Only for cases still in the library:
+                    // the server needs the hints.
+                    if fullCase != nil {
+                        VStack(alignment: .leading, spacing: 8) {
+                            if !isLatestPlay {
+                                Text("The feedback below covers your most recent attempt at this case.")
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                                    .padding(.horizontal, 4)
+                            }
+                            debriefCard
+                        }
+                    }
                     
                     // All Hints Card (Educational - show all hints)
                     if let medicalCase = fullCase {
@@ -539,6 +619,17 @@ struct CaseHistoryDetailView: View {
         }
     }
     
+    private var debriefCard: some View {
+        #if DEBUG
+        CaseDebriefCard(caseID: entry.caseID, entryID: (latestPlay ?? entry).id,
+                        won: (latestPlay ?? entry).wasCorrect, diagnosis: entry.diagnosis,
+                        previewData: debriefPreview)
+        #else
+        CaseDebriefCard(caseID: entry.caseID, entryID: (latestPlay ?? entry).id,
+                        won: (latestPlay ?? entry).wasCorrect, diagnosis: entry.diagnosis)
+        #endif
+    }
+
     // MARK: - Result Header
     
     private var resultHeader: some View {
