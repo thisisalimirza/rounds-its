@@ -14,15 +14,17 @@ private enum SetupStep: Int, CaseIterable {
     case welcome = 0
     case location = 1
     case school = 2
-    case displayName = 3
-    case privacy = 4
-    case confirmation = 5
+    case year = 3
+    case displayName = 4
+    case privacy = 5
+    case confirmation = 6
 
     var title: String {
         switch self {
         case .welcome: return "Join Leaderboards"
         case .location: return "Your Location"
         case .school: return "Your School"
+        case .year: return "Your Year"
         case .displayName: return "Display Name"
         case .privacy: return "Privacy"
         case .confirmation: return "Confirm"
@@ -48,6 +50,11 @@ struct LeaderboardProfileSetupView: View {
     @State private var countrySearchText = ""
     @State private var showingError = false
     @State private var errorMessage = ""
+    @State private var schoolYear: SchoolYear?
+    /// The server's reason for refusing the name, shown under the field.
+    @State private var nameError: String?
+    /// Direction of the last step change, so the slide matches it.
+    @State private var movingForward = true
 
     // Callback when profile is created
     var onProfileCreated: ((LeaderboardProfile) -> Void)?
@@ -70,17 +77,23 @@ struct LeaderboardProfileSetupView: View {
                         .padding(.horizontal)
                         .padding(.top)
 
-                    // Step content
-                    TabView(selection: $currentStep) {
-                        welcomeStep.tag(SetupStep.welcome)
-                        locationStep.tag(SetupStep.location)
-                        schoolStep.tag(SetupStep.school)
-                        displayNameStep.tag(SetupStep.displayName)
-                        privacyStep.tag(SetupStep.privacy)
-                        confirmationStep.tag(SetupStep.confirmation)
+                    // Step content.
+                    //
+                    // This was a paged TabView, which let a swipe skip any
+                    // step without its Continue check: swiping to the end with
+                    // no school picked made "Join Leaderboard" do nothing at
+                    // all, and an empty name could be submitted. Steps now
+                    // change only through the buttons below.
+                    ZStack {
+                        stepView(currentStep)
+                            .id(currentStep)
+                            .transition(.asymmetric(
+                                insertion: .move(edge: movingForward ? .trailing : .leading).combined(with: .opacity),
+                                removal: .move(edge: movingForward ? .leading : .trailing).combined(with: .opacity)
+                            ))
                     }
-                    .tabViewStyle(.page(indexDisplayMode: .never))
-                    .animation(.easeInOut, value: currentStep)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .clipped()
 
                     // Navigation buttons
                     navigationButtons
@@ -105,6 +118,79 @@ struct LeaderboardProfileSetupView: View {
         }
     }
 
+    @ViewBuilder
+    private func stepView(_ step: SetupStep) -> some View {
+        switch step {
+        case .welcome: welcomeStep
+        case .location: locationStep
+        case .school: schoolStep
+        case .year: yearStep
+        case .displayName: displayNameStep
+        case .privacy: privacyStep
+        case .confirmation: confirmationStep
+        }
+    }
+
+    private func go(to step: SetupStep) {
+        movingForward = step.rawValue > currentStep.rawValue
+        withAnimation(.spring(response: 0.4, dampingFraction: 0.85)) {
+            currentStep = step
+        }
+    }
+
+    // MARK: - Year Step
+
+    private var yearStep: some View {
+        VStack(spacing: 24) {
+            Spacer()
+
+            Text("🎓")
+                .font(.system(size: 64))
+
+            VStack(spacing: 8) {
+                Text("What year are you?")
+                    .font(.title2)
+                    .fontWeight(.semibold)
+                Text("Unlocks a board just for your class year.")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            }
+
+            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
+                ForEach(SchoolYear.allCases) { year in
+                    Button {
+                        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                        withAnimation(.spring(response: 0.3)) {
+                            schoolYear = (schoolYear == year) ? nil : year
+                        }
+                    } label: {
+                        HStack(spacing: 8) {
+                            Text(year.emoji)
+                            Text(year.rawValue)
+                                .font(.headline)
+                        }
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 14)
+                        .background(
+                            RoundedRectangle(cornerRadius: 14)
+                                .fill(schoolYear == year ? Color.purple.opacity(0.15) : Color(.systemGray6))
+                                .stroke(schoolYear == year ? Color.purple : Color.clear, lineWidth: 2)
+                        )
+                        .scaleEffect(schoolYear == year ? 1.04 : 1)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(.horizontal, 32)
+
+            Text("Optional. You can skip this.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+
+            Spacer()
+        }
+    }
+
     // MARK: - Welcome Step
 
     private var welcomeStep: some View {
@@ -121,7 +207,7 @@ struct LeaderboardProfileSetupView: View {
                     .font(.title)
                     .fontWeight(.bold)
 
-                Text("Join the leaderboard to see how you rank against students at your medical school, in your state, and across the nation.")
+                Text("See how you stack up today, this week and all time — against your school, your class year, and everyone.")
                     .font(.body)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
@@ -131,7 +217,8 @@ struct LeaderboardProfileSetupView: View {
             // Features list
             VStack(alignment: .leading, spacing: 16) {
                 FeatureRow(icon: "building.columns.fill", color: .blue, text: "School rankings")
-                FeatureRow(icon: "map.fill", color: .green, text: "State & national rankings")
+                FeatureRow(icon: "sun.max.fill", color: .green, text: "Daily & weekly boards")
+                FeatureRow(icon: "graduationcap.fill", color: .pink, text: "Class-year rankings")
                 FeatureRow(icon: "globe.americas.fill", color: .purple, text: "Global competition")
                 FeatureRow(icon: "lock.shield.fill", color: .orange, text: "Privacy controls")
             }
@@ -402,6 +489,9 @@ struct LeaderboardProfileSetupView: View {
             VStack(alignment: .leading, spacing: 8) {
                 TextField("Display name", text: $displayName)
                     .textFieldStyle(.plain)
+                    .textInputAutocapitalization(.words)
+                    .autocorrectionDisabled()
+                    .onChange(of: displayName) { _, _ in nameError = nil }
                     .font(.title3)
                     .multilineTextAlignment(.center)
                     .padding()
@@ -415,7 +505,13 @@ struct LeaderboardProfileSetupView: View {
                     .multilineTextAlignment(.center)
                     .padding(.horizontal, 40)
 
-                if displayName.count > 20 {
+                if let nameError {
+                    Label(nameError, systemImage: "exclamationmark.bubble.fill")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.red)
+                        .padding(.horizontal, 40)
+                        .transition(.scale.combined(with: .opacity))
+                } else if displayName.count > 20 {
                     Text("Maximum 20 characters")
                         .font(.caption)
                         .foregroundStyle(.red)
@@ -451,7 +547,7 @@ struct LeaderboardProfileSetupView: View {
                     // School Only option
                     PrivacyOptionRow(
                         title: "School Only",
-                        description: "Only students at \(schoolDisplayName) will see your name",
+                        description: "Only your school's board will show your name",
                         icon: "building.columns.fill",
                         isSelected: visibilityLevel == .schoolOnly
                     ) {
@@ -463,7 +559,7 @@ struct LeaderboardProfileSetupView: View {
                     // Global option
                     PrivacyOptionRow(
                         title: "Global",
-                        description: "Your name will appear on state, national, and global leaderboards",
+                        description: "Your name will appear on every board: everyone, your year and your school",
                         icon: "globe.americas.fill",
                         isSelected: visibilityLevel == .global
                     ) {
@@ -508,6 +604,7 @@ struct LeaderboardProfileSetupView: View {
                 } else {
                     SummaryRow(label: "State", value: selectedSchool?.stateFullName ?? "")
                 }
+                SummaryRow(label: "Year", value: schoolYear?.rawValue ?? "—")
                 SummaryRow(label: "Visibility", value: visibilityLevel.displayName)
             }
             .padding()
@@ -532,12 +629,7 @@ struct LeaderboardProfileSetupView: View {
             // Back button (not on first step)
             if currentStep != .welcome {
                 Button {
-                    withAnimation {
-                        if let prevIndex = SetupStep.allCases.firstIndex(of: currentStep),
-                           prevIndex > 0 {
-                            currentStep = SetupStep.allCases[prevIndex - 1]
-                        }
-                    }
+                    if let prev = SetupStep(rawValue: currentStep.rawValue - 1) { go(to: prev) }
                 } label: {
                     HStack {
                         Image(systemName: "chevron.left")
@@ -555,13 +647,8 @@ struct LeaderboardProfileSetupView: View {
             Button {
                 if currentStep == .confirmation {
                     createProfile()
-                } else {
-                    withAnimation {
-                        if let nextIndex = SetupStep.allCases.firstIndex(of: currentStep),
-                           nextIndex < SetupStep.allCases.count - 1 {
-                            currentStep = SetupStep.allCases[nextIndex + 1]
-                        }
-                    }
+                } else if let next = SetupStep(rawValue: currentStep.rawValue + 1) {
+                    go(to: next)
                 }
             } label: {
                 HStack {
@@ -569,7 +656,7 @@ struct LeaderboardProfileSetupView: View {
                         ProgressView()
                             .tint(.white)
                     } else {
-                        Text(currentStep == .confirmation ? "Join Leaderboard" : "Continue")
+                        Text(currentStep == .confirmation ? "Join Leaderboard" : (currentStep == .year && schoolYear == nil ? "Skip" : "Continue"))
                         if currentStep != .confirmation {
                             Image(systemName: "chevron.right")
                         }
@@ -577,7 +664,11 @@ struct LeaderboardProfileSetupView: View {
                 }
                 .frame(maxWidth: .infinity)
                 .padding()
-                .background(canProceed ? Color.blue : Color.gray)
+                .background(
+                    canProceed
+                        ? AnyShapeStyle(LinearGradient(colors: [.blue, .purple], startPoint: .leading, endPoint: .trailing))
+                        : AnyShapeStyle(Color.gray)
+                )
                 .foregroundStyle(.white)
                 .cornerRadius(12)
             }
@@ -607,57 +698,66 @@ struct LeaderboardProfileSetupView: View {
             }
         case .displayName:
             let trimmed = displayName.trimmingCharacters(in: .whitespaces)
-            return !trimmed.isEmpty && trimmed.count <= 20
-        case .privacy, .confirmation:
+            return trimmed.count >= 2 && trimmed.count <= 20
+        case .year, .privacy, .confirmation:
             return true
         }
     }
 
+    /// Joins on the server first; the profile only exists on the device once
+    /// the server has accepted the name. See LeaderboardManager.join.
     private func createProfile() {
-        isCreatingProfile = true
+        let trimmedName = displayName
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+            .replacingOccurrences(of: #"\s+"#, with: " ", options: .regularExpression)
 
-        let trimmedName = displayName.trimmingCharacters(in: .whitespaces)
-
-        // Create the profile
-        let profile: LeaderboardProfile
+        let request: LeaderboardManager.JoinRequest
         if isInternational {
-            let schoolID = "intl_\(UUID().uuidString.prefix(8))"
-            profile = LeaderboardProfile(
+            request = .init(
                 displayName: trimmedName,
-                schoolID: schoolID,
+                schoolID: LeaderboardService.customSchoolID(international: true),
                 schoolName: customSchoolName.trimmingCharacters(in: .whitespaces),
                 state: "INTL",
                 country: selectedCountry?.code ?? "XX",
                 isInternational: true,
-                visibilityLevel: visibilityLevel
+                visibility: visibilityLevel,
+                schoolYear: schoolYear
             )
         } else {
             guard let school = selectedSchool else {
-                isCreatingProfile = false
+                go(to: .school)
                 return
             }
-            profile = LeaderboardProfile(
+            request = .init(
                 displayName: trimmedName,
                 schoolID: school.id,
                 schoolName: school.name,
                 state: school.state,
                 country: "US",
                 isInternational: false,
-                visibilityLevel: visibilityLevel
+                visibility: visibilityLevel,
+                schoolYear: schoolYear
             )
         }
 
-        // Save to SwiftData
-        modelContext.insert(profile)
-
-        do {
-            try modelContext.save()
-            onProfileCreated?(profile)
-            dismiss()
-        } catch {
-            errorMessage = "Failed to save profile: \(error.localizedDescription)"
-            showingError = true
-            isCreatingProfile = false
+        isCreatingProfile = true
+        Task {
+            defer { isCreatingProfile = false }
+            do {
+                let profile = try await LeaderboardManager.shared.join(request, context: modelContext)
+                UINotificationFeedbackGenerator().notificationOccurred(.success)
+                onProfileCreated?(profile)
+                dismiss()
+            } catch let error as LeaderboardWriteError where error.isNameProblem {
+                // Back to the name, with the server's reason under the field.
+                UINotificationFeedbackGenerator().notificationOccurred(.warning)
+                nameError = error.errorDescription
+                go(to: .displayName)
+            } catch {
+                errorMessage = (error as? LeaderboardWriteError)?.errorDescription
+                    ?? "Couldn't join right now. Check your connection and try again."
+                showingError = true
+            }
         }
     }
 }
