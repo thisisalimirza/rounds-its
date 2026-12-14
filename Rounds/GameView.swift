@@ -742,10 +742,11 @@ struct GameView: View {
 
     // MARK: - Swipe Transition
     private func completeSwipeTransition() {
-        // The next case is a random or library case, which is Pro, as on the
-        // web (its "Next case" goes to the Pro-only random page). Swiping up
-        // after the free daily used to hand free players unlimited cases.
-        guard SubscriptionManager.shared.isProUser else {
+        // The next case is a random or library case: Pro, or one of a free
+        // player's daily random plays (FreeRandomPlays). Swiping up used to
+        // hand free players unlimited cases.
+        let isPro = SubscriptionManager.shared.isProUser
+        guard FreeRandomPlays.canPlay(isPro: isPro) else {
             snapBack()
             showingPaywall = true
             return
@@ -756,6 +757,7 @@ struct GameView: View {
             showNoMoreCasesAlert = true
             return
         }
+        FreeRandomPlays.recordPlay(isPro: isPro)
 
         isTransitioning = true
         HapticManager.shared.swipeTransitionStart()

@@ -439,9 +439,14 @@ struct ContentView: View {
                 ConfettiView(isActive: $showingConfetti)
             }
             .alert("Daily Case Complete!", isPresented: $showingDailyCompleteAlert) {
-                Button(subscriptionManager.isProUser ? "Play Random Case" : "Unlock Random Cases") {
-                    // Random cases are Pro; this button was the free way in.
-                    if subscriptionManager.isProUser { startRandomGame() } else { showingPaywall = true }
+                Button(FreeRandomPlays.canPlay(isPro: subscriptionManager.isProUser) ? "Play Random Case" : "Unlock Random Cases") {
+                    // Pro, or one of today's free random plays.
+                    if FreeRandomPlays.canPlay(isPro: subscriptionManager.isProUser) {
+                        FreeRandomPlays.recordPlay(isPro: subscriptionManager.isProUser)
+                        startRandomGame()
+                    } else {
+                        showingPaywall = true
+                    }
                 }
                 Button("OK", role: .cancel) { }
             } message: {
@@ -584,7 +589,8 @@ struct ContentView: View {
             HStack(spacing: 12) {
                 Button {
                     UIImpactFeedbackGenerator(style: .light).impactOccurred()
-                    if subscriptionManager.isProUser {
+                    if FreeRandomPlays.canPlay(isPro: subscriptionManager.isProUser) {
+                        FreeRandomPlays.recordPlay(isPro: subscriptionManager.isProUser)
                         startRandomGame()
                     } else {
                         showingPaywall = true
@@ -594,7 +600,8 @@ struct ContentView: View {
                         icon: "shuffle",
                         title: "Random Case",
                         color: .purple,
-                        isLocked: !subscriptionManager.isProUser
+                        // No lock while today's free plays last.
+                        isLocked: !FreeRandomPlays.canPlay(isPro: subscriptionManager.isProUser)
                     )
                 }
                 .pressEffect()
