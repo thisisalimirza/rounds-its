@@ -51,22 +51,23 @@ struct ReasoningHubSection: View {
         VStack(spacing: 0) {
             if ReasoningStore.fingerprintEnabled || ReasoningStore.rxEnabled,
                let fp = store.fingerprint, fp.cases > 0 {
-                VStack(alignment: .leading, spacing: 8) {
+                // Title inside the card, like the hub's other cards ("Up next").
+                VStack(alignment: .leading, spacing: 0) {
                     Text("Your reasoning")
                         .font(.system(.subheadline, design: .rounded).weight(.semibold))
-                    VStack(spacing: 0) {
-                        if fp.unlocked {
-                            unlockedRows(fp)
-                        } else {
-                            row(icon: "touchid", colors: [.blue, .purple],
-                                title: "Your reasoning style",
-                                subtitle: lockedLine(fp), chevron: false)
-                        }
+                        .padding(.bottom, 8)
+                    if fp.unlocked {
+                        unlockedRows(fp)
+                    } else {
+                        row(icon: "touchid", colors: [.blue, .purple],
+                            title: "Your reasoning style",
+                            subtitle: lockedLine(fp), chevron: false)
                     }
-                    .background(Color(.secondarySystemGroupedBackground),
-                                in: RoundedRectangle(cornerRadius: 18, style: .continuous))
                 }
+                .padding(16)
                 .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Color(.secondarySystemGroupedBackground),
+                            in: RoundedRectangle(cornerRadius: 18, style: .continuous))
             }
         }
         .task { await store.refresh() }
@@ -84,7 +85,7 @@ struct ReasoningHubSection: View {
             }
             .buttonStyle(.plain)
         }
-        if showFingerprint && rxPlan != nil { Divider().padding(.leading, 60) }
+        if showFingerprint && rxPlan != nil { Divider().padding(.leading, 44) }
         if let rx = store.rx, let plan = rxPlan {
             NavigationLink { RxContent() } label: {
                 row(icon: "pills.fill", colors: [.purple, .pink],
@@ -127,7 +128,7 @@ struct ReasoningHubSection: View {
                 Image(systemName: "chevron.right").font(.caption).foregroundStyle(.tertiary)
             }
         }
-        .padding(16)
+        .padding(.vertical, 10)
         .contentShape(Rectangle())
     }
 }
