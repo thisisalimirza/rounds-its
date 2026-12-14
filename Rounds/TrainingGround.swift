@@ -35,7 +35,11 @@ final class TrainingReviewLog {
         let caseID: UUID
         let grade: Int
         let reviewedAt: Date
-        var uploaded: Bool
+        /// The account this review was sent under (lower-cased), or nil while
+        /// waiting. After the account changes, reviews are offered again under
+        /// the new one; rows the server already holds under the old account
+        /// stay there (moving them is claim_anonymous_account's job).
+        var uploadedFor: String?
     }
 
     private(set) var entries: [Entry] = []
@@ -67,7 +71,7 @@ final class TrainingReviewLog {
 
     /// Logs one finished review and starts an upload.
     func add(caseID: UUID, grade: TrainingGroundScheduler.Grade, at date: Date = Date()) {
-        entries.append(Entry(id: UUID(), caseID: caseID, grade: grade.rawValue, reviewedAt: date, uploaded: false))
+        entries.append(Entry(id: UUID(), caseID: caseID, grade: grade.rawValue, reviewedAt: date, uploadedFor: nil))
         persist()
         Task { await flush() }
     }
@@ -85,16 +89,17 @@ final class TrainingReviewLog {
     /// Uploads reviews the server hasn't got. Fails quietly and retries on
     /// the next call (the table may not exist yet; nothing is lost).
     func flush() async {
-        guard !inMemoryOnly, !isFlushing else { return }
-        let waiting = entries.filter { !$0.uploaded }
-        guard !waiting.isEmpty,
+        guard !inMemoryOnly, !isFlushing,
               AccountManager.shared.isReady,
               let userID = AccountManager.shared.authUserID else { return }
+        let uid = userID.uuidString.lowercased()
+        let waiting = entries.filter { $0.uploadedFor != uid }
+        guard !waiting.isEmpty else { return }
         isFlushing = true
         defer { isFlushing = false }
 
         let rows = waiting.map {
-            Row(id: $0.id.uuidString.lowercased(), user_id: userID.uuidString.lowercased(),
+            Row(id: $0.id.uuidString.lowercased(), user_id: uid,
                 case_id: $0.caseID.uuidString.lowercased(), grade: $0.grade,
                 reviewed_at: SyncTime.string(from: $0.reviewedAt))
         }
@@ -104,7 +109,7 @@ final class TrainingReviewLog {
                 .upsert(rows, onConflict: "id", returning: .minimal, ignoreDuplicates: true)
                 .execute()
             let sent = Set(waiting.map(\.id))
-            for i in entries.indices where sent.contains(entries[i].id) { entries[i].uploaded = true }
+            for i in entries.indices where sent.contains(entries[i].id) { entries[i].uploadedFor = uid }
             persist()
         } catch {
             print("⚠️ case_reviews upload waiting: \(error.localizedDescription)")
@@ -143,7 +148,8 @@ final class TrainingReviewLog {
         for row in fetched where !known.contains(row.id.lowercased()) {
             guard let id = UUID(uuidString: row.id), let caseID = UUID(uuidString: row.case_id),
                   (1...4).contains(row.grade), let at = SyncTime.date(from: row.reviewed_at) else { continue }
-            entries.append(Entry(id: id, caseID: caseID, grade: row.grade, reviewedAt: at, uploaded: true))
+            entries.append(Entry(id: id, caseID: caseID, grade: row.grade, reviewedAt: at,
+                                 uploadedFor: userID.uuidString.lowercased()))
             added = true
         }
         if added { persist() }
