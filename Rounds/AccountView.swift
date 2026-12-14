@@ -35,6 +35,9 @@ struct AccountView: View {
     @State private var copiedID = false
     @State private var showingPaywall = false
     @State private var isRestoring = false
+    @State private var confirmingDelete = false
+    @State private var isDeleting = false
+    @State private var deleteError: String?
 
     var body: some View {
         NavigationStack {
@@ -46,6 +49,22 @@ struct AccountView: View {
                 redeemSection
                 accountIDSection
                 betaSection
+                deleteAccountSection
+            }
+            .confirmationDialog("Delete your Rounds account?",
+                                isPresented: $confirmingDelete, titleVisibility: .visible) {
+                Button("Delete account", role: .destructive) {
+                    Task { await deleteAccount() }
+                }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text("This permanently deletes your account, synced progress, leaderboard entry and profile on every device and on the web. It can't be undone. An App Store subscription isn't cancelled by this; manage it in Settings → Apple ID → Subscriptions.")
+            }
+            .alert("Couldn't delete account", isPresented: Binding(
+                get: { deleteError != nil }, set: { if !$0 { deleteError = nil } })) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text(deleteError ?? "")
             }
             .navigationTitle("Account")
             .navigationBarTitleDisplayMode(.inline)
@@ -109,6 +128,42 @@ struct AccountView: View {
             } footer: {
                 Text("Your Pro access and progress are tied to this account and will follow you to new devices.")
             }
+        }
+    }
+
+    // MARK: - Delete account
+    //
+    // App Store Review Guideline 5.1.1(v): an app that lets people create an
+    // account must let them delete it from inside the app.
+
+    @ViewBuilder
+    private var deleteAccountSection: some View {
+        if !account.isAnonymousAccount {
+            Section {
+                Button(role: .destructive) {
+                    confirmingDelete = true
+                } label: {
+                    HStack {
+                        if isDeleting { ProgressView() }
+                        Text(isDeleting ? "Deleting…" : "Delete account")
+                    }
+                }
+                .disabled(isDeleting)
+            } footer: {
+                Text("Permanently removes your account and synced data.")
+            }
+        }
+    }
+
+    private func deleteAccount() async {
+        isDeleting = true
+        defer { isDeleting = false }
+        do {
+            try await account.deleteAccount()
+            dismiss()
+        } catch {
+            deleteError = "Something went wrong. Check your connection and try again, or email support from Settings."
+            print("⚠️ deleteAccount error: \(error.localizedDescription)")
         }
     }
 

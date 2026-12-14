@@ -47,7 +47,7 @@ struct ContentView: View {
     @State private var selectedTab: HomeTab = .play
     @State private var showingFreezeSaved = false
     @State private var freezeSavedDays = 0
-    @State private var streakRecoveryChecked = false
+    @Environment(\.scenePhase) private var scenePhase
     @State private var showingWhatsNew = false
     @State private var showingRoadmap = false
     @StateObject private var whatsNewManager = WhatsNewManager.shared
@@ -68,6 +68,31 @@ struct ContentView: View {
 
     private var hasPlayedDailyToday: Bool {
         stats.hasPlayedDailyCaseToday()
+    }
+
+    /// Spends a streak freeze if one covers a missed day, and zeroes a streak
+    /// that is already broken, so the pill never shows a stale number.
+    /// Waits until Pro status is known: at launch every paying user briefly
+    /// reads as free, and acting then is what used to eat their freezes.
+    /// Runs on launch, when Pro status arrives, and on return to foreground;
+    /// it is idempotent, so the sheet appears only when a freeze is spent.
+    private func refreshStreakIfReady() {
+        guard subscriptionManager.entitlementsKnown,
+              let stats = playerStats.first else { return }
+        let before = (stats.currentStreak, stats.streakFreezesAvailable, stats.lastPlayedDate)
+        let used = stats.refreshStreakForToday(isPro: subscriptionManager.isProUser)
+        let after = (stats.currentStreak, stats.streakFreezesAvailable, stats.lastPlayedDate)
+        guard before != after else { return }
+
+        try? modelContext.save()
+        Task { await ProgressSyncManager.shared.pushIfPossible(force: true) }
+        if used > 0 {
+            freezeSavedDays = used
+            showingFreezeSaved = true
+            AnalyticsManager.shared.track("streak_freeze_used", properties: [
+                "days_saved": used, "streak": stats.currentStreak,
+            ])
+        }
     }
 
     private var achievementBadgeText: String {
@@ -383,21 +408,25 @@ struct ContentView: View {
                 RoadmapSignupView()
                     .presentationDetents([.large])
             }
+            // Pro status usually lands a moment after launch; the streak check
+            // waits for it (see refreshStreakIfReady).
+            .onChange(of: subscriptionManager.entitlementsKnown) { _, _ in refreshStreakIfReady() }
+            // Onboarding's last button: "Play today's case". Wait for its
+            // sheet to finish leaving before presenting the game.
+            .onReceive(NotificationCenter.default.publisher(for: .roundsStartDailyCase)) { _ in
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+                    if !hasPlayedDailyToday { startNewGame() }
+                }
+            }
+            // Left open overnight, the app needs the same check on return.
+            .onChange(of: scenePhase) { _, phase in
+                if phase == .active { refreshStreakIfReady() }
+            }
             .onAppear {
                 AnalyticsManager.shared.trackAppLaunch()
                 SessionTracker.shared.startSession()
 
-                // Auto-protect the streak with freezes (only once per app launch)
-                if !streakRecoveryChecked {
-                    streakRecoveryChecked = true
-                    stats.checkWeeklyStreakFreezeReset(isPro: subscriptionManager.isProUser)
-                    let used = stats.applyStreakFreezeIfNeeded(isPro: subscriptionManager.isProUser)
-                    if used > 0 {
-                        try? modelContext.save()
-                        freezeSavedDays = used
-                        showingFreezeSaved = true
-                    }
-                }
+                refreshStreakIfReady()
 
                 // Refresh personalized reminders from the latest state each launch
                 SmartNotificationManager.shared.refreshReminders(stats: stats, achievements: achievementProgressList.first)
