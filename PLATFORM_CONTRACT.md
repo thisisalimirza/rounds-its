@@ -41,6 +41,7 @@ built on the web can be brought to the iPhone by calling the same function.
 | Announcements | `get_ios_announcement` + `player_announcement_events` | `AnnouncementCenter` | `get_active_announcements` |
 | Account merge | `claim_anonymous_account` | `AccountManager` | `lib/auth/claim-guest.ts` |
 | Pro | RevenueCat (`rc-mirror` mirrors to Supabase) | `SubscriptionManager` | `lib/pro` |
+| Training Ground reviews (behind `enable_training_ground`) | `case_reviews` (owner insert/select under RLS; client UUID, insert-only) + FSRS replayed on each app | `TrainingReviewLog` / `TrainingGroundScheduler` | `lib/learning/training-ground.ts` |
 
 Contract details for settings and announcements: `rounds-web/docs/server-driven.md`.
 
