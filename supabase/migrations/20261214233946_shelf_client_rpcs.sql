@@ -1,4 +1,5 @@
--- DRAFT, NOT APPLIED. Needs the owner's OK before it runs on production.
+-- APPLIED to production (gvbycponexvxsbrlaejw) on 2026-12-14 with the owner's OK,
+-- as migration 20261214233946 shelf_client_rpcs.
 --
 -- Shelf Prep and Step 1 Prep for the iPhone app.
 --
