@@ -27,9 +27,15 @@ final class SubscriptionManager {
     private(set) var currentOffering: Offering?
     private(set) var subscriptionStatus: SubscriptionStatus = .free
 
-    /// Computed property that includes TestFlight check
+    /// Whether Pro features are open to this player: they have Pro, or the
+    /// admin has turned the paywall off (`app_config.paywall_enabled`). The
+    /// iPhone twin of the web's `!shouldGateFeature(user)`. Use it for gates.
+    ///
+    /// For "is this person a subscriber" (badges, account rows, streak
+    /// freezes, invites, restore and retention flows) use `hasProAccess()`,
+    /// which ignores the switch, as the web's `user.hasPro` does.
     var isProUser: Bool {
-        return hasProAccess()
+        !ServerConfig.shared.paywallEnabled || hasProAccess()
     }
 
     /// Whether `isProUser` can be trusted yet. False from launch until

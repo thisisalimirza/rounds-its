@@ -364,7 +364,7 @@ final class ProgressSyncManager {
                 // PlayerStats, where the phone actually keeps it. Free players
                 // have none to show.
                 let stats = try context.fetch(FetchDescriptor<PlayerStats>()).first
-                let freezes = SubscriptionManager.shared.isProUser ? (stats?.streakFreezesAvailable ?? 0) : 0
+                let freezes = SubscriptionManager.shared.hasProAccess() ? (stats?.streakFreezesAvailable ?? 0) : 0
                 var row = AchievementSyncRow(progress, userID: uid, freezes: freezes)
                 if changed("achievements", row.signature) {
                     // The web unlocks badges into this same row. Fold the

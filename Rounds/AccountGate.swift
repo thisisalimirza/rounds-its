@@ -218,7 +218,7 @@ struct AccountGateHost: View {
                     startStep: start,
                     casesPlayed: casesPlayed,
                     currentStreak: playerStats.first?.currentStreak ?? 0,
-                    hasPro: SubscriptionManager.shared.isProUser
+                    hasPro: SubscriptionManager.shared.hasProAccess()
                 )
                 .transition(.opacity)
                 .zIndex(1)

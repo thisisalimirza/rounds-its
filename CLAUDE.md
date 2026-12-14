@@ -48,7 +48,9 @@ Rounds is an **iOS game for medical students** (USMLE Step 1 prep). It's a Wordl
 
 - Streak Freeze (1/week, resets Monday)
 - Global Leaderboard (school-based rankings)
-- Gated via `SubscriptionManager.shared.hasProAccess()` or `ProFeatureGate`
+- **Gates** use `SubscriptionManager.shared.isProUser` (or `ProFeatureGate`): true for Pro *or* when the admin paywall switch `app_config.paywall_enabled` is off, the web's `!shouldGateFeature`. Off opens every gate on both apps at once.
+- **Subscriber status** (badges, account rows, streak freezes, invites, restore) uses `hasProAccess()`, which ignores the switch, like the web's `user.hasPro`.
+- Free on both apps: the whole Illness Scripts library, debriefs, today's daily. Pro: Case History (with debriefs per past case), past dailies (Case History → Daily), Browse, unlimited Random.
 
 ## Deep Links
 
