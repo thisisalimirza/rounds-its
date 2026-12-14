@@ -8,6 +8,9 @@
 //  | What                         | Server                                   | Web                                  |
 //  |------------------------------|------------------------------------------|--------------------------------------|
 //  | Exam date + countdown        | `profiles.exam_date` (date)              | profile form, home greeting line     |
+//  | Target score                 | `profiles.target_score` (1–300)          | profile form                         |
+//  | Show me in community activity| `profiles.show_in_activity`              | profile form                         |
+//  | Include me in research       | `profiles.research_opt_out` (inverted)   | profile form                         |
 //  | Count me in my class report  | `set_cohort_reporting(p_on)` RPC         | Settings → School                    |
 //  | Daily goal ring              | today's `case_history` rows, goal of 3   | `GoalRing` on the daily card         |
 //  | Faculty assignments          | `my_faculty_assignments()` RPC           | home panel + /app/assignments        |
@@ -55,6 +58,12 @@ final class StudyProfileStore {
     private(set) var examDate: String?
     /// `profiles.cohort_reporting`; the column defaults to true.
     private(set) var countedInClass = true
+    /// `profiles.target_score`, 1–300, or nil.
+    private(set) var targetScore: Int?
+    /// `profiles.show_in_activity`; the column defaults to true.
+    private(set) var showInActivity = true
+    /// `profiles.research_opt_out`; nil until read (or if the column is missing).
+    private(set) var researchOptOut: Bool?
     private(set) var assignments: [FacultyAssignment] = []
     /// Cases played today according to the server's `case_history`.
     private(set) var serverTodayCount: Int?
@@ -81,6 +90,13 @@ final class StudyProfileStore {
     /// setting it to false hides the home row and the Settings section.
     var isEnabled: Bool {
         isSample || ServerConfig.shared.bool("enable_ios_study_profile", default: true)
+    }
+
+    /// The research toggle stays hidden until players may update
+    /// `profiles.research_opt_out` in production (the grant is missing, so the
+    /// web's own toggle fails today). Turn on with `enable_ios_research_opt_out`.
+    var researchToggleEnabled: Bool {
+        isSample || ServerConfig.shared.bool("enable_ios_research_opt_out", default: false)
     }
 
     /// Profile fields are written only for real accounts, like
@@ -155,20 +171,34 @@ final class StudyProfileStore {
     private struct ProfileRow: Decodable, Sendable {
         let exam_date: String?
         let cohort_reporting: Bool?
+        let target_score: Int?
+        let show_in_activity: Bool?
     }
+    private struct ResearchRow: Decodable, Sendable { let research_opt_out: Bool? }
 
     private func loadProfile(uid: UUID) async {
         do {
             let rows: [ProfileRow] = try await supabase
                 .from("profiles")
-                .select("exam_date, cohort_reporting")
+                .select("exam_date, cohort_reporting, target_score, show_in_activity")
                 .eq("id", value: uid.uuidString)
                 .limit(1)
                 .execute()
                 .value
             examDate = rows.first?.exam_date
             countedInClass = rows.first?.cohort_reporting != false
+            targetScore = rows.first?.target_score
+            showInActivity = rows.first?.show_in_activity != false
             profileLoaded = true
+            // Its own read, as on the web, so a missing column can't break the rest.
+            let research: [ResearchRow]? = try? await supabase
+                .from("profiles")
+                .select("research_opt_out")
+                .eq("id", value: uid.uuidString)
+                .limit(1)
+                .execute()
+                .value
+            researchOptOut = research?.first.map { $0.research_opt_out ?? false }
         } catch {
             print("⚠️ study profile load failed: \(error.localizedDescription)")
         }
@@ -238,6 +268,9 @@ final class StudyProfileStore {
         if isSample { return }
         examDate = nil
         countedInClass = true
+        targetScore = nil
+        showInActivity = true
+        researchOptOut = nil
         assignments = []
         serverTodayCount = nil
         profileLoaded = false
@@ -246,9 +279,10 @@ final class StudyProfileStore {
     // MARK: - Writing (same columns and RPC as the web)
 
     enum SaveError: LocalizedError {
-        case notSignedIn, noProfile
+        case notSignedIn, noProfile, badScore
         var errorDescription: String? {
             switch self {
+            case .badScore: return "Enter a score between 1 and 300."
             case .notSignedIn: return "Save your progress to an account first."
             case .noProfile: return "We couldn't find your profile. Please try again."
             }
@@ -275,6 +309,59 @@ final class StudyProfileStore {
         AnalyticsManager.shared.track("exam_date_saved", properties: ["has_date": row.exam_date != nil])
     }
 
+    private struct ScoreRow: Decodable, Sendable { let target_score: Int? }
+
+    /// Writes `profiles.target_score` (nil clears it). Same 1–300 rule as the web.
+    func saveTargetScore(_ score: Int?) async throws {
+        if let score, !(1...300).contains(score) { throw SaveError.badScore }
+        if isSample { targetScore = score; return }
+        guard canEdit, let uid = account.authUserID else { throw SaveError.notSignedIn }
+        let value: AnyJSON = score.map { .integer($0) } ?? .null
+        let rows: [ScoreRow] = try await supabase
+            .from("profiles")
+            .update(["target_score": value])
+            .eq("id", value: uid.uuidString)
+            .select("target_score")
+            .execute()
+            .value
+        guard let row = rows.first else { throw SaveError.noProfile }
+        targetScore = row.target_score
+    }
+
+    private struct ActivityRow: Decodable, Sendable { let show_in_activity: Bool? }
+
+    /// Writes `profiles.show_in_activity`, as the web's profile form does.
+    func setShowInActivity(_ on: Bool) async throws {
+        if isSample { showInActivity = on; return }
+        guard canEdit, let uid = account.authUserID else { throw SaveError.notSignedIn }
+        let rows: [ActivityRow] = try await supabase
+            .from("profiles")
+            .update(["show_in_activity": AnyJSON.bool(on)])
+            .eq("id", value: uid.uuidString)
+            .select("show_in_activity")
+            .execute()
+            .value
+        guard let row = rows.first else { throw SaveError.noProfile }
+        showInActivity = row.show_in_activity != false
+    }
+
+    private struct OptOutRow: Decodable, Sendable { let research_opt_out: Bool? }
+
+    /// Writes `profiles.research_opt_out`. Needs the update grant (see researchToggleEnabled).
+    func setResearchOptOut(_ optOut: Bool) async throws {
+        if isSample { researchOptOut = optOut; return }
+        guard canEdit, let uid = account.authUserID else { throw SaveError.notSignedIn }
+        let rows: [OptOutRow] = try await supabase
+            .from("profiles")
+            .update(["research_opt_out": AnyJSON.bool(optOut)])
+            .eq("id", value: uid.uuidString)
+            .select("research_opt_out")
+            .execute()
+            .value
+        guard let row = rows.first else { throw SaveError.noProfile }
+        researchOptOut = row.research_opt_out ?? false
+    }
+
     /// Calls `set_cohort_reporting`, then shows whatever the server kept.
     /// Mirrors the web: a null answer counts as on.
     func setCountedInClass(_ on: Bool) async throws {
@@ -296,6 +383,9 @@ final class StudyProfileStore {
         func day(_ offset: Int) -> String { LocalDay.key(cal.date(byAdding: .day, value: offset, to: Date()) ?? Date()) }
         examDate = day(42)
         countedInClass = true
+        targetScore = 250
+        showInActivity = true
+        researchOptOut = false
         serverTodayCount = 2
         profileLoaded = true
         let cases = CaseLibrary.getSampleCases()

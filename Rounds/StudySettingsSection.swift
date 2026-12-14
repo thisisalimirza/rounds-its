@@ -2,9 +2,11 @@
 //  StudySettingsSection.swift
 //  Rounds
 //
-//  The "Study" section of Settings: exam date (with its countdown), the daily
-//  goal, and "Count me in my school's class report". Same server columns and
-//  RPC as the web's profile and settings pages (see StudyProfileStore).
+//  Two Settings sections, using the same server columns and RPC as the web's
+//  profile and settings pages (see StudyProfileStore):
+//    Study:   exam date (with its countdown), target score, daily goal.
+//    Sharing: count me in my school's class report, show me in community
+//             activity, include my play in research.
 //
 
 import SwiftUI
@@ -19,6 +21,8 @@ struct StudySettingsSection: View {
     @State private var showingExamDate = false
     @State private var togglePending = false
     @State private var errorMessage: String?
+    @State private var editingScore = false
+    @State private var scoreText = ""
 
     private var store: StudyProfileStore { StudyProfileStore.shared }
 
@@ -31,15 +35,29 @@ struct StudySettingsSection: View {
     var body: some View {
         Section {
             firstRow
-            dailyGoalRow
             if store.canEdit {
-                cohortRow
+                targetScoreRow
             }
+            dailyGoalRow
         } header: {
             Label("Study", systemImage: "graduationcap.fill")
         } footer: {
             if store.canEdit {
-                Text("Your school sees combined totals. Turning this off leaves your cases out of those totals. Your own cases, history, and assignments stay as they are. Synced with getrounds.app.")
+                Text("Synced with getrounds.app.")
+            }
+        }
+
+        if store.canEdit {
+            Section {
+                cohortRow
+                activityRow
+                if store.researchToggleEnabled, store.researchOptOut != nil {
+                    researchRow
+                }
+            } header: {
+                Label("Sharing", systemImage: "person.2.fill")
+            } footer: {
+                Text("Your school sees combined totals; turning off the class report leaves your cases out of them. Community activity can show your leaderboard name when you solve the daily case, set a Rapid Fire best or hit a streak milestone. Your own cases, history and assignments stay as they are.")
             }
         }
     }
@@ -97,7 +115,7 @@ struct StudySettingsSection: View {
     }
 
     private var examSubtitle: String {
-        guard let day = store.examDate else { return "Not set. Adds a countdown to your home screen." }
+        guard let day = store.examDate else { return "Not set. Adds a countdown to your streak card." }
         let label = StudyProfileStore.longLabel(day)
         switch store.daysUntilExam {
         case .some(0): return "\(label) · Today. You've got this."
@@ -127,18 +145,111 @@ struct StudySettingsSection: View {
 
     /// Read-only, like the web: the goal is a fixed 3 cases a day.
     private var dailyGoalRow: some View {
-        HStack {
+        let done = min(store.todayCount(local: todayEntries.count), StudyProfileStore.dailyGoal)
+        return HStack {
             VStack(alignment: .leading, spacing: 2) {
                 Text("Daily goal")
                     .font(.body)
-                Text("\(StudyProfileStore.dailyGoal) cases a day, shown as a ring on Play")
+                Text("\(StudyProfileStore.dailyGoal) cases a day, shown on your streak card")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
             Spacer()
-            GoalRingChip(done: store.todayCount(local: todayEntries.count))
+            HStack(spacing: 6) {
+                GoalRing(done: done)
+                Text("\(done)/\(StudyProfileStore.dailyGoal)")
+                    .font(.system(.subheadline, design: .rounded).weight(.semibold))
+                    .monospacedDigit()
+            }
         }
         .accessibilityElement(children: .combine)
+    }
+
+    private var targetScoreRow: some View {
+        Button {
+            scoreText = store.targetScore.map(String.init) ?? ""
+            editingScore = true
+        } label: {
+            HStack {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Target score")
+                        .font(.body)
+                        .foregroundStyle(.primary)
+                    Text(store.targetScore.map { "Aiming for \($0)" } ?? "Not set")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                Spacer()
+                Text(store.targetScore == nil ? "Set" : "Change")
+                    .font(.caption)
+                    .foregroundStyle(.blue)
+            }
+        }
+        .accessibilityIdentifier("settings.targetScore")
+        .alert("Target score", isPresented: $editingScore) {
+            TextField("e.g. 250", text: $scoreText)
+                .keyboardType(.numberPad)
+            Button("Save") { saveScore(scoreText) }
+            if store.targetScore != nil {
+                Button("Remove", role: .destructive) { saveScore("") }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Between 1 and 300.")
+        }
+    }
+
+    private func saveScore(_ text: String) {
+        let trimmed = text.trimmingCharacters(in: .whitespaces)
+        let score: Int? = trimmed.isEmpty ? nil : Int(trimmed)
+        if !trimmed.isEmpty && score == nil {
+            errorMessage = StudyProfileStore.SaveError.badScore.errorDescription
+            return
+        }
+        Task {
+            do { try await store.saveTargetScore(score) }
+            catch { errorMessage = (error as? LocalizedError)?.errorDescription ?? "Check your connection and try again." }
+        }
+    }
+
+    private var activityRow: some View {
+        Toggle(isOn: Binding(
+            get: { store.showInActivity },
+            set: { on in write { try await store.setShowInActivity(on) } }
+        )) {
+            Text("Show me in community activity")
+                .font(.body)
+        }
+        .tint(.blue)
+        .disabled(togglePending || !store.profileLoaded)
+        .accessibilityIdentifier("settings.showInActivity")
+    }
+
+    private var researchRow: some View {
+        Toggle(isOn: Binding(
+            get: { store.researchOptOut == false },
+            set: { include in write { try await store.setResearchOptOut(!include) } }
+        )) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Include my play in de-identified research")
+                    .font(.body)
+                Text("No name, email, school or dates attached.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .tint(.blue)
+        .disabled(togglePending || !store.profileLoaded)
+        .accessibilityIdentifier("settings.research")
+    }
+
+    private func write(_ action: @escaping () async throws -> Void) {
+        togglePending = true
+        Task {
+            do { try await action() }
+            catch { errorMessage = (error as? LocalizedError)?.errorDescription ?? "Check your connection and try again." }
+            togglePending = false
+        }
     }
 
     private var cohortRow: some View {
@@ -198,7 +309,7 @@ struct ExamDateSheet: View {
                             .monospacedDigit()
                             .contentTransition(.numericText())
                             .animation(.snappy, value: pickedDays)
-                        Text("Shown on your home screen and on getrounds.app.")
+                        Text("Shown on your streak card and on getrounds.app.")
                             .font(.system(.subheadline, design: .rounded))
                             .foregroundStyle(.secondary)
                             .multilineTextAlignment(.center)
