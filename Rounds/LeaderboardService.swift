@@ -27,6 +27,7 @@
 
 import Foundation
 import Supabase
+import SwiftData
 
 // MARK: - Boards and groups
 
@@ -368,10 +369,33 @@ enum LeaderboardService {
     /// A name the server refuses is left as it is on the server and reported
     /// back, so the board can ask the player to pick another instead of
     /// silently never listing them.
+    ///
+    /// Two-way since the web can edit name and school too (app/app/profile).
+    /// The phone remembers the values it last agreed with the server. If the
+    /// server moved and the phone didn't, the web's edit is taken; only edits
+    /// made on the phone are pushed. Before this, the phone's copy always won
+    /// and quietly undid a rename or school change made on the web.
     @discardableResult
     static func reconcile(profile: LeaderboardProfile) async -> LeaderboardWriteError? {
         do {
             let remote = try await myEntry()
+
+            if let remote, remote.isListed {
+                let agreed = agreedSignature()
+                let local = signature(profile.displayName, profile.schoolID, profile.schoolName)
+                let server = signature(remote.displayName, remote.schoolID, remote.schoolName)
+                // Phone unchanged since the last agreement (or no record of
+                // one, i.e. first run of this version): the server is newer.
+                if local != server && (agreed == nil || agreed == local) {
+                    profile.displayName = remote.displayName
+                    profile.schoolID = remote.schoolID
+                    profile.schoolName = remote.schoolName
+                    profile.isInternational = remote.schoolID.hasPrefix("intl_")
+                    try? profile.modelContext?.save()
+                    saveAgreed(server)
+                    return nil
+                }
+            }
 
             if remote?.schoolID != profile.schoolID || remote?.schoolName != profile.schoolName {
                 try await setSchool(id: profile.schoolID, name: profile.schoolName,
@@ -392,12 +416,28 @@ enum LeaderboardService {
             if let current, current.visibility != profile.visibilityLevel.rawValue {
                 try await setVisibility(profile.visibilityLevel)
             }
+            saveAgreed(signature(profile.displayName, profile.schoolID, profile.schoolName))
             return nil
         } catch let error as LeaderboardWriteError {
             return error
         } catch {
             return .network(error.localizedDescription)
         }
+    }
+
+    // MARK: Last agreed values (per account)
+
+    private static func agreedKey() -> String {
+        "leaderboard.agreed.\(AccountManager.shared.authUserID?.uuidString.lowercased() ?? "none")"
+    }
+    private static func signature(_ name: String, _ schoolID: String, _ schoolName: String) -> String {
+        [name, schoolID, schoolName].joined(separator: "\u{1F}")
+    }
+    private static func agreedSignature() -> String? {
+        UserDefaults.standard.string(forKey: agreedKey())
+    }
+    private static func saveAgreed(_ sig: String) {
+        UserDefaults.standard.set(sig, forKey: agreedKey())
     }
 
     /// Ids for schools typed in by hand. Same pattern as the web's setSchool

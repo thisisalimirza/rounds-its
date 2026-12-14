@@ -196,7 +196,10 @@ enum ConnectionsAccess {
         return !playedToday()
     }
 
+    /// Played today on this phone, or on any app per the server: the web
+    /// applies the same one-a-day rule to the same game_plays rows.
     static func playedToday() -> Bool {
+        if GameContentStore.shared.connectionsPlayedToday { return true }
         guard let last = UserDefaults.standard.object(forKey: lastPlayKey) as? Date else { return false }
         return Calendar.current.isDateInToday(last)
     }

@@ -61,40 +61,21 @@ final class MedicalCase {
                           hashBytes[12], hashBytes[13], hashBytes[14], hashBytes[15]))
     }
     
+    /// Same resolution as the web's `isCorrectGuess` (lib/game/matching.ts):
+    /// the registry entry (by slug, else by name) AND the case's own title and
+    /// alternatives all count, so a synonym added to one case works on both
+    /// apps even when the case also has a registry entry.
     func isCorrectDiagnosis(_ guess: String) -> Bool {
-        // If we have a registry slug, use the registry's comprehensive alternatives
-        if let slug = diagnosisSlug,
-           let definition = DiagnosisRegistry.find(bySlug: slug) {
-            return definition.matches(guess)
-        }
+        let target = DiagnosisDefinition.normalize(guess)
+        guard !target.isEmpty else { return false }
 
-        // Fallback: try to find diagnosis in registry by name (for cases without explicit slug)
-        if let definition = DiagnosisRegistry.find(byName: diagnosis) {
-            return definition.matches(guess)
-        }
+        let entry = diagnosisSlug.flatMap { DiagnosisRegistry.find(bySlug: $0) }
+            ?? DiagnosisRegistry.find(byName: diagnosis)
 
-        // Legacy fallback for cases not in registry (backwards compatibility)
-        let normalizedGuess = guess.lowercased()
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-            .replacingOccurrences(of: "\\s+", with: " ", options: .regularExpression)
-
-        guard !normalizedGuess.isEmpty else { return false }
-
-        let normalizedDiagnosis = diagnosis.lowercased()
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-            .replacingOccurrences(of: "\\s+", with: " ", options: .regularExpression)
-
-        if normalizedGuess == normalizedDiagnosis {
-            return true
-        }
-
-        // Check alternative names with same normalization
-        return alternativeNames.contains { alt in
-            let normalizedAlt = alt.lowercased()
-                .trimmingCharacters(in: .whitespacesAndNewlines)
-                .replacingOccurrences(of: "\\s+", with: " ", options: .regularExpression)
-            return normalizedAlt == normalizedGuess
-        }
+        var names: [String] = entry?.allNames ?? []
+        names.append(diagnosis)
+        names.append(contentsOf: alternativeNames)
+        return names.contains { DiagnosisDefinition.normalize($0) == target }
     }
 }
 
@@ -463,18 +444,17 @@ final class PlayerStats {
     }
     
     // MARK: - Daily Case Tracking
+    // Gregorian, POSIX digits (LocalDay.key). A bare DateFormatter used the
+    // phone's calendar, so a Thai/Japanese-calendar or Arabic-digit phone
+    // wrote "2569-12-14" or "٢٠٢٦-…", which the server compares as text
+    // against the web's "2026-12-14" and the two apps disagreed about
+    // whether today's daily was played.
     func markDailyCaseCompleted() {
-        let formatter = DateFormatter()
-        formatter.dateFormat = "yyyy-MM-dd"
-        lastDailyCasePlayed = formatter.string(from: Date())
+        lastDailyCasePlayed = LocalDay.key()
     }
-    
+
     func hasPlayedDailyCaseToday() -> Bool {
-        guard let lastDaily = lastDailyCasePlayed else { return false }
-        let formatter = DateFormatter()
-        formatter.dateFormat = "yyyy-MM-dd"
-        let todayString = formatter.string(from: Date())
-        return lastDaily == todayString
+        lastDailyCasePlayed == LocalDay.key()
     }
     
     // MARK: - Favorites

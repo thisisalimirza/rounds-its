@@ -11,6 +11,7 @@ struct GameModesView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var showingConnections = false
     @State private var showingDDxChallenge = false
+    @State private var showingRapidFire = false
 
     var body: some View {
         NavigationStack {
@@ -39,13 +40,14 @@ struct GameModesView: View {
                             status: .available
                         ) { showingDDxChallenge = true }
 
+                        // Behind the shared `enable_rapid_fire` switch; DEBUG always on.
                         GameModeCard(
                             icon: "bolt.fill",
                             title: "Rapid Fire",
                             subtitle: "Beat the clock on quick-fire diagnoses",
                             colors: [.orange, .pink],
-                            status: .comingSoon
-                        )
+                            status: ServerConfig.shared.rapidFireEnabled ? .available : .comingSoon
+                        ) { showingRapidFire = true }
 
                         GameModeCard(
                             icon: "testtube.2",
@@ -85,6 +87,14 @@ struct GameModesView: View {
             }
             .fullScreenCover(isPresented: $showingDDxChallenge) {
                 DDxChallengeView()
+            }
+            .fullScreenCover(isPresented: $showingRapidFire) {
+                RapidFireView()
+            }
+            // A Rapid Fire run that couldn't save is retried here too.
+            .task {
+                await RapidFireSaver.shared.flushPending()
+                await GameContentStore.shared.refreshDDx()
             }
         }
     }

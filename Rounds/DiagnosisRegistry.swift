@@ -53,9 +53,17 @@ struct DiagnosisDefinition: Identifiable, Hashable, Sendable {
     /// `folding(options: .diacriticInsensitive)` with a fixed locale rather
     /// than `.current`: normalisation must not depend on the device's region,
     /// or two phones disagree about whether a guess was right.
+    ///
+    /// Must stay identical to `normalize` in rounds-web/lib/game/matching.ts,
+    /// or one app marks a guess right that the other marks wrong. Apostrophes
+    /// vanish ("Crohn’s", typed with the iPhone's curly quote, = "Crohns");
+    /// hyphens, dashes, slashes and punctuation separate words
+    /// ("Guillain-Barre" = "Guillain Barre").
     static func normalize(_ text: String) -> String {
         text.folding(options: .diacriticInsensitive, locale: Locale(identifier: "en_US_POSIX"))
             .lowercased()
+            .replacingOccurrences(of: "['\u{2019}\u{2018}\u{02BC}`\u{00B4}]", with: "", options: .regularExpression)
+            .replacingOccurrences(of: "[-\u{2010}-\u{2015}/\\\\.,;:()\\[\\]{}\"\u{201C}\u{201D}!?_]+", with: " ", options: .regularExpression)
             .trimmingCharacters(in: .whitespacesAndNewlines)
             .replacingOccurrences(of: "\\s+", with: " ", options: .regularExpression)
     }

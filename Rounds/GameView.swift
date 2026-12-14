@@ -84,6 +84,16 @@ struct GameView: View {
     let caseContext: CaseContext
     let onRequestNextCase: ((CaseContext, UUID) -> MedicalCase?)?
 
+    /// `p_play_mode` for record_case_play, matching the web's names.
+    private var playMode: String {
+        if isDailyCase { return "daily" }
+        switch caseContext {
+        case .daily: return "daily"
+        case .random: return "random"
+        case .category: return "browse"
+        }
+    }
+
     private var leaderboardProfile: LeaderboardProfile? {
         leaderboardProfiles.first
     }
@@ -877,9 +887,6 @@ struct GameView: View {
             // cheap.
             Task { await ProgressSyncManager.shared.pushIfPossible(force: true) }
 
-            // Refresh personalized reminders now that streak/last-played changed
-            SmartNotificationManager.shared.refreshReminders(stats: stats)
-
             // Check if level changed
             let newLevelData = stats.trainingLevel
             if newLevelData.rank != oldLevel.rank || newLevelData.level != oldLevel.level {
@@ -904,9 +911,9 @@ struct GameView: View {
             // Check achievements
             checkAchievements(stats: stats, won: won, hintsUsed: actualHintsUsed)
 
-            // User played — cancel today's reminders immediately so they don't get
-            // irrelevant nudges for the rest of the day.
-            SmartNotificationManager.shared.cancelTodaysReminders()
+            // Rebuild reminders now that today counts as played (any case).
+            SmartNotificationManager.shared.refreshReminders(stats: stats)
+            SmartNotificationManager.shared.askAfterFirstCaseIfNeeded(stats: stats)
         } else {
             let newStats = PlayerStats()
             newStats.recordGame(won: won, guessCount: gameSession.guesses.count, score: gameSession.score, isPro: isPro)
@@ -921,8 +928,8 @@ struct GameView: View {
             // Check achievements for new stats
             checkAchievements(stats: newStats, won: won, hintsUsed: actualHintsUsed)
 
-            // Cancel today's reminders for new player too
-            SmartNotificationManager.shared.cancelTodaysReminders()
+            SmartNotificationManager.shared.refreshReminders(stats: newStats)
+            SmartNotificationManager.shared.askAfterFirstCaseIfNeeded(stats: newStats)
         }
         
         // Save to case history - use actual hints used
@@ -940,15 +947,24 @@ struct GameView: View {
         )
         modelContext.insert(historyEntry)
 
-        // Universal miss log — feeds Weak Spots / future study plans.
-        if !won {
-            MistakeLog.record(modelContext,
-                              source: isDailyCase ? .dailyCase : .randomCase,
-                              topic: currentCase.category,
-                              item: currentCase.diagnosis)
+        // Weak Spots log, by the server's rule (record_case_play) so the web
+        // and the phone list the same items: every loss, plus wins that
+        // needed help (an extra clue, a 4th+ guess, or every clue).
+        let neededHelp = won && (actualHintsUsed >= 2 || gameSession.guesses.count >= 4)
+        var miss: MissedItem?
+        if !won || neededHelp {
+            miss = MistakeLog.record(modelContext,
+                                     source: isDailyCase ? .dailyCase : (caseContext == .random ? .randomCase : .browseCase),
+                                     topic: currentCase.category,
+                                     item: currentCase.diagnosis,
+                                     detail: neededHelp ? "needed_help" : "")
         }
 
         try? modelContext.save()
+
+        // Hand the case to the server's referee before any sync runs (the
+        // push Task above starts after this function returns).
+        CasePlayRecorder.shared.enqueue(entry: historyEntry, playMode: playMode, miss: miss)
         
         // Track completion analytics - use actual hints used
         AnalyticsManager.shared.trackCaseCompleted(

@@ -89,7 +89,10 @@ struct RoundsApp: App {
             withIntermediateDirectories: true
         )
 
-        let persistentConfig = ModelConfiguration(schema: schema, url: storeURL)
+        // Same file either way, so switching iCloud off keeps every row.
+        let persistentConfig = ModelConfiguration(
+            schema: schema, url: storeURL,
+            cloudKitDatabase: ServerConfig.iCloudSyncEnabled ? .automatic : .none)
 
         // 1) Try persistent store
         if let container = try? ModelContainer(for: schema, configurations: [persistentConfig]) {
@@ -124,6 +127,9 @@ struct RoundsApp: App {
                 // can't collide with ContentView's own presentations. Empty
                 // (and transparent to touches) unless AccountGate opens it.
                 .overlay { AccountGateHost() }
+                // Maintenance or a too-old version: both set on the server
+                // (app_config), both off unless Rounds staff turn them on.
+                .overlay { ServerHoldView() }
                 .task {
                     // Track app launch asynchronously to avoid concurrency issues
                     await MainActor.run {
@@ -140,6 +146,15 @@ struct RoundsApp: App {
                     // Ensure a (silent, anonymous) account exists and tie it to
                     // RevenueCat so Pro syncs across devices; loads referral status.
                     await AccountManager.shared.bootstrap()
+
+                    // Rapid Fire runs that couldn't be saved last time.
+                    Task { await RapidFireSaver.shared.flushPending() }
+
+                    // Server-driven settings and messages, shared with the web.
+                    async let config: Void = ServerConfig.shared.refresh()
+                    async let notices: Void = AnnouncementCenter.shared.refresh()
+                    async let ddx: Void = GameContentStore.shared.refreshDDx()
+                    _ = await (config, notices, ddx)
 
                     // Mirror on-device progress to the account. The server
                     // merges rather than overwrites, so this is safe even from
@@ -177,6 +192,19 @@ struct RoundsApp: App {
                         // have delivered whatever it fetched while suspended.
                         Task { await ProgressSyncManager.shared.sync() }
                         ProgressSyncManager.shared.startBackfillWatch()
+                        Task {
+                            await ServerConfig.shared.refresh()
+                            await AnnouncementCenter.shared.refresh()
+                            // Game-mode content edited in the web admin.
+                            await GameContentStore.shared.refreshDDx()
+                            await GameContentStore.shared.refreshConnections()
+                            // Name/school edited on the web since launch.
+                            if AccountManager.shared.isReady {
+                                await AccountManager.shared.loadProfileDetails()
+                            }
+                        }
+                        // Content edits from the web admin (throttled inside).
+                        CaseStore.shared.refresh()
                     }
                 }
                 // Full screen: it is the first thing a new player sees, and a

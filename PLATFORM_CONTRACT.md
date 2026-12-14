@@ -1,0 +1,55 @@
+# Rounds platform contract (iOS ⇄ web)
+
+Rounds is one product on two apps. **Supabase decides; the apps display.**
+RevenueCat decides Pro. PostHog only observes. This file lists the server
+entry points both apps share, and the rules for adding new ones, so a feature
+built on the web can be brought to the iPhone by calling the same function.
+
+## The rules
+
+1. **Writes go through the server function the web uses.** Never insert into a
+   shared table from iOS when the web goes through an RPC: the RPC carries the
+   rules (streaks, duplicates, clamps, Weak Spots). If the web writes with the
+   service role (no RPC exists), add a `security definer` RPC for both apps
+   rather than opening the table.
+2. **One meaning per field.** Same names, same units, same day rule. A "day"
+   is the player's local calendar day as `YYYY-MM-DD` (`LocalDay.key()`),
+   except Rapid Fire's ranked day, which is the server's Eastern date.
+3. **Content lives on the server.** Bundled JSON/Swift data is only an offline
+   fallback and first-launch seed, replaced by the server copy when it loads.
+4. **New features ship behind a switch.** Add an `enable_<feature>` row to
+   `app_config`, read it through `ServerConfig.shared`, and both apps can turn
+   it on (or off) together without an App Store update.
+5. **Idempotent by client id.** Every write carries a client-generated UUID so
+   a retry, an offline queue, or two devices can never double-count.
+6. **Don't recompute on the phone what the server returns.** Show the server's
+   streak, score and totals where it gives them; local values are a cache.
+7. **Generous by default.** When the apps disagree, resolve toward the player
+   (keep the higher streak, keep Pro, keep the play).
+
+## Shared server entry points
+
+| What | Server | iOS caller | Web caller |
+|---|---|---|---|
+| Finish a case | `record_case_play` | `CasePlayRecorder` (queued, retried) | `app/app/play/actions.ts` |
+| Counters from older builds / backfill | `sync_progress` | `ProgressSyncManager` (skipped while a case is queued) | — |
+| Finish a Rapid Fire run | `record_rapid_fire_run_v2` | `RapidFireGame` | `app/app/play/rapid/actions.ts` |
+| Side-mode content (Connections, DDx) | `get_game_content(mode, day)` | `GameContentStore` | `lib/game/modes-store.ts` (service role) |
+| Finish a Connections / DDx puzzle | `record_game_play` | `GameContentStore.recordConnections` | `lib/game/modes-play.ts` (service role) |
+| Leaderboards | `web_leaderboard`, `set_web_display_name`, `set_web_school` | `LeaderboardService` | leaderboard page (same RPCs) |
+| Settings and switches | `app_config` (read) | `ServerConfig` | `lib/config/app-config.ts` |
+| Announcements | `get_ios_announcement` + `player_announcement_events` | `AnnouncementCenter` | `get_active_announcements` |
+| Account merge | `claim_anonymous_account` | `AccountManager` | `lib/auth/claim-guest.ts` |
+| Pro | RevenueCat (`rc-mirror` mirrors to Supabase) | `SubscriptionManager` | `lib/pro` |
+
+Contract details for settings and announcements: `rounds-web/docs/server-driven.md`.
+
+## Bringing a web feature to iOS (checklist)
+
+1. Find the web feature's server calls. If it writes with the service role,
+   add an RPC first (rule 1) and test it on a throwaway local Postgres.
+2. Add the `enable_<feature>` switch (rule 4), off in production.
+3. Port the rules exactly (scoring, seeding, matching). The web code wins any
+   disagreement.
+4. Build the UI in the iOS style (rounded type, blue→purple, `GatePrimaryButton`).
+5. Add a row to the table above.
