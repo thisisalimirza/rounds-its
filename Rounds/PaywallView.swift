@@ -50,14 +50,23 @@ struct RoundsPaywallView: View {
                 .onAppear {
                     AnalyticsManager.shared.trackPaywallViewed(source: "app")
                 }
-                .onPurchaseCompleted { customerInfo in
+                .onPurchaseCompleted { transaction, customerInfo in
                     print("✅ Purchase completed")
+                    AnalyticsManager.shared.trackSubscriptionPurchased(
+                        productID: transaction?.productIdentifier
+                            ?? customerInfo.entitlements[SubscriptionManager.proEntitlementID]?.productIdentifier,
+                        source: "app"
+                    )
                     completedPurchase = true
                     onPurchaseCompleted?(customerInfo)
                     dismiss()
                 }
                 .onRestoreCompleted { customerInfo in
                     print("✅ Restore completed")
+                    AnalyticsManager.shared.trackSubscriptionRestored(
+                        productID: customerInfo.entitlements.active[SubscriptionManager.proEntitlementID]?.productIdentifier,
+                        source: "app"
+                    )
                     onRestoreCompleted?(customerInfo)
                     if SubscriptionManager.shared.hasProAccess() {
                         completedPurchase = true
