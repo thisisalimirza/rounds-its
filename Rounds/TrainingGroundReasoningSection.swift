@@ -16,7 +16,8 @@ import SwiftUI
 
 struct TrainingGroundReasoningSection: View {
     var body: some View {
-        // Nothing yet: Rounds Rx / Reasoning Fingerprint fill this in.
-        EmptyView()
+        // Rounds Rx / Reasoning Fingerprint (ReasoningViews.swift). Hides
+        // itself when this player has nothing to show.
+        ReasoningHubSection()
     }
 }
