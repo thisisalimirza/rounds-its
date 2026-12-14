@@ -7,6 +7,7 @@
 
 import SwiftUI
 import SwiftData
+import Supabase
 
 // MARK: - iPad Layout Support
 extension View {
@@ -94,6 +95,12 @@ struct GameView: View {
     /// treats replays the same way). It used to count in full.
     let isPractice: Bool
     let onRequestNextCase: ((CaseContext, UUID) -> MedicalCase?)?
+    /// Set when this case is one of today's Rounds Rx set (web `?rx=`).
+    let rxTrait: TraitKey?
+    /// play_events for the play on screen (PlayEventRecorder). Its id is also
+    /// the saved play's id, so case_history joins play_events as on the web.
+    @State private var attempt: PlayAttempt?
+    @Environment(\.dismiss) private var dismiss
 
     /// `p_play_mode` for record_case_play, matching the web's names.
     private var playMode: String {
@@ -114,20 +121,50 @@ struct GameView: View {
         isDailyCase: Bool = false,
         caseContext: CaseContext = .random,
         onRequestNextCase: ((CaseContext, UUID) -> MedicalCase?)? = nil,
-        isPractice: Bool = false
+        isPractice: Bool = false,
+        rxTrait: TraitKey? = nil
     ) {
         self.isPractice = isPractice
+        self.rxTrait = rxTrait
         _currentCase = State(initialValue: medicalCase)
         _gameSession = State(initialValue: GameSession(caseID: medicalCase.id))
         _isDailyCase = State(initialValue: isDailyCase)
         _caseContext = State(initialValue: caseContext)
         self.onRequestNextCase = onRequestNextCase
+        // case_started is sent from onAppear (startAttempt), once per case:
+        // an init can run many times for one screen.
+    }
 
-        // Track case started
-        AnalyticsManager.shared.trackCaseStarted(
-            caseID: medicalCase.id.uuidString,
-            isDaily: isDailyCase
-        )
+    private var rxPlan: RxPlan? { rxTrait.map(RoundsRx.plan) }
+
+    // MARK: - Telemetry (same events and keys as rounds-web PlayCase.tsx)
+
+    /// Opens the attempt for the case on screen and sends `case_started`.
+    private func startAttempt() {
+        guard attempt == nil else { return }
+        let a = PlayAttempt(caseID: currentCase.id, mode: playMode,
+                            difficulty: currentCase.difficulty, category: currentCase.category)
+        attempt = a
+        a.emit("case_started", [
+            "hints_visible": .integer(1),
+            "second_look": .bool(false),
+            "rx": rxTrait.map { .string($0.rawValue) } ?? .null,
+        ])
+    }
+
+    /// Leaving mid-case is an abandon, as closing the page is on the web.
+    private func abandonAttemptIfPlaying() {
+        guard let a = attempt, !a.isEnded, gameSession.gameState == .playing else { return }
+        a.end("case_abandoned", [
+            "guesses_made": .integer(gameSession.guesses.count),
+            "hints_visible": .integer(gameSession.hintsRevealed),
+        ])
+    }
+
+    private func rxMet(won: Bool) -> Bool {
+        guard let plan = rxPlan else { return false }
+        let hints = won ? gameSession.hintsRevealedAtWin : gameSession.hintsRevealed
+        return plan.met(RxPlay(wasCorrect: won, hintsUsed: hints, guessCount: gameSession.guesses.count))
     }
     
     var body: some View {
@@ -141,6 +178,11 @@ struct GameView: View {
                     headerView
                         .padding(.horizontal)
                         .padding(.top, 12)
+
+                    if let plan = rxPlan, gameSession.gameState == .playing {
+                        RxBanner(plan: plan)
+                            .padding(.horizontal)
+                    }
 
                     // Hints Section
                     hintsSection
@@ -212,16 +254,20 @@ struct GameView: View {
                         // Reveal Hint button (1/3 width, on right, similar style)
                         if gameSession.canRevealHint() {
                             Button {
+                                let before = gameSession.hintsRevealed
+                                let guessesSoFar = gameSession.guesses.count
                                 withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) {
                                     gameSession.revealNextHint()
                                 }
                                 HapticManager.shared.hintRevealed()
 
-                                // Track hint revealed
-                                AnalyticsManager.shared.trackHintRevealed(
-                                    hintIndex: gameSession.hintsRevealed - 1,
-                                    caseID: currentCase.id.uuidString
-                                )
+                                // Same event as the web (also sent to PostHog).
+                                if gameSession.hintsRevealed > before {
+                                    attempt?.emit("hint_revealed", [
+                                        "hint_index": .integer(gameSession.hintsRevealed),
+                                        "guesses_so_far": .integer(guessesSoFar),
+                                    ])
+                                }
                             } label: {
                                 HStack(spacing: 6) {
                                     Image(systemName: "lightbulb.fill")
@@ -277,6 +323,8 @@ struct GameView: View {
                 }
             }
         }
+        .onAppear(perform: startAttempt)
+        .onDisappear(perform: abandonAttemptIfPlaying)
         .sheet(isPresented: $showingStats) {
             StatsView()
         }
@@ -489,6 +537,10 @@ struct GameView: View {
                 }
             }
             
+            if let plan = rxPlan {
+                RxResultCard(plan: plan, met: rxMet(won: gameSession.gameState == .won)) { dismiss() }
+            }
+
             // "Why did I miss that?" / "Why did I get it?", as on the web.
             if !isPractice {
                 CaseDebriefCard(caseID: currentCase.id, entryID: finishedEntryID,
@@ -762,6 +814,10 @@ struct GameView: View {
         isTransitioning = true
         HapticManager.shared.swipeTransitionStart()
 
+        // The next case is a new attempt (opened once it's on screen).
+        abandonAttemptIfPlaying()
+        attempt = nil
+
         // Track swipe to next case
         AnalyticsManager.shared.track("swipe_to_next_case", properties: [
             "from_case_id": currentCase.id.uuidString,
@@ -809,6 +865,8 @@ struct GameView: View {
         finishedEntryID = nil
         isDailyCase = false
         if caseContext == .daily { caseContext = .random }
+        // The swiped-in case is on screen now: open its attempt.
+        startAttempt()
     }
 
     private func snapBack() {
@@ -830,6 +888,7 @@ struct GameView: View {
         }
         
         if isDuplicate {
+            attempt?.emit("guess_rejected", ["guess": .text(trimmedGuess), "reason": .string("duplicate")])
             HapticManager.shared.incorrectGuess()
             resultMessage = "You've already guessed '\(trimmedGuess)'. Try a different diagnosis."
             showingResult = true
@@ -850,7 +909,29 @@ struct GameView: View {
             "hints_revealed": gameSession.hintsRevealed,
             "is_daily": isDailyCase
         ])
-        
+
+        // play_events, keyed as the web's: indexes and clue counts are the
+        // values before this guess lands.
+        if gameSession.gameState == .playing, let a = attempt {
+            if let prev = gameSession.guesses.last {
+                a.emit("answer_changed", [
+                    "from": .text(prev), "to": .text(trimmedGuess),
+                    "guess_index": .integer(previousGuessCount),
+                ])
+            }
+            a.emit("guess_submitted", [
+                "guess": .text(trimmedGuess),
+                "guess_index": .integer(previousGuessCount),
+                "correct": .bool(isCorrect),
+                "hints_visible": .integer(gameSession.hintsRevealed),
+                "picked_suggestion": .bool(suggestions.contains {
+                    $0.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() == normalizedGuess
+                }),
+                "confidence": .null,
+                "matches_suspect": .null,
+            ])
+        }
+
         withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) {
             gameSession.makeGuess(trimmedGuess, isCorrect: isCorrect)
         }
@@ -906,7 +987,37 @@ struct GameView: View {
         UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
     }
     
+    /// `case_completed` (and, for an Rx case, `rx_case_completed`), with the
+    /// web's keys. Mechanics the phone doesn't have yet (second look, suspect
+    /// pin, confidence) send the values the web sends when they're unused.
+    private func endAttemptCompleted(won: Bool) {
+        guard let a = attempt, !a.isEnded else { return }
+        let hintsUsed = won ? gameSession.hintsRevealedAtWin : gameSession.hintsRevealed
+        let guessCount = gameSession.guesses.count
+        a.end("case_completed", [
+            "won": .bool(won),
+            "guess_count": .integer(guessCount),
+            "hints_used": .integer(hintsUsed),
+            "score": .integer(won ? gameSession.score : 0),
+            "second_look": .bool(false),
+            "suspect_pinned": .bool(false),
+            "suspect_correct": .null,
+            "calibration": .null,
+            "rx": rxTrait.map { .string($0.rawValue) } ?? .null,
+        ])
+        if let rxTrait {
+            a.emit("rx_case_completed", [
+                "trait": .string(rxTrait.rawValue),
+                "won": .bool(won),
+                "met": .bool(rxMet(won: won)),
+                "hints_used": .integer(hintsUsed),
+                "guess_count": .integer(guessCount),
+            ])
+        }
+    }
+
     private func updateStats(won: Bool) {
+        endAttemptCompleted(won: won)
         if isPractice {
             AnalyticsManager.shared.track("practice_replay_finished", properties: [
                 "case_id": currentCase.id.uuidString, "won": won,
@@ -993,6 +1104,9 @@ struct GameView: View {
             guesses: gameSession.guesses,
             wasDailyCase: isDailyCase
         )
+        // Same id as the attempt, as on the web (entryId = attempt.id), so
+        // case_history.attempt_id joins this play's play_events.
+        if let attempt { historyEntry.id = attempt.id }
         modelContext.insert(historyEntry)
         finishedEntryID = historyEntry.id
 
@@ -1015,15 +1129,8 @@ struct GameView: View {
         // push Task above starts after this function returns).
         CasePlayRecorder.shared.enqueue(entry: historyEntry, playMode: playMode, miss: miss)
         
-        // Track completion analytics - use actual hints used
-        AnalyticsManager.shared.trackCaseCompleted(
-            caseID: currentCase.id.uuidString,
-            won: won,
-            guesses: gameSession.guesses.count,
-            hints: actualHintsUsed,
-            score: gameSession.score,
-            isDaily: isDailyCase
-        )
+        // PostHog's case_completed now comes from the play_events attempt
+        // (endAttemptCompleted), in the web's shape, so it isn't sent twice.
 
         // Request review after wins
         AppStoreReviewManager.shared.gameCompleted(won: won)

@@ -360,6 +360,10 @@ final class RapidFireGame {
     private var caseStarted = Date()
     private var currentGuesses: [String] = []
     private var flashToken = 0
+    /// play_events for the case on screen: one attempt per case, the same
+    /// events as a normal case (rounds-web RapidFire.tsx). Its id is the
+    /// case's history entry id, so case_history joins play_events.
+    @ObservationIgnored private var attempt: PlayAttempt?
 
     private let library: @MainActor () -> [MedicalCase]
     private let now: @MainActor () -> Date
@@ -492,7 +496,20 @@ final class RapidFireGame {
             "cases_available": deck.count,
             "mode": runMode.serverMode,
         ])
+        openAttempt()
         return true
+    }
+
+    // MARK: Telemetry
+
+    /// Opens the attempt for the case now on screen (`case_started`).
+    /// Engines built without a saver (tests, previews) send nothing.
+    private func openAttempt() {
+        guard saver != nil, phase == .playing, let medicalCase = current else { attempt = nil; return }
+        let a = PlayAttempt(caseID: medicalCase.id, mode: "rapid",
+                            difficulty: medicalCase.difficulty, category: medicalCase.category)
+        attempt = a
+        a.emit("case_started", ["run_id": .id(runID), "case_index": .integer(index)])
     }
 
     /// Reads the clock. Call often (every ~100 ms) and when the app comes
@@ -507,6 +524,10 @@ final class RapidFireGame {
 
     func revealHint() {
         guard canRevealHint else { return }
+        attempt?.emit("hint_revealed", [
+            "hint_index": .integer(extraHints + 1),
+            "guesses_so_far": .integer(currentGuesses.count),
+        ])
         extraHints = min(RapidFireRules.extraHints, extraHints + 1)
     }
 
@@ -519,8 +540,22 @@ final class RapidFireGame {
         // The clock may have run out between ticks.
         if now() >= deadline { tick(); return .ignored }
 
+        let previous = currentGuesses.last
         currentGuesses.append(guess)
-        if medicalCase.isCorrectDiagnosis(guess) {
+        let isRight = medicalCase.isCorrectDiagnosis(guess)
+        if let previous {
+            attempt?.emit("answer_changed", [
+                "from": .text(previous), "to": .text(guess),
+                "guess_index": .integer(currentGuesses.count - 1),
+            ])
+        }
+        attempt?.emit("guess_submitted", [
+            "guess": .text(guess),
+            "guess_index": .integer(currentGuesses.count - 1),
+            "correct": .bool(isRight),
+            "extra_hints": .integer(extraHints),
+        ])
+        if isRight {
             record(correct: true)
             setFlash(.right)
             nextCase()
@@ -546,6 +581,11 @@ final class RapidFireGame {
     /// Leaves a run without saving it (the web equivalent is closing the tab).
     func abandon() {
         guard phase == .playing else { return }
+        attempt?.end("case_abandoned", [
+            "reason": .string("left"),
+            "guesses_made": .integer(currentGuesses.count),
+        ])
+        attempt = nil
         phase = .ready
         reveal = nil
         runID = UUID()
@@ -555,8 +595,18 @@ final class RapidFireGame {
         guard let medicalCase = current else { return }
         let stop = end ?? now()
         let ms = Int((stop.timeIntervalSince(caseStarted) * 1000).rounded(.down))
+        // Closes this case's attempt as the recorded result, so its history
+        // row carries the same id as its play_events (as on the web).
+        var done: [String: AnyJSON] = [
+            "won": .bool(correct),
+            "guess_count": .integer(currentGuesses.count),
+            "extra_hints": .integer(extraHints),
+            "run_id": .id(runID),
+        ]
+        if timedOut { done["timed_out"] = .bool(true) }
+        attempt?.end("case_completed", done)
         let r = RapidResult(
-            entryID: UUID(),
+            entryID: attempt?.id ?? UUID(),
             caseID: medicalCase.id,
             correct: correct,
             ms: RapidFireRules.clampMs(ms),
@@ -577,6 +627,7 @@ final class RapidFireGame {
         currentGuesses = []
         caseStarted = now()
         caseToken &+= 1
+        openAttempt()
     }
 
     private func setFlash(_ f: Flash) {

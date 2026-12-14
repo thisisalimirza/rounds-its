@@ -112,6 +112,8 @@ final class ProgressSyncManager {
         // Finished cases go first, through the server's own record_case_play
         // (see CasePlayRecorder for the full ordering contract).
         await CasePlayRecorder.shared.flush()
+        // Then the step-by-step play log (play_events), same moment.
+        await PlayEventRecorder.shared.flush()
 
         do {
             // While a case is still queued, don't push counters: sync_progress
@@ -160,6 +162,7 @@ final class ProgressSyncManager {
         pushedSignatures.removeAll()
         lastSyncedAt = nil
         CasePlayRecorder.shared.reset()
+        PlayEventRecorder.shared.reset()
         // Per-player switches kept outside SwiftData.
         for key in ["connectionsLastPlayDate", "dailyCasesPlayed", "differentialFreeUsesUsed"] {
             UserDefaults.standard.removeObject(forKey: key)

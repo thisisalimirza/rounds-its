@@ -10,6 +10,7 @@
 
 import SwiftUI
 import SwiftData
+import Supabase
 import UIKit
 
 fileprivate enum DDxChallengePhase: Equatable {
@@ -32,6 +33,8 @@ struct DDxChallengeView: View {
     @State private var records: [DDxChallengeRoundRecord] = []
     @State private var showConfetti = false
     @State private var confirmingLeave = false
+    /// play_events for the round on screen (rounds-web DifferentialPlay.tsx).
+    @State private var attempt: PlayAttempt?
 
     init() {
         _phase = State(initialValue: .ready)
@@ -97,6 +100,42 @@ struct DDxChallengeView: View {
     private func start() {
         UIImpactFeedbackGenerator(style: .medium).impactOccurred()
         phase = .playing
+        openAttempt()
+    }
+
+    /// `ddx_challenge_started` for the round now on screen.
+    private func openAttempt() {
+        let round = game.round
+        let a = PlayAttempt(caseID: nil, mode: "ddx", category: round.presentation.complaint)
+        attempt = a
+        a.emit("ddx_challenge_started", [
+            "play_id": .id(round.playID),
+            "complaint": .string(round.presentation.complaint),
+            "case_number": .integer(game.roundNumber),
+        ])
+    }
+
+    /// The scored round. On the web the server writes these two rows, with
+    /// ids derived from the play id and this payload; the phone writes the
+    /// same rows itself (players may insert their own play_events).
+    private func trackScored(_ r: DDxChallengeGame.Result) {
+        guard let a = attempt else { return }
+        let round = game.round
+        let playID = round.playID.uuidString.lowercased()
+        let payload: [String: AnyJSON] = [
+            "play_id": .string(playID),
+            "complaint": .string(round.presentation.complaint),
+            "round_score": .integer(r.roundScore),
+            "score": .integer(r.roundScore),
+            "safe": .bool(r.safe),
+            "won": .bool(r.safe),
+            "correct": .integer(r.correct.count),
+            "missed": .integer(r.missed.count),
+            "over": .integer(r.over.count),
+            "missed_cant_miss": .integer(r.missedCantMiss.count),
+        ]
+        a.emit("ddx_challenge_submitted", payload, eventID: StableID.uuid("\(playID):ddx_challenge_submitted"))
+        a.end("ddx_challenge_completed", payload, eventID: StableID.uuid("\(playID):ddx_challenge_completed"))
     }
 
     private func toggle(_ id: String) {
@@ -111,6 +150,7 @@ struct DDxChallengeView: View {
         guard let r else { return }
 
         GameContentStore.shared.recordDDx(game.round, result: r, playID: game.round.playID)
+        trackScored(r)
         // Log the diagnoses the player left off the differential.
         let complaint = game.round.presentation.complaint
         for dx in game.round.options where r.missed.contains(dx.id) {
@@ -140,12 +180,16 @@ struct DDxChallengeView: View {
         UIImpactFeedbackGenerator(style: .medium).impactOccurred()
         showConfetti = false
         withAnimation(.spring(duration: 0.4)) { game.nextRound() }
+        openAttempt()
     }
 
     private func keepGoing() {
         UIImpactFeedbackGenerator(style: .medium).impactOccurred()
         showConfetti = false
-        if game.submitted { game.nextRound() }
+        if game.submitted {
+            game.nextRound()
+            openAttempt()
+        }
         phase = .playing
     }
 }
