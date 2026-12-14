@@ -403,7 +403,7 @@ struct AboutView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text("Daily Reminder")
                     .font(.body)
-                Text("Smart reminders personalized to your streak")
+                Text("Only on days you haven't played yet")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -455,7 +455,7 @@ struct AboutView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Reminder Time")
                         .font(.body)
-                    Text("When to send the daily reminder")
+                    Text("Streak heads-up comes at 9:30 pm")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
@@ -642,7 +642,8 @@ struct AboutView: View {
     private func checkNotificationStatus() {
         UNUserNotificationCenter.current().getNotificationSettings { settings in
             DispatchQueue.main.async {
-                notificationsEnabled = settings.authorizationStatus == .authorized
+                let allowed = [.authorized, .provisional, .ephemeral].contains(settings.authorizationStatus)
+                notificationsEnabled = allowed && SmartNotificationManager.shared.isEnabledByPlayer
             }
         }
     }
@@ -650,7 +651,7 @@ struct AboutView: View {
     private func handleNotificationToggle(_ enabled: Bool) {
         guard enabled else {
             notificationsEnabled = false
-            SmartNotificationManager.shared.cancelAll()
+            SmartNotificationManager.shared.setEnabledByPlayer(false, stats: playerStats.first)
             return
         }
         // Turning on: branch on the actual system permission so a previously
@@ -682,6 +683,7 @@ struct AboutView: View {
     }
 
     private func rescheduleSmartNotification() {
+        SmartNotificationManager.shared.isEnabledByPlayer = true
         guard let stats = playerStats.first else { return }
         SmartNotificationManager.shared.refreshReminders(stats: stats, achievements: achievementProgress.first)
     }

@@ -238,20 +238,15 @@ final class LeaderboardManager {
         _ = try? await database.deleteRecord(withID: CKRecord.ID(recordName: name))
     }
 
-    /// Keeps the "you moved up/down at your school" notifications working,
-    /// now fed by the all-time school board.
+    /// Formerly fed local rank notifications; kept as a hook for a future
+    /// server-sent alert.
     private func noteRank(rows: [BoardRow], board: LeaderboardBoard, group: LeaderboardGroup) {
         guard board == .allTime, group == .school,
               let me = rows.first(where: \.isMe),
               let school = myEntry?.schoolName ?? rows.first?.schoolName else { return }
 
-        SmartNotificationManager.shared.checkForRankChange(newRank: me.rank, schoolName: school)
-        if me.rank > 1, let ahead = rows.last(where: { $0.rank < me.rank }) {
-            SmartNotificationManager.shared.scheduleCloseCompetitionNotification(
-                currentRank: me.rank,
-                pointsBehind: ahead.score - me.score,
-                schoolName: school
-            )
-        }
+        // Rank alerts used to fire from here, 30 s after the player opened
+        // the board themselves. Removed: see SmartNotificationManager.
+        _ = (me, school)
     }
 }

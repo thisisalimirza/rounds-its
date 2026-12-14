@@ -164,8 +164,15 @@ private struct RapidReadyScreen: View {
             GatePrimaryButton(title: startTitle, busyTitle: "", isBusy: false,
                               isEnabled: game.canStart, action: onStart)
                 .padding(.horizontal, 20)
-                .padding(.top, 8)
+                .padding(.top, 12)
                 .padding(.bottom, 8)
+                .background(
+                    UnevenRoundedRectangle(topLeadingRadius: 20, bottomLeadingRadius: 0,
+                                           bottomTrailingRadius: 0, topTrailingRadius: 20, style: .continuous)
+                        .fill(.regularMaterial)
+                        .shadow(color: .black.opacity(0.08), radius: 8, y: -2)
+                        .ignoresSafeArea(edges: .bottom)
+                )
         }
     }
 

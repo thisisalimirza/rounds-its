@@ -887,9 +887,6 @@ struct GameView: View {
             // cheap.
             Task { await ProgressSyncManager.shared.pushIfPossible(force: true) }
 
-            // Refresh personalized reminders now that streak/last-played changed
-            SmartNotificationManager.shared.refreshReminders(stats: stats)
-
             // Check if level changed
             let newLevelData = stats.trainingLevel
             if newLevelData.rank != oldLevel.rank || newLevelData.level != oldLevel.level {
@@ -914,9 +911,9 @@ struct GameView: View {
             // Check achievements
             checkAchievements(stats: stats, won: won, hintsUsed: actualHintsUsed)
 
-            // User played — cancel today's reminders immediately so they don't get
-            // irrelevant nudges for the rest of the day.
-            SmartNotificationManager.shared.cancelTodaysReminders()
+            // Rebuild reminders now that today counts as played (any case).
+            SmartNotificationManager.shared.refreshReminders(stats: stats)
+            SmartNotificationManager.shared.askAfterFirstCaseIfNeeded(stats: stats)
         } else {
             let newStats = PlayerStats()
             newStats.recordGame(won: won, guessCount: gameSession.guesses.count, score: gameSession.score, isPro: isPro)
@@ -931,8 +928,8 @@ struct GameView: View {
             // Check achievements for new stats
             checkAchievements(stats: newStats, won: won, hintsUsed: actualHintsUsed)
 
-            // Cancel today's reminders for new player too
-            SmartNotificationManager.shared.cancelTodaysReminders()
+            SmartNotificationManager.shared.refreshReminders(stats: newStats)
+            SmartNotificationManager.shared.askAfterFirstCaseIfNeeded(stats: newStats)
         }
         
         // Save to case history - use actual hints used

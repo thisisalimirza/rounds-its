@@ -514,17 +514,7 @@ struct ContentView: View {
                 // This ensures the message reflects today's actual play state and streak.
                 SmartNotificationManager.shared.clearBadge()
                 if let stats = playerStats.first {
-                    let context = SmartNotificationManager.buildContext(
-                        from: stats,
-                        achievements: achievementProgressList.first
-                    )
-                    SmartNotificationManager.shared.rescheduleAll(context: context)
-                    // Refresh the Monday recap so its copy stays current (streak count, rank, etc.)
-                    let schoolRank = SmartNotificationManager.shared.getPreviousRank()?.rank
-                    SmartNotificationManager.shared.scheduleWeeklyRecap(
-                        streak: stats.currentStreak,
-                        schoolRank: schoolRank
-                    )
+                    SmartNotificationManager.shared.refreshReminders(stats: stats)
                 }
             }
         }
