@@ -144,8 +144,9 @@ struct LeaderboardProfileSetupView: View {
         VStack(spacing: 24) {
             Spacer()
 
-            Text("🎓")
+            Image(systemName: "graduationcap.fill")
                 .font(.system(size: 64))
+                .foregroundStyle(.purple)
 
             VStack(spacing: 8) {
                 Text("What year are you?")
@@ -165,7 +166,8 @@ struct LeaderboardProfileSetupView: View {
                         }
                     } label: {
                         HStack(spacing: 8) {
-                            Text(year.emoji)
+                            Image(systemName: year.icon)
+                                .foregroundStyle(.purple)
                             Text(year.rawValue)
                                 .font(.headline)
                         }
@@ -247,8 +249,10 @@ struct LeaderboardProfileSetupView: View {
                     }
                 } label: {
                     HStack {
-                        Text("🇺🇸")
-                            .font(.largeTitle)
+                        Image(systemName: "building.columns.fill")
+                            .font(.title)
+                            .foregroundStyle(.blue)
+                            .frame(width: 44)
                         VStack(alignment: .leading) {
                             Text("US Medical School")
                                 .font(.headline)
@@ -278,8 +282,10 @@ struct LeaderboardProfileSetupView: View {
                     }
                 } label: {
                     HStack {
-                        Text("🌍")
-                            .font(.largeTitle)
+                        Image(systemName: "globe.europe.africa.fill")
+                            .font(.title)
+                            .foregroundStyle(.blue)
+                            .frame(width: 44)
                         VStack(alignment: .leading) {
                             Text("International")
                                 .font(.headline)
@@ -428,7 +434,7 @@ struct LeaderboardProfileSetupView: View {
                                 }
                             } label: {
                                 HStack {
-                                    Text(country.displayName)
+                                    Text(country.name)
                                         .foregroundStyle(.primary)
                                     Spacer()
                                     if selectedCountry?.code == country.code {

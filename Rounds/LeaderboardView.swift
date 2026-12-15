@@ -132,6 +132,10 @@ struct LeaderboardView: View {
     // MARK: - Loading
 
     private func initialLoad() async {
+        #if DEBUG
+        // A sample board: no analytics, no progress push, no server reads.
+        if manager.sample != nil { await manager.load(board, group); return }
+        #endif
         AnalyticsManager.shared.trackLeaderboardViewed(scope: "\(board.rawValue)/\(group.rawValue)", userRank: me?.rank)
         if manager.rows(board, group) == nil {
             await manager.load(board, group)
@@ -169,7 +173,8 @@ struct LeaderboardView: View {
             HStack(spacing: 8) {
                 ForEach(LeaderboardBoard.allCases) { item in
                     ChipButton(
-                        label: "\(item.emoji) \(item.label)",
+                        label: item.label,
+                        icon: item.icon,
                         isSelected: item == board,
                         colors: [.orange, .pink]
                     ) {
@@ -221,14 +226,25 @@ struct LeaderboardView: View {
                  + Text(" \(groupPhrase) \(board.phrase)"))
                     .font(.system(.headline, design: .rounded))
                 Spacer()
-                Text(me.rank == 1 ? "👑" : me.rank <= 3 ? "🔥" : me.rank <= 10 ? "💪" : "📈")
-                    .font(.title2)
+                Image(systemName: rankSymbol(me.rank))
+                    .font(.title3.weight(.semibold))
+                    .foregroundStyle(me.rank == 1 ? .yellow : .orange)
+                    .accessibilityHidden(true)
             } else {
                 Text(profile == nil ? "Who's on top \(board.phrase)" : joinedNotListedLine)
                     .font(.system(.headline, design: .rounded))
                     .foregroundStyle(.secondary)
                 Spacer()
             }
+        }
+    }
+
+    private func rankSymbol(_ rank: Int) -> String {
+        switch rank {
+        case 1: return "crown.fill"
+        case 2...3: return "flame.fill"
+        case 4...10: return "star.fill"
+        default: return "chart.line.uptrend.xyaxis"
         }
     }
 
@@ -257,7 +273,7 @@ struct LeaderboardView: View {
             loadingView
         } else if manager.didFail(board, group) {
             messageCard(
-                emoji: "📡",
+                icon: "wifi.exclamationmark",
                 title: "Leaderboard unavailable",
                 body: "The rankings didn't load. Give it a moment and try again.",
                 button: ("Try again", { Task { await reload() } })
@@ -289,7 +305,7 @@ struct LeaderboardView: View {
     private var emptyState: some View {
         if board.isRapid {
             messageCard(
-                emoji: "⚡️",
+                icon: "bolt.fill",
                 title: "The top spot is open",
                 body: "Nobody has scored \(board.phrase) yet. Rapid Fire is on getrounds.app for now — one run puts you on the board.",
                 button: ("Play on the web", {
@@ -298,7 +314,7 @@ struct LeaderboardView: View {
             )
         } else {
             messageCard(
-                emoji: "🥇",
+                icon: "trophy.fill",
                 title: "The top spot is open",
                 body: board == .allTime
                     ? "Nobody's on this board yet. One solved case puts you on it."
@@ -319,9 +335,13 @@ struct LeaderboardView: View {
         .padding(.top, 50)
     }
 
-    private func messageCard(emoji: String, title: String, body: String, button: (String, () -> Void)) -> some View {
+    private func messageCard(icon: String, title: String, body: String, button: (String, () -> Void)) -> some View {
         VStack(spacing: 12) {
-            Text(emoji).font(.system(size: 48))
+            Image(systemName: icon)
+                .font(.system(size: 40, weight: .semibold))
+                .foregroundStyle(LinearGradient(colors: [.orange, .pink], startPoint: .topLeading, endPoint: .bottomTrailing))
+                .frame(height: 52)
+                .accessibilityHidden(true)
             Text(title)
                 .font(.system(.title3, design: .rounded).weight(.bold))
             Text(body)
@@ -346,7 +366,10 @@ struct LeaderboardView: View {
 
     private func nameProblemBanner(_ problem: LeaderboardWriteError) -> some View {
         HStack(alignment: .top, spacing: 12) {
-            Text("🙈").font(.title)
+            Image(systemName: "eye.slash.fill")
+                .font(.title2)
+                .foregroundStyle(.orange)
+                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 4) {
                 Text("You're not showing on the board")
                     .font(.subheadline.weight(.bold))
@@ -380,8 +403,9 @@ private struct JoinHeroCard: View {
     var body: some View {
         VStack(spacing: 12) {
             HStack(spacing: 14) {
-                Text("🏆")
-                    .font(.system(size: 46))
+                Image(systemName: "trophy.fill")
+                    .font(.system(size: 40))
+                    .foregroundStyle(.white)
                     .rotationEffect(.degrees(bounce ? -8 : 8))
                     .animation(.easeInOut(duration: 1.2).repeatForever(autoreverses: true), value: bounce)
                 VStack(alignment: .leading, spacing: 4) {
@@ -571,7 +595,7 @@ struct LeaderboardInvitePromptView: View {
     private var inviteText: String {
         """
         I just joined Rounds — a daily medical diagnosis game for med students. \
-        Challenge me on the \(schoolName) leaderboard 🩺
+        Challenge me on the \(schoolName) leaderboard.
         Download it: \(AppLinks.appStoreShortURL)
         """
     }
@@ -654,6 +678,11 @@ struct LeaderboardInvitePromptView: View {
 
 // MARK: - Preview
 
-#Preview {
-    LeaderboardView()
-}
+#if DEBUG
+#Preview("Joined, #7") { LeaderboardSamplePreview(sample: .joined) }
+#Preview("Not joined") { LeaderboardSamplePreview(sample: .notJoined) }
+#Preview("#1") { LeaderboardSamplePreview(sample: .first) }
+#Preview("Empty") { LeaderboardSamplePreview(sample: .empty) }
+#Preview("Failed") { LeaderboardSamplePreview(sample: .failed) }
+#Preview("Name refused") { LeaderboardSamplePreview(sample: .nameProblem) }
+#endif
