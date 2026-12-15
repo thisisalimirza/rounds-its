@@ -33,7 +33,7 @@ struct ContentView: View {
     @State private var currentCase: MedicalCase?
     @State private var isDailyCase = false
     @State private var showingGame = false
-    @State private var showingStats = false // kept for any external callsites
+    @State private var showingStats = false // streak pill and the Progress tab's card
     @State private var showingAbout = false
     @State private var showingCaseBrowser = false
     @State private var showingFeedback = false
@@ -813,40 +813,36 @@ struct ContentView: View {
         VStack(spacing: 16) {
             Spacer()
 
-            // Compact Streak Display with subtle breathing animation
-            CompactStreakCard(stats: stats, isPro: subscriptionManager.hasProAccess())
-                .breathing(intensity: 0.01, duration: 3.0)
-                .padding(.horizontal, 20)
+            // The whole card opens Statistics; it replaced the separate
+            // Statistics button, which opened the same screen.
+            Button {
+                UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                showingStats = true
+            } label: {
+                CompactStreakCard(stats: stats, isPro: subscriptionManager.hasProAccess())
+            }
+            .buttonStyle(PressableButtonStyle())
+            .breathing(intensity: 0.01, duration: 3.0)
+            .padding(.horizontal, 20)
+            .accessibilityHint("Opens your stats")
+            .accessibilityIdentifier("progress.streakCard")
 
-            // Stats Grid (3 items - Statistics, Analytics, History) with enhanced interactions
-            VStack(spacing: 12) {
-                HStack(spacing: 12) {
-                    EnhancedFeatureCard(
-                        icon: "chart.bar.fill",
-                        title: "Statistics",
-                        color: .blue
-                    ) {
-                        showingStats = true
-                    }
-
-                    // With the Training Ground on, Study Plan lives inside it.
-                    if !TrainingGround.isEnabled {
-                        EnhancedFeatureCard(
-                            icon: "list.bullet.clipboard.fill",
-                            title: "Study Plan",
-                            color: .indigo,
-                            isLocked: !subscriptionManager.isProUser
-                        ) {
-                            if subscriptionManager.isProUser {
-                                showingCategoryAnalytics = true
-                            } else {
-                                showingPaywall = true
-                            }
-                        }
+            // With the Training Ground on, Study Plan lives inside it.
+            if !TrainingGround.isEnabled {
+                EnhancedFeatureCard(
+                    icon: "list.bullet.clipboard.fill",
+                    title: "Study Plan",
+                    color: .indigo,
+                    isLocked: !subscriptionManager.isProUser
+                ) {
+                    if subscriptionManager.isProUser {
+                        showingCategoryAnalytics = true
+                    } else {
+                        showingPaywall = true
                     }
                 }
+                .padding(.horizontal, 20)
             }
-            .padding(.horizontal, 20)
 
             // Training Ground: due reviews, Weak Spots, Study Plan, Past Cases.
             if TrainingGround.isEnabled {
@@ -1528,7 +1524,19 @@ struct CompactStreakCard: View {
                 QuickStat(label: "Best", value: "\(stats.maxStreak)")
                     .frame(maxWidth: .infinity)
             }
+
+            // Says the card opens something; the Progress tab wraps it in a button.
+            HStack(spacing: 4) {
+                Text("See all stats")
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 10, weight: .bold))
+            }
+            .font(.system(.caption, design: .rounded).weight(.semibold))
+            .foregroundStyle(.orange)
+            .frame(maxWidth: .infinity, alignment: .trailing)
+            .accessibilityHidden(true)
         }
+        .foregroundStyle(.primary)
         .padding(14)
         .background(
             RoundedRectangle(cornerRadius: 16)
