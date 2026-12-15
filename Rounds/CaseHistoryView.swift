@@ -17,8 +17,9 @@ struct CaseHistoryView: View {
     @Query(sort: \CaseHistoryEntry.playedAt, order: .reverse) private var historyEntries: [CaseHistoryEntry]
     
     @State private var selectedFilter: HistoryFilter = .all
+    /// The past case being looked at. Drives the detail sheet directly
+    /// (`.sheet(item:)`), so the sheet can never open without its entry.
     @State private var selectedEntry: CaseHistoryEntry?
-    @State private var showingDetail = false
     @State private var showingStudyPlan = false
     @State private var showingPastDailies = false
     
@@ -92,10 +93,14 @@ struct CaseHistoryView: View {
                     }
                 }
             }
-            .sheet(isPresented: $showingDetail) {
-                if let entry = selectedEntry {
-                    CaseHistoryDetailView(entry: entry, latestPlay: latestPlay(of: entry))
-                }
+            // Was `.sheet(isPresented:)` with `if let selectedEntry` inside.
+            // Nothing in this body read `selectedEntry` outside that closure,
+            // so SwiftUI could build the sheet from the state before the tap:
+            // nil, so an empty sheet, which stayed blank until something else
+            // happened to redraw this screen. `item:` hands the entry to the
+            // sheet itself.
+            .sheet(item: $selectedEntry) { entry in
+                CaseHistoryDetailView(entry: entry, latestPlay: latestPlay(of: entry))
             }
             .sheet(isPresented: $showingPastDailies) {
                 PastDailyPickerView()
@@ -200,7 +205,6 @@ struct CaseHistoryView: View {
             ForEach(filteredEntries) { entry in
                 Button {
                     selectedEntry = entry
-                    showingDetail = true
                 } label: {
                     CaseHistoryRow(entry: entry)
                 }
