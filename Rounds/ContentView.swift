@@ -698,9 +698,16 @@ struct ContentView: View {
                         .font(.title2)
                         .foregroundStyle(.white)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Game Modes")
-                            .font(.system(.headline, design: .rounded))
-                            .foregroundStyle(.white)
+                        HStack(spacing: 6) {
+                            Text("Game Modes")
+                                .font(.system(.headline, design: .rounded))
+                                .foregroundStyle(.white)
+                            // Until each new mode has been played (GameModesView.swift).
+                            if NewGameModes.shared.hasUnplayed {
+                                NewTag(onGradient: true)
+                                    .transition(.scale.combined(with: .opacity))
+                            }
+                        }
                         Text("Case Connections & more ways to play")
                             .font(.caption)
                             .foregroundStyle(.white.opacity(0.9))
@@ -719,6 +726,8 @@ struct ContentView: View {
             }
             .buttonStyle(.plain)
             .padding(.horizontal, 20)
+            .animation(.spring(duration: 0.35), value: NewGameModes.shared.hasUnplayed)
+            .accessibilityIdentifier("home.gameModes")
 
             Spacer()
         }
