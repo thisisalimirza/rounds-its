@@ -8,13 +8,16 @@
 // state (state.ts). Without the key it maps the event itself, refusing stale
 // events, and moves the mirror on TRANSFER via rc_apply_transfer().
 //
+// Keep-Pro: an event never clears a live mirror when Pro also comes from a code,
+// invite or comp (profiles.pro_source); see keepMirrorInstead in state.ts.
+//
 // Founder email on the first real payment (not trials, not promotional).
 //
 // Deploy:  supabase functions deploy revenuecat-webhook --no-verify-jwt
 // Secrets: RC_WEBHOOK_SECRET, RC_V2_SECRET_KEY (optional), RC_ENTITLEMENT_ID
 
 import { createClient } from "jsr:@supabase/supabase-js@2";
-import { currentState, type MirrorPatch } from "./state.ts";
+import { currentState, keepMirrorInstead, type MirrorPatch } from "./state.ts";
 
 type RCEvent = {
   id?: string;
@@ -165,6 +168,14 @@ Deno.serve(async (req) => {
         return json({ error: "revenuecat_lookup_failed" }, 500);
       }
       if (!state) { results[uid] = "not_in_revenuecat"; continue; }
+      // Keep-Pro: RevenueCat says no Pro, but this person has Pro from a code,
+      // invite or comp. Never clear it here (see keepMirrorInstead).
+      const { data: current } = await admin
+        .from("profiles")
+        .select("pro_source, subscription_status, subscription_expires_at")
+        .eq("id", uid)
+        .maybeSingle();
+      if (keepMirrorInstead(current, state)) { results[uid] = "kept_pro"; continue; }
       const { data: updated, error: upErr } = await admin
         .from("profiles")
         .update({ ...state, subscription_updated_at: new Date().toISOString(), rc_last_event_id: event.id ?? null })

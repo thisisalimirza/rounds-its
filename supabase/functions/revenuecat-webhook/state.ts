@@ -110,3 +110,25 @@ export async function currentState(userId: string, key: string): Promise<MirrorP
     subscription_expires_at: expiresAt,
   };
 }
+
+const LIVE = ["active", "trialing", "grace_period"];
+
+/**
+ * Keep-Pro rule for the webhook (same rule as rc-mirror's keep-Pro mode and PR
+ * #357): an event must never clear a live mirror for someone whose Pro also
+ * comes from another source (a code, invite or comp recorded in pro_source).
+ * RevenueCat normally holds that grant too, so this only matters when it does
+ * not; then the row is left as it is and the nightly keep-Pro reconcile grants
+ * it in RevenueCat. Returns true when the write should be skipped.
+ */
+export function keepMirrorInstead(
+  row: { pro_source: string | null; subscription_status: string | null; subscription_expires_at: string | null } | null,
+  patch: MirrorPatch,
+  nowMs = Date.now(),
+): boolean {
+  if (!row || LIVE.includes(patch.subscription_status)) return false;
+  const comp = !!row.pro_source && row.pro_source !== "none";
+  const exp = row.subscription_expires_at ? new Date(row.subscription_expires_at).getTime() : null;
+  const mirrorLive = LIVE.includes(row.subscription_status ?? "") && (exp === null || Number.isNaN(exp) || exp > nowMs);
+  return comp && mirrorLive;
+}
