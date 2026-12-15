@@ -33,7 +33,7 @@ struct ContentView: View {
     @State private var currentCase: MedicalCase?
     @State private var isDailyCase = false
     @State private var showingGame = false
-    @State private var showingStats = false // kept for any external callsites
+    @State private var showingStats = false // streak pill and the Progress tab's card
     @State private var showingAbout = false
     @State private var showingCaseBrowser = false
     @State private var showingFeedback = false
@@ -59,8 +59,13 @@ struct ContentView: View {
     @State private var showingInviteRedeem = false
     @State private var inviteCodeToRedeem: String?
     @State private var showingSecureAccount = false
+    #if DEBUG
+    private static var demoPlayer: Bool { DemoPlayer.requested }
+    #else
+    private static let demoPlayer = false
+    #endif
     @State private var securePromptReasonValue: AccountManager.SecurePromptReason = .generic
-    @State private var selectedTab: HomeTab = .play
+    @State private var selectedTab: HomeTab = .launchTab
     @State private var showingFreezeSaved = false
     @State private var freezeSavedDays = 0
     @Environment(\.scenePhase) private var scenePhase
@@ -556,6 +561,7 @@ struct ContentView: View {
                     // Now the moment picks itself, in descending order of what
                     // the user would actually mind losing.
                     if AccountManager.shared.canOfferAccountSecuring,
+                       !Self.demoPlayer,
                        let reason = securePromptReason(for: stats) {
                         securePromptReasonValue = reason
                         try? await Task.sleep(nanoseconds: 700_000_000)
@@ -588,11 +594,15 @@ struct ContentView: View {
             // time, behind app_config.enable_exam_results (ExamResults.swift)
             ExamResultsHomeCard(refreshKey: stats.gamesPlayed)
 
-            // Daily Case Number
-            Text("Case #\(Self.getDailyCaseNumber())")
-                .font(.system(size: 11, weight: .medium, design: .monospaced))
-                .foregroundStyle(.secondary)
-                .tracking(2)
+            // Daily Case Number, then today's progress toward the daily goal
+            // (StudyHomeViews.swift), seen before picking a case.
+            VStack(spacing: 8) {
+                DailyGoalPill()
+                Text("Case #\(Self.getDailyCaseNumber())")
+                    .font(.system(size: 11, weight: .medium, design: .monospaced))
+                    .foregroundStyle(.secondary)
+                    .tracking(2)
+            }
 
             // HERO: Daily Case Button with enhanced animations
             Button {
@@ -692,9 +702,16 @@ struct ContentView: View {
                         .font(.title2)
                         .foregroundStyle(.white)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Game Modes")
-                            .font(.system(.headline, design: .rounded))
-                            .foregroundStyle(.white)
+                        HStack(spacing: 6) {
+                            Text("Game Modes")
+                                .font(.system(.headline, design: .rounded))
+                                .foregroundStyle(.white)
+                            // Until each new mode has been played (GameModesView.swift).
+                            if NewGameModes.shared.hasUnplayed {
+                                NewTag(onGradient: true)
+                                    .transition(.scale.combined(with: .opacity))
+                            }
+                        }
                         Text("Case Connections & more ways to play")
                             .font(.caption)
                             .foregroundStyle(.white.opacity(0.9))
@@ -713,84 +730,35 @@ struct ContentView: View {
             }
             .buttonStyle(.plain)
             .padding(.horizontal, 20)
+            .animation(.spring(duration: 0.35), value: NewGameModes.shared.hasUnplayed)
+            .accessibilityIdentifier("home.gameModes")
 
             Spacer()
         }
     }
 
     // MARK: - Practice Tab Content
+    // The page lives in PracticeTabView.swift; the sheets stay here.
     private var practiceTabContent: some View {
-        ScrollView {
-            VStack(spacing: 16) {
-                VStack(spacing: 6) {
-                    Text("Practice Tools")
-                        .font(.system(.title3, design: .rounded).weight(.bold))
-                    Text("Master-clinician tools to use before anyone teaches you.")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.center)
+        let isPro = subscriptionManager.isProUser
+        let freeLeft = differentialAccess.freeUsesRemaining
+        return PracticeTabView(
+            isActive: selectedTab == .practice,
+            questionBanksOpen: showingShelfPrep,
+            differentialLocked: !isPro && freeLeft == 0,
+            differentialFreeLeft: (!isPro && freeLeft > 0) ? freeLeft : nil,
+            openCalculators: { showingCalculators = true },
+            openDifferential: {
+                if differentialAccess.canUse(isPro: subscriptionManager.isProUser) {
+                    showingDifferential = true
+                } else {
+                    showingPaywall = true
                 }
-                .padding(.top, 8)
-
-                PracticeToolCard(
-                    icon: "function",
-                    title: "Clinical Calculators",
-                    subtitle: "PHQ-9, FIB-4, CHA₂DS₂-VASc, HAS-BLED & more — searchable, with when-to-use guidance",
-                    colors: [.blue, .purple],
-                    available: true
-                ) { showingCalculators = true }
-
-                PracticeToolCard(
-                    icon: "stethoscope",
-                    title: "Differential Diagnosis Builder",
-                    subtitle: "Type your findings, get an instant differential with supporting evidence & next steps",
-                    colors: [.teal, .green],
-                    available: true,
-                    locked: !subscriptionManager.isProUser && differentialAccess.freeUsesRemaining == 0,
-                    trialText: (!subscriptionManager.isProUser && differentialAccess.freeUsesRemaining > 0)
-                        ? "\(differentialAccess.freeUsesRemaining) free left" : nil
-                ) {
-                    if differentialAccess.canUse(isPro: subscriptionManager.isProUser) {
-                        showingDifferential = true
-                    } else {
-                        showingPaywall = true
-                    }
-                }
-
-                PracticeToolCard(
-                    icon: "books.vertical.fill",
-                    title: "Illness Scripts",
-                    subtitle: "Every condition in Rounds — presentation, workup, pathophys & pivots",
-                    colors: [.blue, .indigo],
-                    available: true
-                ) { showingIllnessScripts = true }
-
-                if Shelf.isEnabled {
-                    PracticeToolCard(
-                        icon: "list.bullet.clipboard.fill",
-                        title: "Question Banks",
-                        subtitle: "Shelf and Step 1 practice blocks, with an explanation for every choice",
-                        colors: [.blue, .purple],
-                        available: true
-                    ) { showingShelfPrep = true }
-                }
-
-                PracticeToolCard(
-                    icon: "cross.case.fill",
-                    title: "High-Yield Playbooks",
-                    subtitle: "Step-by-step workups for common presentations",
-                    colors: [.indigo, .blue],
-                    available: false
-                )
-
-                Text("More tools coming soon.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .padding(.top, 4)
-            }
-            .padding(.horizontal, 20)
-            .padding(.bottom, 16)
-        }
+            },
+            openIllnessScripts: { showingIllnessScripts = true },
+            openQuestionBanks: { showingShelfPrep = true },
+            openTrainingGround: { showingTrainingGround = true }
+        )
     }
 
     // MARK: - Progress Tab Content
@@ -798,40 +766,36 @@ struct ContentView: View {
         VStack(spacing: 16) {
             Spacer()
 
-            // Compact Streak Display with subtle breathing animation
-            CompactStreakCard(stats: stats, isPro: subscriptionManager.hasProAccess())
-                .breathing(intensity: 0.01, duration: 3.0)
-                .padding(.horizontal, 20)
+            // The whole card opens Statistics; it replaced the separate
+            // Statistics button, which opened the same screen.
+            Button {
+                UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                showingStats = true
+            } label: {
+                CompactStreakCard(stats: stats, isPro: subscriptionManager.hasProAccess())
+            }
+            .buttonStyle(PressableButtonStyle())
+            .breathing(intensity: 0.01, duration: 3.0)
+            .padding(.horizontal, 20)
+            .accessibilityHint("Opens your stats")
+            .accessibilityIdentifier("progress.streakCard")
 
-            // Stats Grid (3 items - Statistics, Analytics, History) with enhanced interactions
-            VStack(spacing: 12) {
-                HStack(spacing: 12) {
-                    EnhancedFeatureCard(
-                        icon: "chart.bar.fill",
-                        title: "Statistics",
-                        color: .blue
-                    ) {
-                        showingStats = true
-                    }
-
-                    // With the Training Ground on, Study Plan lives inside it.
-                    if !TrainingGround.isEnabled {
-                        EnhancedFeatureCard(
-                            icon: "list.bullet.clipboard.fill",
-                            title: "Study Plan",
-                            color: .indigo,
-                            isLocked: !subscriptionManager.isProUser
-                        ) {
-                            if subscriptionManager.isProUser {
-                                showingCategoryAnalytics = true
-                            } else {
-                                showingPaywall = true
-                            }
-                        }
+            // With the Training Ground on, Study Plan lives inside it.
+            if !TrainingGround.isEnabled {
+                EnhancedFeatureCard(
+                    icon: "list.bullet.clipboard.fill",
+                    title: "Study Plan",
+                    color: .indigo,
+                    isLocked: !subscriptionManager.isProUser
+                ) {
+                    if subscriptionManager.isProUser {
+                        showingCategoryAnalytics = true
+                    } else {
+                        showingPaywall = true
                     }
                 }
+                .padding(.horizontal, 20)
             }
-            .padding(.horizontal, 20)
 
             // Training Ground: due reviews, Weak Spots, Study Plan, Past Cases.
             if TrainingGround.isEnabled {
@@ -876,11 +840,10 @@ struct ContentView: View {
             Spacer()
 
             VStack(spacing: 12) {
-                // Roadmap & Early Access - prominently placed at top
-                if !RoadmapEmailManager.shared.hasSignedUp {
-                    RoadmapCard {
-                        showingRoadmap = true
-                    }
+                // Roadmap: what shipped and what's next. Always shown now
+                // that it carries history, not just an email sign-up.
+                RoadmapCard {
+                    showingRoadmap = true
                 }
 
                 if !subscriptionManager.isProUser {
@@ -1064,78 +1027,6 @@ struct ContentView: View {
 }
 
 // MARK: - Home Tab Enum
-// MARK: - Practice Tool Card
-
-struct PracticeToolCard: View {
-    let icon: String
-    let title: String
-    let subtitle: String
-    let colors: [Color]
-    let available: Bool
-    var locked: Bool = false
-    var trialText: String? = nil
-    var action: (() -> Void)? = nil
-
-    var body: some View {
-        Button {
-            if available { UIImpactFeedbackGenerator(style: .light).impactOccurred(); action?() }
-        } label: {
-            HStack(spacing: 14) {
-                ZStack {
-                    RoundedRectangle(cornerRadius: 14)
-                        .fill(LinearGradient(colors: colors, startPoint: .topLeading, endPoint: .bottomTrailing))
-                        .frame(width: 52, height: 52)
-                    Image(systemName: icon)
-                        .font(.system(size: 22, weight: .semibold))
-                        .foregroundStyle(.white)
-                }
-
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(title)
-                        .font(.system(.headline, design: .rounded))
-                        .foregroundStyle(.primary)
-                    Text(subtitle)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.leading)
-                }
-
-                Spacer()
-
-                if !available {
-                    Text("SOON")
-                        .font(.system(size: 10, weight: .bold, design: .rounded))
-                        .foregroundStyle(.secondary)
-                        .padding(.horizontal, 8).padding(.vertical, 4)
-                        .background(Capsule().fill(Color.secondary.opacity(0.15)))
-                } else if locked {
-                    Label("PRO", systemImage: "crown.fill")
-                        .font(.system(size: 10, weight: .bold, design: .rounded))
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, 8).padding(.vertical, 4)
-                        .background(Capsule().fill(LinearGradient(colors: [.orange, .pink], startPoint: .leading, endPoint: .trailing)))
-                } else if let trialText {
-                    Text(trialText)
-                        .font(.system(size: 10, weight: .bold, design: .rounded))
-                        .foregroundStyle(.secondary)
-                        .padding(.horizontal, 8).padding(.vertical, 4)
-                        .background(Capsule().fill(Color.secondary.opacity(0.15)))
-                } else {
-                    Image(systemName: "chevron.right")
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(.secondary)
-                }
-            }
-            .padding(16)
-            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 20))
-            .overlay(RoundedRectangle(cornerRadius: 20).stroke(Color.primary.opacity(0.06), lineWidth: 1))
-            .opacity(available ? 1 : 0.6)
-        }
-        .buttonStyle(.plain)
-        .disabled(!available)
-    }
-}
-
 enum HomeTab: String, CaseIterable {
     case play = "Play"
     case practice = "Practice"
@@ -1513,7 +1404,19 @@ struct CompactStreakCard: View {
                 QuickStat(label: "Best", value: "\(stats.maxStreak)")
                     .frame(maxWidth: .infinity)
             }
+
+            // Says the card opens something; the Progress tab wraps it in a button.
+            HStack(spacing: 4) {
+                Text("See all stats")
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 10, weight: .bold))
+            }
+            .font(.system(.caption, design: .rounded).weight(.semibold))
+            .foregroundStyle(.orange)
+            .frame(maxWidth: .infinity, alignment: .trailing)
+            .accessibilityHidden(true)
         }
+        .foregroundStyle(.primary)
         .padding(14)
         .background(
             RoundedRectangle(cornerRadius: 16)

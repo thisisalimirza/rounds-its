@@ -23,17 +23,9 @@ struct ClinicalCalculatorsView: View {
                 }
                 ForEach(groups, id: \.category) { group in
                     Section {
-                        ForEach(group.items) { calc in
-                            NavigationLink {
-                                if calc.externalURL != nil {
-                                    ExternalCalculatorView(calculator: calc)
-                                } else {
-                                    CalculatorDetailView(calculator: calc)
-                                }
-                            } label: {
-                                calcRow(calc)
-                            }
-                        }
+                        // Function reference, not a closure: a result-builder closure here trips
+                        // Charts' ForEach overload (ChartContentBuilder) on Xcode 16.4.
+                        ForEach(group.items, content: calcLink)
                     } header: {
                         Label(group.category.rawValue, systemImage: group.category.icon)
                     }
@@ -48,6 +40,19 @@ struct ClinicalCalculatorsView: View {
                     Button("Done") { dismiss() }
                 }
             }
+        }
+    }
+
+    @ViewBuilder
+    private func calcLink(_ calc: ClinicalCalculator) -> some View {
+        NavigationLink {
+            if calc.externalURL != nil {
+                ExternalCalculatorView(calculator: calc)
+            } else {
+                CalculatorDetailView(calculator: calc)
+            }
+        } label: {
+            calcRow(calc)
         }
     }
 

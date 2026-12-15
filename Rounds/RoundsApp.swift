@@ -79,6 +79,10 @@ struct RoundsApp: App {
             DDxSession.self
         ])
 
+        #if DEBUG
+        if DemoPlayer.requested { return DemoPlayer.makeContainer(schema: schema) }
+        #endif
+
         // Use a stable URL so we can remove incompatible stores and retry
         let storeURL = FileManager.default
             .urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
@@ -227,6 +231,10 @@ struct RoundsApp: App {
 
         // Run one-time migration for schema changes (v1.1)
         migrateIfNeeded(context: context)
+
+        // Cases in progress are kept (CaseProgress); finished ones are already
+        // in case history, so their saved play goes before any screen opens.
+        CaseProgress.pruneFinished(in: context)
 
         // Check if we already have cases
         let descriptor = FetchDescriptor<MedicalCase>()

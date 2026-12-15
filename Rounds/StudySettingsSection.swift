@@ -5,7 +5,7 @@
 //  Two Settings sections, using the same server columns and RPC as the web's
 //  profile and settings pages (see StudyProfileStore):
 //    Study:   your exam (Step 1 or Step 2 CK, its date and a goal that fits
-//             it), daily goal.
+//             it), daily goal (the player's pick, kept on this device).
 //    Sharing: count me in my school's class report, show me in community
 //             activity, include my play in research.
 //
@@ -19,6 +19,7 @@ struct StudySettingsSection: View {
     let onSignIn: () -> Void
 
     @Query private var todayEntries: [CaseHistoryEntry]
+    @AppStorage(StudyProfileStore.dailyGoalKey) private var storedGoal = StudyProfileStore.defaultDailyGoal
     @State private var showingExamPlan = false
     @State private var togglePending = false
     @State private var errorMessage: String?
@@ -43,7 +44,7 @@ struct StudySettingsSection: View {
             Label("Study", systemImage: "graduationcap.fill")
         } footer: {
             if store.canEdit {
-                Text("Synced with getrounds.app.")
+                Text("Synced with getrounds.app. Your daily goal stays on this device.")
             }
         }
 
@@ -151,26 +152,33 @@ struct StudySettingsSection: View {
         }
     }
 
-    /// Read-only, like the web: the goal is a fixed 3 cases a day.
+    /// The player's own goal, kept on this device (the web counts to a fixed 3).
     private var dailyGoalRow: some View {
-        let done = min(store.todayCount(local: todayEntries.count), StudyProfileStore.dailyGoal)
-        return HStack {
+        let goal = StudyProfileStore.dailyGoal(storedGoal)
+        let done = min(store.todayCount(local: todayEntries.count), goal)
+        return HStack(spacing: 10) {
+            GoalRing(done: done, goal: goal)
             VStack(alignment: .leading, spacing: 2) {
                 Text("Daily goal")
                     .font(.body)
-                Text("\(StudyProfileStore.dailyGoal) cases a day, shown on your streak card")
+                Text("\(done) of \(goal) today · shown on Play")
                     .font(.caption)
                     .foregroundStyle(.secondary)
-            }
-            Spacer()
-            HStack(spacing: 6) {
-                GoalRing(done: done)
-                Text("\(done)/\(StudyProfileStore.dailyGoal)")
-                    .font(.system(.subheadline, design: .rounded).weight(.semibold))
                     .monospacedDigit()
             }
+            .accessibilityElement(children: .combine)
+            Spacer(minLength: 8)
+            Picker("Daily goal", selection: $storedGoal) {
+                ForEach(StudyProfileStore.dailyGoalChoices, id: \.self) { n in
+                    Text("\(n) a day").tag(n)
+                }
+            }
+            .labelsHidden()
+            .pickerStyle(.menu)
+            .tint(.blue)
+            .fixedSize()
+            .accessibilityIdentifier("settings.dailyGoal")
         }
-        .accessibilityElement(children: .combine)
     }
 
     private var activityRow: some View {

@@ -34,6 +34,12 @@ final class ProgressSyncManager {
     private weak var modelContext: ModelContext?
 
     func configure(modelContext: ModelContext) {
+        #if DEBUG
+        // The demo player's history is fake. With no context, push and pull
+        // both stop at their first guard, so none of it reaches the server and
+        // nothing from a session left on the simulator is merged into it.
+        if DemoPlayer.requested { return }
+        #endif
         self.modelContext = modelContext
     }
 
@@ -282,9 +288,9 @@ final class ProgressSyncManager {
 
             // Completed cases come from CaseHistoryEntry, not GameSession.
             //
-            // GameSession is a transient per-play object — GameView creates one
-            // with @State when a case opens and replaces it on the next case,
-            // so at any moment the store holds roughly the case being played.
+            // GameSession only holds cases still in progress (CaseProgress
+            // saves a started case so leaving can't reset it, and finished
+            // ones are pruned at launch), so it never lists completed cases.
             // CaseHistoryEntry is the durable record written on completion, and
             // it is what CaseHistoryView actually lists.
             //

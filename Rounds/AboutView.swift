@@ -306,7 +306,7 @@ struct AboutView: View {
         // Class year (profiles.school_year, shared with the web)
         Menu {
             ForEach(SchoolYear.allCases) { year in
-                Button("\(year.emoji) \(year.rawValue)") { saveSchoolYear(year) }
+                Button(year.rawValue, systemImage: year.icon) { saveSchoolYear(year) }
             }
             Button("Not set") { saveSchoolYear(nil) }
         } label: {
