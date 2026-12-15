@@ -2,10 +2,14 @@
 //  WhatsNewManager.swift
 //  Rounds
 //
-//  Drives the "What's New" splash. Fully local + version-keyed so it's
-//  self-maintaining: to ship a What's New for a release, add ONE entry to
-//  `AppChangelog.releases` with a higher version string. It auto-shows once,
-//  the next time the user opens the app, and never nags again.
+//  Drives the "What's New" splash. Version-keyed: it auto-shows once, the
+//  next time the user opens the app after an update, and never nags again.
+//
+//  With `app_config.enable_ios_remote_whats_new` on, the notes come from the
+//  web admin (Admin → What's New, `changelog_entries`; see
+//  RemoteChangelog.swift), then the last server copy on disk. The compiled
+//  `AppChangelog` below is the fallback for the switch being off, or for no
+//  network and no copy yet.
 //
 
 import Foundation
@@ -13,7 +17,7 @@ import Combine
 
 // MARK: - What's New Data Models
 
-struct WhatsNewData: Codable {
+nonisolated struct WhatsNewData: Codable, Sendable {
     let version: String
     let lastUpdated: String
     let showToVersionsBelow: String
@@ -23,7 +27,7 @@ struct WhatsNewData: Codable {
     let dismissButtonText: String?
 }
 
-struct WhatsNewFeature: Codable, Identifiable {
+nonisolated struct WhatsNewFeature: Codable, Identifiable, Sendable {
     var id: String { title }
     let icon: String
     let title: String
@@ -32,7 +36,8 @@ struct WhatsNewFeature: Codable, Identifiable {
 
 // MARK: - App Changelog (the single source of truth)
 //
-// ▶︎ TO ADD A "WHAT'S NEW" FOR A RELEASE:
+// ▶︎ TO ADD A "WHAT'S NEW" FOR A RELEASE (once the server switch is on, write
+//   it in the web admin instead; these compiled notes are only the fallback):
 //   1. Bump the app version in Xcode (nice to keep in sync, but not required).
 //   2. Add ONE `AppRelease` to the top of `releases` with a version string
 //      higher than the previous entry.
@@ -115,20 +120,28 @@ final class WhatsNewManager: ObservableObject {
     // MARK: - Public API
 
     /// Call on app launch. Decides whether the newest release should be shown.
-    func checkForWhatsNew() {
-        guard let latest = AppChangelog.latest else { return }
-        whatsNewData = latest.asWhatsNewData()
+    ///
+    /// Switch on: the web admin's notes (server, then disk copy), else the
+    /// compiled ones. Switch off: compiled only, no network.
+    func checkForWhatsNew() async {
+        if ServerConfig.shared.remoteWhatsNewEnabled,
+           let remote = await RemoteChangelog.shared.latest(appVersion: ServerConfig.appVersion) {
+            whatsNewData = remote
+        } else if let latest = AppChangelog.latest {
+            whatsNewData = latest.asWhatsNewData()
+        }
+        guard let version = whatsNewData?.version else { return }
 
         let lastSeen = UserDefaults.standard.string(forKey: lastSeenVersionKey)
 
         // Brand-new install: don't interrupt onboarding — silently record the
         // newest version so What's New only appears after a real update.
         guard let lastSeen else {
-            UserDefaults.standard.set(latest.version, forKey: lastSeenVersionKey)
+            UserDefaults.standard.set(version, forKey: lastSeenVersionKey)
             return
         }
 
-        if Self.compareVersions(lastSeen, isLessThan: latest.version) {
+        if Self.compareVersions(lastSeen, isLessThan: version) {
             shouldShowWhatsNew = true
         }
     }
