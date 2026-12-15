@@ -567,6 +567,10 @@ struct ContentView: View {
             // Only when faculty assigned something (StudyHomeViews.swift)
             AssignmentsHomeRow(refreshKey: stats.gamesPlayed)
 
+            // "How did Step 1 go?" or a practice exam score, one card at a
+            // time, behind app_config.enable_exam_results (ExamResults.swift)
+            ExamResultsHomeCard(refreshKey: stats.gamesPlayed)
+
             // Daily Case Number
             Text("Case #\(Self.getDailyCaseNumber())")
                 .font(.system(size: 11, weight: .medium, design: .monospaced))

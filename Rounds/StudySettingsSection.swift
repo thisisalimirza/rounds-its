@@ -20,6 +20,7 @@ struct StudySettingsSection: View {
 
     @Query private var todayEntries: [CaseHistoryEntry]
     @State private var showingExamPlan = false
+    @State private var showingMyExams = false
     @State private var togglePending = false
     @State private var errorMessage: String?
 
@@ -34,6 +35,9 @@ struct StudySettingsSection: View {
     var body: some View {
         Section {
             firstRow
+            if ExamResultsStore.shared.isAvailable {
+                myExamsRow
+            }
             dailyGoalRow
         } header: {
             Label("Study", systemImage: "graduationcap.fill")
@@ -113,6 +117,38 @@ struct StudySettingsSection: View {
             }
         }
         .accessibilityIdentifier("settings.examPlan")
+    }
+
+    /// Real results and practice exams (ExamResults.swift), behind
+    /// app_config.enable_exam_results. Carries its own sheet.
+    private var myExamsRow: some View {
+        Button {
+            showingMyExams = true
+        } label: {
+            HStack {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("My exams")
+                        .font(.body)
+                        .foregroundStyle(Color.primary)
+                    Text("Your real results and practice exam scores")
+                        .font(.caption)
+                        .foregroundStyle(Color.secondary)
+                }
+                Spacer()
+                Image(systemName: "chevron.right")
+                    .font(.caption)
+                    .foregroundStyle(.tertiary)
+            }
+        }
+        .sheet(isPresented: $showingMyExams) {
+            MyExamsView()
+        }
+        #if DEBUG
+        .onAppear {
+            if ProcessInfo.processInfo.arguments.contains("-myExamsPreview") { showingMyExams = true }
+        }
+        #endif
+        .accessibilityIdentifier("settings.myExams")
     }
 
     private var examSubtitle: String {

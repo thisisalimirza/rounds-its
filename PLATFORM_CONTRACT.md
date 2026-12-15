@@ -46,6 +46,7 @@ built on the web can be brought to the iPhone by calling the same function.
 | Count me in my class report | `set_cohort_reporting(p_on)` | `StudyProfileStore.setCountedInClass` | `app/app/settings/actions.ts` |
 | Daily goal ring (3 a day) | today's `case_history` rows | `StudyProfileStore` / `StreakStudyLine` | `components/app/GoalRing.tsx` |
 | Faculty assignments | `my_faculty_assignments()` | `StudyProfileStore` / `AssignmentsView`, `AssignmentsHomeRow` | `components/app/Assignments.tsx` |
+| Real exam results (research; `enable_exam_results`, off) | `save_exam_result` → `planner_exams` (Step 1 pass/fail, Step 2 CK score); `save_practice_exam` / `delete_practice_exam` → `practice_exams` (client id); read both (own rows, `deleted_at is null`); ask memory in `profiles.nudges.examResults` (local days, read-modify-write keeping other keys) | `ExamResultsStore` / `ExamResultsHomeCard` (Play tab), `MyExamsView` (Settings → Study) | `lib/exam-results/actions.ts`, `components/app/ExamResults.tsx` |
 
 Contract details for settings and announcements: `rounds-web/docs/server-driven.md`.
 
