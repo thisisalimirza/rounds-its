@@ -108,6 +108,9 @@ struct GameView: View {
     /// play_events for the play on screen (PlayEventRecorder). Its id is also
     /// the saved play's id, so case_history joins play_events as on the web.
     @State private var attempt: PlayAttempt?
+    /// The play on screen was picked up from a saved, unfinished one
+    /// (CaseProgress): the player left this case mid-play earlier.
+    @State private var resumedFromSave = false
     @Environment(\.dismiss) private var dismiss
 
     /// `p_play_mode` for record_case_play, matching the web's names.
@@ -144,6 +147,8 @@ struct GameView: View {
         self.onRequestNextCase = onRequestNextCase
         // case_started is sent from onAppear (startAttempt), once per case:
         // an init can run many times for one screen.
+        // The saved play, if any, is also picked up in onAppear
+        // (loadSavedProgress): the model context isn't available here.
     }
 
     private var rxPlan: RxPlan? { rxTrait.map(RoundsRx.plan) }
@@ -157,10 +162,41 @@ struct GameView: View {
                             difficulty: currentCase.difficulty, category: currentCase.category)
         attempt = a
         a.emit("case_started", [
-            "hints_visible": .integer(1),
+            "hints_visible": .integer(gameSession.hintsRevealed),
             "second_look": .bool(false),
             "rx": rxTrait.map { .string($0.rawValue) } ?? .null,
+            // A case left mid-play and opened again: the earlier attempt
+            // ended as case_abandoned, and this one starts where it stopped.
+            "resumed": .bool(resumedFromSave),
         ])
+    }
+
+    // MARK: - Saved progress (CaseProgress)
+
+    /// Puts the saved, unfinished play of this case on screen, if the player
+    /// left it mid-play before. Scored plays only: practice and reviews
+    /// record nothing, so they keep their own throwaway play.
+    private func loadSavedProgress() {
+        guard !isPractice,
+              gameSession.modelContext == nil,
+              !CaseProgress.hasProgress(gameSession),
+              let saved = CaseProgress.unfinished(caseID: currentCase.id, in: modelContext)
+        else { return }
+        gameSession = saved
+        resumedFromSave = true
+    }
+
+    /// The play for a case swiped in: its saved one, else a fresh one.
+    private func sessionForNextCase(_ nextCase: MedicalCase) -> GameSession {
+        guard !isPractice else { return GameSession(caseID: nextCase.id) }
+        return CaseProgress.session(for: nextCase.id, in: modelContext)
+    }
+
+    /// Saves the play after a clue or a guess, so leaving (or the app being
+    /// killed) can never hand the player a fresh start on a scored case.
+    private func saveProgress() {
+        guard !isPractice else { return }
+        CaseProgress.save(gameSession, in: modelContext)
     }
 
     /// Leaving mid-case is an abandon, as closing the page is on the web.
@@ -196,6 +232,11 @@ struct GameView: View {
                     }
                     if let plan = rxPlan, gameSession.gameState == .playing {
                         RxBanner(plan: plan)
+                            .padding(.horizontal)
+                    }
+                    if resumedFromSave, gameSession.gameState == .playing {
+                        ResumedCaseNote(hints: gameSession.hintsRevealed,
+                                        guesses: gameSession.guesses.count)
                             .padding(.horizontal)
                     }
 
@@ -274,6 +315,7 @@ struct GameView: View {
                                 withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) {
                                     gameSession.revealNextHint()
                                 }
+                                saveProgress()
                                 HapticManager.shared.hintRevealed()
 
                                 // Same event as the web (also sent to PostHog).
@@ -338,7 +380,11 @@ struct GameView: View {
                 }
             }
         }
-        .onAppear(perform: startAttempt)
+        .onAppear {
+            // Order matters: case_started reports the resumed clue count.
+            loadSavedProgress()
+            startAttempt()
+        }
         .onDisappear(perform: abandonAttemptIfPlaying)
         .sheet(isPresented: $showingStats) {
             StatsView()
@@ -857,7 +903,7 @@ struct GameView: View {
             // Accessibility: Use crossfade instead of slide
             withAnimation(.easeInOut(duration: 0.3)) {
                 currentCase = nextCase
-                gameSession = GameSession(caseID: nextCase.id)
+                gameSession = sessionForNextCase(nextCase)
                 markAsRegularCase()
                 swipeOffset = 0
                 isTransitioning = false
@@ -872,7 +918,7 @@ struct GameView: View {
             // Step 2: Reset state and prepare new case
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
                 currentCase = nextCase
-                gameSession = GameSession(caseID: nextCase.id)
+                gameSession = sessionForNextCase(nextCase)
                 markAsRegularCase()
                 swipeOffset = UIScreen.main.bounds.height * 0.3 // Position slightly below
 
@@ -892,6 +938,7 @@ struct GameView: View {
     private func markAsRegularCase() {
         finishedEntryID = nil
         reviewBackInDays = nil
+        resumedFromSave = gameSession.modelContext != nil && gameSession.gameState == .playing
         isDailyCase = false
         if caseContext == .daily { caseContext = .random }
         // The swiped-in case is on screen now: open its attempt.
@@ -964,6 +1011,7 @@ struct GameView: View {
         withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) {
             gameSession.makeGuess(trimmedGuess, isCorrect: isCorrect)
         }
+        saveProgress()
         
         // Only update stats if the guess was actually added (not a duplicate)
         if gameSession.guesses.count > previousGuessCount {
@@ -1240,6 +1288,41 @@ struct GameView: View {
 }
 
 // MARK: - Hint Card
+/// Shown on a case the player left mid-play and opened again, so the clues
+/// and spent guesses read as theirs rather than a glitch.
+struct ResumedCaseNote: View {
+    let hints: Int
+    let guesses: Int
+
+    private var detail: String {
+        let clues = hints == 1 ? "1 clue" : "\(hints) clues"
+        switch guesses {
+        case 0: return "\(clues) showing"
+        case 1: return "\(clues) showing, 1 guess used"
+        default: return "\(clues) showing, \(guesses) guesses used"
+        }
+    }
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "arrow.uturn.forward.circle.fill")
+                .foregroundStyle(.blue)
+            VStack(alignment: .leading, spacing: 1) {
+                Text("Picking up where you left off")
+                    .font(.caption.weight(.semibold))
+                Text(detail)
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+        .background(Color.blue.opacity(0.06), in: RoundedRectangle(cornerRadius: 10))
+        .accessibilityElement(children: .combine)
+    }
+}
+
 struct HintCard: View {
     let number: Int
     let hint: String
