@@ -65,7 +65,7 @@ struct ContentView: View {
     private static let demoPlayer = false
     #endif
     @State private var securePromptReasonValue: AccountManager.SecurePromptReason = .generic
-    @State private var selectedTab: HomeTab = .play
+    @State private var selectedTab: HomeTab = .launchTab
     @State private var showingFreezeSaved = false
     @State private var freezeSavedDays = 0
     @Environment(\.scenePhase) private var scenePhase
@@ -725,78 +725,27 @@ struct ContentView: View {
     }
 
     // MARK: - Practice Tab Content
+    // The page lives in PracticeTabView.swift; the sheets stay here.
     private var practiceTabContent: some View {
-        ScrollView {
-            VStack(spacing: 16) {
-                VStack(spacing: 6) {
-                    Text("Practice Tools")
-                        .font(.system(.title3, design: .rounded).weight(.bold))
-                    Text("Master-clinician tools to use before anyone teaches you.")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.center)
+        let isPro = subscriptionManager.isProUser
+        let freeLeft = differentialAccess.freeUsesRemaining
+        return PracticeTabView(
+            isActive: selectedTab == .practice,
+            questionBanksOpen: showingShelfPrep,
+            differentialLocked: !isPro && freeLeft == 0,
+            differentialFreeLeft: (!isPro && freeLeft > 0) ? freeLeft : nil,
+            openCalculators: { showingCalculators = true },
+            openDifferential: {
+                if differentialAccess.canUse(isPro: subscriptionManager.isProUser) {
+                    showingDifferential = true
+                } else {
+                    showingPaywall = true
                 }
-                .padding(.top, 8)
-
-                PracticeToolCard(
-                    icon: "function",
-                    title: "Clinical Calculators",
-                    subtitle: "PHQ-9, FIB-4, CHA₂DS₂-VASc, HAS-BLED & more — searchable, with when-to-use guidance",
-                    colors: [.blue, .purple],
-                    available: true
-                ) { showingCalculators = true }
-
-                PracticeToolCard(
-                    icon: "stethoscope",
-                    title: "Differential Diagnosis Builder",
-                    subtitle: "Type your findings, get an instant differential with supporting evidence & next steps",
-                    colors: [.teal, .green],
-                    available: true,
-                    locked: !subscriptionManager.isProUser && differentialAccess.freeUsesRemaining == 0,
-                    trialText: (!subscriptionManager.isProUser && differentialAccess.freeUsesRemaining > 0)
-                        ? "\(differentialAccess.freeUsesRemaining) free left" : nil
-                ) {
-                    if differentialAccess.canUse(isPro: subscriptionManager.isProUser) {
-                        showingDifferential = true
-                    } else {
-                        showingPaywall = true
-                    }
-                }
-
-                PracticeToolCard(
-                    icon: "books.vertical.fill",
-                    title: "Illness Scripts",
-                    subtitle: "Every condition in Rounds — presentation, workup, pathophys & pivots",
-                    colors: [.blue, .indigo],
-                    available: true
-                ) { showingIllnessScripts = true }
-
-                if Shelf.isEnabled {
-                    PracticeToolCard(
-                        icon: "list.bullet.clipboard.fill",
-                        title: "Question Banks",
-                        subtitle: "Shelf and Step 1 practice blocks, with an explanation for every choice",
-                        colors: [.blue, .purple],
-                        available: true
-                    ) { showingShelfPrep = true }
-                }
-
-                PracticeToolCard(
-                    icon: "cross.case.fill",
-                    title: "High-Yield Playbooks",
-                    subtitle: "Step-by-step workups for common presentations",
-                    colors: [.indigo, .blue],
-                    available: false
-                )
-
-                Text("More tools coming soon.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .padding(.top, 4)
-            }
-            .padding(.horizontal, 20)
-            .padding(.bottom, 16)
-        }
+            },
+            openIllnessScripts: { showingIllnessScripts = true },
+            openQuestionBanks: { showingShelfPrep = true },
+            openTrainingGround: { showingTrainingGround = true }
+        )
     }
 
     // MARK: - Progress Tab Content
@@ -1070,78 +1019,6 @@ struct ContentView: View {
 }
 
 // MARK: - Home Tab Enum
-// MARK: - Practice Tool Card
-
-struct PracticeToolCard: View {
-    let icon: String
-    let title: String
-    let subtitle: String
-    let colors: [Color]
-    let available: Bool
-    var locked: Bool = false
-    var trialText: String? = nil
-    var action: (() -> Void)? = nil
-
-    var body: some View {
-        Button {
-            if available { UIImpactFeedbackGenerator(style: .light).impactOccurred(); action?() }
-        } label: {
-            HStack(spacing: 14) {
-                ZStack {
-                    RoundedRectangle(cornerRadius: 14)
-                        .fill(LinearGradient(colors: colors, startPoint: .topLeading, endPoint: .bottomTrailing))
-                        .frame(width: 52, height: 52)
-                    Image(systemName: icon)
-                        .font(.system(size: 22, weight: .semibold))
-                        .foregroundStyle(.white)
-                }
-
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(title)
-                        .font(.system(.headline, design: .rounded))
-                        .foregroundStyle(.primary)
-                    Text(subtitle)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.leading)
-                }
-
-                Spacer()
-
-                if !available {
-                    Text("SOON")
-                        .font(.system(size: 10, weight: .bold, design: .rounded))
-                        .foregroundStyle(.secondary)
-                        .padding(.horizontal, 8).padding(.vertical, 4)
-                        .background(Capsule().fill(Color.secondary.opacity(0.15)))
-                } else if locked {
-                    Label("PRO", systemImage: "crown.fill")
-                        .font(.system(size: 10, weight: .bold, design: .rounded))
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, 8).padding(.vertical, 4)
-                        .background(Capsule().fill(LinearGradient(colors: [.orange, .pink], startPoint: .leading, endPoint: .trailing)))
-                } else if let trialText {
-                    Text(trialText)
-                        .font(.system(size: 10, weight: .bold, design: .rounded))
-                        .foregroundStyle(.secondary)
-                        .padding(.horizontal, 8).padding(.vertical, 4)
-                        .background(Capsule().fill(Color.secondary.opacity(0.15)))
-                } else {
-                    Image(systemName: "chevron.right")
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(.secondary)
-                }
-            }
-            .padding(16)
-            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 20))
-            .overlay(RoundedRectangle(cornerRadius: 20).stroke(Color.primary.opacity(0.06), lineWidth: 1))
-            .opacity(available ? 1 : 0.6)
-        }
-        .buttonStyle(.plain)
-        .disabled(!available)
-    }
-}
-
 enum HomeTab: String, CaseIterable {
     case play = "Play"
     case practice = "Practice"
