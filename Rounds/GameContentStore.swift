@@ -182,6 +182,7 @@ final class GameContentStore {
     /// apps' plays the same way.
     func recordDDx(_ round: DDxChallengeGame.Round, result: DDxChallengeGame.Result, playID: UUID) {
         ddxPlayedToday = true
+        NewGameModes.shared.markPlayed(.differential)
         guard AccountManager.shared.isReady else { return }
         func strings(_ ids: some Sequence<String>) -> AnyJSON { .array(ids.sorted().map { AnyJSON.string($0) }) }
         let p = round.presentation
@@ -268,6 +269,7 @@ final class GameContentStore {
     func recordConnections(id: UUID, specialty: String, won: Bool, found: Int,
                            mistakes: Int, durationMs: Int, concepts: [String]) {
         connectionsPlayedToday = true
+        NewGameModes.shared.markPlayed(.connections)
         guard AccountManager.shared.isReady else { return }
         let score = max(0, found * 25 - mistakes * 5) // same as the web's board score
         let details: AnyJSON = .object([
