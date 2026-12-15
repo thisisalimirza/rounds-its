@@ -79,6 +79,10 @@ struct RoundsApp: App {
             DDxSession.self
         ])
 
+        #if DEBUG
+        if DemoPlayer.requested { return DemoPlayer.makeContainer(schema: schema) }
+        #endif
+
         // Use a stable URL so we can remove incompatible stores and retry
         let storeURL = FileManager.default
             .urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]

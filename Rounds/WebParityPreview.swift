@@ -13,6 +13,8 @@
 //    search       Illness Scripts searching `-parityQuery` (default "jaundice")
 //    pastDailies  the past-daily calendar
 //    report       Report a problem (sending is a dry run in the simulator)
+//    leaderboard  a made-up leaderboard; pick a case with `-leaderboardSample`
+//                 (see LeaderboardSample.swift). No real players' names.
 //
 
 #if DEBUG
@@ -61,6 +63,8 @@ struct WebParityPreview: View {
             if let first = sample.first {
                 ReportCaseSheet(caseID: first.caseID, caseTitle: first.diagnosis)
             }
+        case "leaderboard":
+            LeaderboardSamplePreview(sample: LeaderboardSample.fromLaunchArguments ?? .joined)
         default:
             CaseHistoryView()
         }

@@ -34,6 +34,12 @@ final class ProgressSyncManager {
     private weak var modelContext: ModelContext?
 
     func configure(modelContext: ModelContext) {
+        #if DEBUG
+        // The demo player's history is fake. With no context, push and pull
+        // both stop at their first guard, so none of it reaches the server and
+        // nothing from a session left on the simulator is merged into it.
+        if DemoPlayer.requested { return }
+        #endif
         self.modelContext = modelContext
     }
 

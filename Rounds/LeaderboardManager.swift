@@ -71,10 +71,32 @@ final class LeaderboardManager {
         return groups
     }
 
+    #if DEBUG
+    /// A made-up board for screenshots and previews. While set, nothing here
+    /// calls the server.
+    private(set) var sample: LeaderboardSample? = LeaderboardSample.fromLaunchArguments
+
+    func useSample(_ sample: LeaderboardSample?) {
+        self.sample = sample
+        boards = [:]
+        failed = []
+        myEntry = sample?.myEntry
+        schoolYear = sample?.isJoined == true ? .ms3 : nil
+        nameProblem = sample?.nameProblem
+        hasLoadedMe = sample != nil
+    }
+    #endif
+
     // MARK: - Loading
 
     func load(_ board: LeaderboardBoard, _ group: LeaderboardGroup) async {
         let key = BoardKey(board: board, group: group)
+        #if DEBUG
+        if let sample {
+            if sample == .failed { failed.insert(key) } else { boards[key] = sample.rows(board) }
+            return
+        }
+        #endif
         loading.insert(key)
         defer { loading.remove(key) }
 
@@ -93,6 +115,9 @@ final class LeaderboardManager {
     /// profile but the account does (joined on the web, or on another phone),
     /// restores it so the board treats them as joined.
     func refreshMe(context: ModelContext) async {
+        #if DEBUG
+        if sample != nil { return }
+        #endif
         do {
             async let entry = LeaderboardService.myEntry()
             async let year = LeaderboardService.schoolYear()

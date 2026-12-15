@@ -4,8 +4,10 @@
 //
 //  The study bits on the home tabs, kept small so the app doesn't feel busy:
 //    • StreakStudyLine: one quiet line inside the Progress tab's streak card,
-//      today's goal ring (3 a day, as on the web) and, only when an exam date
-//      is set, the days left ("42 days to Step 1").
+//      today's goal ring (3 a day as on the web, or the player's own goal)
+//      and, only when an exam date is set, the days left ("42 days to Step 1").
+//    • DailyGoalPill: the same goal on the Play tab, above the daily case,
+//      with a menu to change it. Turns green when it's met.
 //    • AssignmentsHomeRow: one slim row on the Play tab, shown only when the
 //      student's faculty assigned something. Opens the list.
 //
@@ -24,8 +26,10 @@ struct StreakStudyLine: View {
 
     @Query private var todayEntries: [CaseHistoryEntry]
     @Environment(\.scenePhase) private var scenePhase
+    @AppStorage(StudyProfileStore.dailyGoalKey) private var storedGoal = StudyProfileStore.defaultDailyGoal
 
     private var store: StudyProfileStore { StudyProfileStore.shared }
+    private var goal: Int { StudyProfileStore.dailyGoal(storedGoal) }
 
     init(refreshKey: Int) {
         self.refreshKey = refreshKey
@@ -33,16 +37,16 @@ struct StreakStudyLine: View {
         _todayEntries = Query(filter: #Predicate<CaseHistoryEntry> { $0.playedAt >= start })
     }
 
-    private var done: Int { min(store.todayCount(local: todayEntries.count), StudyProfileStore.dailyGoal) }
+    private var done: Int { min(store.todayCount(local: todayEntries.count), goal) }
 
     var body: some View {
         Group {
             if store.isEnabled {
                 HStack(spacing: 6) {
-                    GoalRing(done: done, size: 14, lineWidth: 2.5)
-                    Text(done >= StudyProfileStore.dailyGoal
+                    GoalRing(done: done, goal: goal, size: 14, lineWidth: 2.5)
+                    Text(done >= goal
                          ? "Daily goal done"
-                         : "\(done) of \(StudyProfileStore.dailyGoal) today")
+                         : "\(done) of \(goal) today")
                     if let days = store.daysUntilExam {
                         Text("·").foregroundStyle(.tertiary)
                         Text(days == 0 ? "\(store.targetExam?.name ?? "Exam") day" : "\(days) \(days == 1 ? "day" : "days") to \(examName)")
@@ -72,7 +76,7 @@ struct StreakStudyLine: View {
     private var examName: String { store.targetExam?.name ?? "exam" }
 
     private var accessibilityText: String {
-        var parts = ["Daily goal: \(done) of \(StudyProfileStore.dailyGoal) cases today"]
+        var parts = ["Daily goal: \(done) of \(goal) cases today"]
         if let days = store.daysUntilExam {
             parts.append(days == 0 ? "\(store.targetExam?.name ?? "Exam") day" : "\(days) days until \(examName)")
         }
@@ -175,16 +179,104 @@ struct AssignmentsHomeRow: View {
     }
 }
 
+// MARK: - Play tab goal
+
+/// Today's progress toward the daily goal, on the Play tab before the player
+/// picks a case: "2 of 3 today" with a ring that fills, green with a check
+/// and a light haptic once the goal is met. Tapping it offers the goal choices.
+struct DailyGoalPill: View {
+    @Query private var todayEntries: [CaseHistoryEntry]
+    @AppStorage(StudyProfileStore.dailyGoalKey) private var storedGoal = StudyProfileStore.defaultDailyGoal
+    /// Pops the check once when the goal is met while the pill is on screen.
+    @State private var celebrate = false
+
+    private var store: StudyProfileStore { StudyProfileStore.shared }
+    private var goal: Int { StudyProfileStore.dailyGoal(storedGoal) }
+    private var done: Int { min(store.todayCount(local: todayEntries.count), goal) }
+    private var complete: Bool { done >= goal }
+
+    init() {
+        let start = Calendar.current.startOfDay(for: Date())
+        _todayEntries = Query(filter: #Predicate<CaseHistoryEntry> { $0.playedAt >= start })
+    }
+
+    var body: some View {
+        if store.isEnabled {
+            Menu {
+                Picker("Daily goal", selection: $storedGoal) {
+                    ForEach(StudyProfileStore.dailyGoalChoices, id: \.self) { n in
+                        Text("\(n) \(n == 1 ? "case" : "cases") a day").tag(n)
+                    }
+                }
+            } label: {
+                pill
+            }
+            .menuOrder(.fixed)
+            .buttonStyle(PressableButtonStyle())
+            .sensoryFeedback(.success, trigger: complete) { old, new in !old && new }
+            .onChange(of: complete) { old, new in
+                guard !old, new else { return }
+                celebrate = true
+                Task { @MainActor in
+                    try? await Task.sleep(for: .seconds(1.2))
+                    celebrate = false
+                }
+            }
+            .accessibilityLabel(complete
+                ? "Daily goal done: \(goal) of \(goal) cases today"
+                : "Daily goal: \(done) of \(goal) cases today")
+            .accessibilityHint("Change your daily goal")
+            .accessibilityIdentifier("home.dailyGoal")
+        }
+    }
+
+    private var pill: some View {
+        HStack(spacing: 6) {
+            ZStack {
+                GoalRing(done: done, goal: goal, size: 16, lineWidth: 2.5)
+                if complete {
+                    Image(systemName: "checkmark")
+                        .font(.system(size: 7, weight: .heavy))
+                        .foregroundStyle(.green)
+                        .transition(.scale.combined(with: .opacity))
+                }
+            }
+            .scaleEffect(celebrate ? 1.35 : 1)
+            .animation(.spring(response: 0.35, dampingFraction: 0.45), value: celebrate)
+
+            Text(complete ? "Daily goal done" : "\(done) of \(goal) today")
+                .font(.system(.caption, design: .rounded).weight(.semibold))
+                .foregroundStyle(complete ? AnyShapeStyle(Color.green) : AnyShapeStyle(Color.primary))
+                .monospacedDigit()
+                .contentTransition(.numericText())
+            Image(systemName: "chevron.down")
+                .font(.system(size: 8, weight: .bold))
+                .foregroundStyle(.tertiary)
+        }
+        .padding(.leading, 6)
+        .padding(.trailing, 10)
+        .padding(.vertical, 5)
+        .background(
+            Capsule().fill(complete ? Color.green.opacity(0.14) : Color(.systemBackground).opacity(0.85))
+        )
+        .overlay(
+            Capsule().stroke(complete ? Color.green.opacity(0.3) : Color.purple.opacity(0.15), lineWidth: 1)
+        )
+        .animation(.easeOut(duration: 0.3), value: complete)
+        .animation(.easeOut(duration: 0.3), value: done)
+    }
+}
+
 // MARK: - Ring
 
 /// Today's goal as a ring that closes: blue→purple while going, green when done
 /// (the web's GoalRing colours).
 struct GoalRing: View {
     let done: Int
+    let goal: Int
     var size: CGFloat = 18
     var lineWidth: CGFloat = 3
 
-    private var goal: Int { StudyProfileStore.dailyGoal }
     private var complete: Bool { done >= goal }
 
     var body: some View {
