@@ -12,7 +12,7 @@ import RevenueCatUI
 // MARK: - Rounds Paywall View
 
 /// Main paywall view using RevenueCat's built-in PaywallView.
-/// Automatically shows the one-time retention offer when dismissed without purchasing.
+/// The X button always just dismisses it (no retention offer).
 ///
 /// **This is the paywall that ships.** Every Pro gate in the app presents this
 /// type. Its layout, copy, and — importantly — its Terms of Use and Privacy
@@ -26,12 +26,6 @@ import RevenueCatUI
 /// with `AppLinks.termsOfUse` / `AppLinks.privacyPolicy`.
 struct RoundsPaywallView: View {
     @Environment(\.dismiss) private var dismiss
-
-    // Tracks whether this session ended in a purchase/restore — gates retention offer
-    @State private var completedPurchase = false
-    // Persists across app launches — retention offer is shown at most once ever
-    @AppStorage("hasSeenRetentionOffer") private var hasSeenRetentionOffer: Bool = false
-    @State private var showingRetentionOffer = false
 
     var onPurchaseCompleted: ((CustomerInfo) -> Void)?
     var onRestoreCompleted: ((CustomerInfo) -> Void)?
@@ -57,7 +51,6 @@ struct RoundsPaywallView: View {
                             ?? customerInfo.entitlements[SubscriptionManager.proEntitlementID]?.productIdentifier,
                         source: "app"
                     )
-                    completedPurchase = true
                     onPurchaseCompleted?(customerInfo)
                     dismiss()
                 }
@@ -69,7 +62,6 @@ struct RoundsPaywallView: View {
                     )
                     onRestoreCompleted?(customerInfo)
                     if SubscriptionManager.shared.hasProAccess() {
-                        completedPurchase = true
                         dismiss()
                     } else {
                         // RevenueCat's internal restore misses Apple promo/offer code redemptions.
@@ -77,7 +69,6 @@ struct RoundsPaywallView: View {
                         Task {
                             try? await SubscriptionManager.shared.syncPurchases()
                             if SubscriptionManager.shared.hasProAccess() {
-                                completedPurchase = true
                                 dismiss()
                             }
                         }
@@ -101,26 +92,14 @@ struct RoundsPaywallView: View {
                     }
                 }
         }
-        .sheet(isPresented: $showingRetentionOffer) {
-            RetentionOfferView()
-        }
     }
 
     // MARK: - Dismiss handling
 
-    /// Intercepts the X button. If the user never purchased and hasn't seen
-    /// the retention offer yet, show it instead of dismissing immediately.
+    /// The X button. Always just closes the paywall: the one-time retention
+    /// offer (`RetentionOfferView`) is no longer shown from here.
     private func handleDismiss() {
-        let shouldShowRetention = !completedPurchase
-            && !hasSeenRetentionOffer
-            && !SubscriptionManager.shared.hasProAccess()
-
-        if shouldShowRetention {
-            hasSeenRetentionOffer = true   // mark immediately so it never shows again
-            showingRetentionOffer = true
-        } else {
-            dismiss()
-        }
+        dismiss()
     }
 }
 
