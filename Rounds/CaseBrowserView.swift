@@ -535,8 +535,9 @@ struct CaseBrowserView: View {
             return CaseLibrary.getRandomCase(excluding: [excludingID])
 
         case .daily, .random:
-            // Get a random case excluding the current one
-            return CaseLibrary.getRandomCase(excluding: [excludingID])
+            // A case not yet completed, as on the web; any case once all are.
+            return CaseLibrary.getRandomCase(excluding: Array(completedIDs) + [excludingID])
+                ?? CaseLibrary.getRandomCase(excluding: [excludingID])
         }
     }
 }

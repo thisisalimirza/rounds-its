@@ -112,6 +112,10 @@ final class ProgressSyncManager {
         // Finished cases go first, through the server's own record_case_play
         // (see CasePlayRecorder for the full ordering contract).
         await CasePlayRecorder.shared.flush()
+        // Training Ground reviews (case_reviews); quiet if the table is missing.
+        await TrainingReviewLog.shared.flush()
+        // Then the step-by-step play log (play_events), same moment.
+        await PlayEventRecorder.shared.flush()
 
         do {
             // While a case is still queued, don't push counters: sync_progress
@@ -160,6 +164,8 @@ final class ProgressSyncManager {
         pushedSignatures.removeAll()
         lastSyncedAt = nil
         CasePlayRecorder.shared.reset()
+        TrainingReviewLog.shared.reset()
+        PlayEventRecorder.shared.reset()
         // Per-player switches kept outside SwiftData.
         for key in ["connectionsLastPlayDate", "dailyCasesPlayed", "differentialFreeUsesUsed"] {
             UserDefaults.standard.removeObject(forKey: key)
@@ -364,7 +370,7 @@ final class ProgressSyncManager {
                 // PlayerStats, where the phone actually keeps it. Free players
                 // have none to show.
                 let stats = try context.fetch(FetchDescriptor<PlayerStats>()).first
-                let freezes = SubscriptionManager.shared.isProUser ? (stats?.streakFreezesAvailable ?? 0) : 0
+                let freezes = SubscriptionManager.shared.hasProAccess() ? (stats?.streakFreezesAvailable ?? 0) : 0
                 var row = AchievementSyncRow(progress, userID: uid, freezes: freezes)
                 if changed("achievements", row.signature) {
                     // The web unlocks badges into this same row. Fold the
@@ -552,6 +558,9 @@ final class ProgressSyncManager {
               let userID = AccountManager.shared.authUserID else { return }
         let uid = userID.uuidString
         let client = AccountManager.shared.supabase
+
+        // Training Ground reviews made on the web or another device.
+        await TrainingReviewLog.shared.pull()
 
         // A pull follows a sign-in, which means the account under us may have
         // changed. The cached counts were reconciled against the previous id,

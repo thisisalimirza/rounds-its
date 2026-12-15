@@ -9,8 +9,20 @@ import SwiftUI
 import SwiftData
 import UserNotifications
 
+/// Identifiable wrapper so a condition name can drive `.sheet(item:)`.
+private struct OpenScript: Identifiable {
+    let condition: String
+    var id: String { condition }
+}
+
 struct ContentView: View {
     @Environment(\.modelContext) private var modelContext
+    #if DEBUG
+    // Design previews opened by launch arguments; dismissible like any sheet.
+    @State private var debugDebriefPreview = ProcessInfo.processInfo.arguments.contains("-debriefPreview")
+    @State private var debugScriptPreview = ProcessInfo.processInfo.arguments.contains("-scriptBuildingPreview")
+    @State private var debugParityPreview = WebParityPreview.requested
+    #endif
     @Query private var playerStats: [PlayerStats]
     @Query private var achievementProgressList: [AchievementProgress]
     /// Only read to name the user's school in the securing prompt — "your place
@@ -25,6 +37,7 @@ struct ContentView: View {
     @State private var showingAbout = false
     @State private var showingCaseBrowser = false
     @State private var showingFeedback = false
+    @State private var showingPracticeExams = false
     @State private var showingDailyCompleteAlert = false
     @State private var showingPaywall = false
     @State private var showingConfetti = false
@@ -39,7 +52,10 @@ struct ContentView: View {
     @State private var showingCalculators = false
     @State private var showingDifferential = false
     @State private var showingIllnessScripts = false
+    @State private var showingShelfPrep = Shelf.usesSampleData
     @State private var showingWeakSpots = false
+    /// Opens at launch with sample data under `-trainingGroundSample` (DEBUG).
+    @State private var showingTrainingGround = TrainingGround.isSampleMode
     @State private var showingInviteRedeem = false
     @State private var inviteCodeToRedeem: String?
     @State private var showingSecureAccount = false
@@ -80,7 +96,7 @@ struct ContentView: View {
         guard subscriptionManager.entitlementsKnown,
               let stats = playerStats.first else { return }
         let before = (stats.currentStreak, stats.streakFreezesAvailable, stats.lastPlayedDate)
-        let used = stats.refreshStreakForToday(isPro: subscriptionManager.isProUser)
+        let used = stats.refreshStreakForToday(isPro: subscriptionManager.hasProAccess())
         let after = (stats.currentStreak, stats.streakFreezesAvailable, stats.lastPlayedDate)
         guard before != after else { return }
 
@@ -139,7 +155,7 @@ struct ContentView: View {
                                 }
                                 #endif
 
-                            if subscriptionManager.isProUser {
+                            if subscriptionManager.hasProAccess() {
                                 ProBadge(size: .small)
                             }
                         }
@@ -179,7 +195,7 @@ struct ContentView: View {
                                 UIImpactFeedbackGenerator(style: .medium).impactOccurred()
                                 showingStats = true
                             } label: {
-                                AnimatedStreakPill(streak: stats.currentStreak, freezes: stats.streakFreezesAvailable, isPro: subscriptionManager.isProUser)
+                                AnimatedStreakPill(streak: stats.currentStreak, freezes: stats.streakFreezesAvailable, isPro: subscriptionManager.hasProAccess())
                             }
                             .buttonStyle(.plain)
                             .accessibilityLabel("Current streak: \(stats.currentStreak). Tap for stats.")
@@ -293,8 +309,10 @@ struct ContentView: View {
                         isDailyCase: isDailyCase,
                         caseContext: isDailyCase ? .daily : .random,
                         onRequestNextCase: { context, excludingID in
-                            // Get a random case excluding the current one
-                            return CaseLibrary.getRandomCase(excluding: [excludingID])
+                            // A random case you haven't solved yet, as on the web
+                            // (lost cases stay eligible); any case once all are solved.
+                            return CaseLibrary.getRandomCase(excluding: solvedCaseIDs() + [excludingID])
+                                ?? CaseLibrary.getRandomCase(excluding: [excludingID])
                         }
                     )
                 }
@@ -308,6 +326,22 @@ struct ContentView: View {
             .sheet(isPresented: $showingStats) {
                 StatsView()
             }
+            #if DEBUG
+            .sheet(isPresented: $debugDebriefPreview) {
+                CaseDebriefPreviewScreen()
+            }
+            .sheet(isPresented: $debugParityPreview) {
+                WebParityPreview()
+            }
+            .sheet(isPresented: $debugScriptPreview) {
+                NavigationStack {
+                    IllnessScriptBuildingView(condition: "Pancreatic Cancer")
+                        .background(Color(.systemGroupedBackground))
+                        .navigationTitle("Pancreatic Cancer")
+                        .navigationBarTitleDisplayMode(.inline)
+                }
+            }
+            #endif
             .sheet(isPresented: $showingCategoryAnalytics) {
                 // "Analytics" now surfaces the personalized study plan built from
                 // the user's weak spots (Pro). StudyPlanView handles its own gate.
@@ -334,8 +368,21 @@ struct ContentView: View {
             .sheet(isPresented: $showingWeakSpots) {
                 WeakSpotsView()
             }
+            .sheet(isPresented: $showingTrainingGround) {
+                TrainingGroundView()
+            }
             .sheet(isPresented: $showingIllnessScripts) {
                 IllnessScriptsView()
+            }
+            .fullScreenCover(isPresented: $showingShelfPrep) {
+                ShelfPrepHomeView()
+            }
+            // Tapped "script ready" notification: open that script.
+            .sheet(item: Binding(
+                get: { NotificationRouter.shared.illnessScriptToOpen.map(OpenScript.init) },
+                set: { NotificationRouter.shared.illnessScriptToOpen = $0?.condition }
+            )) { item in
+                IllnessScriptSheet(condition: item.condition, reason: "review")
             }
             .sheet(isPresented: $showingAbout) {
                 AboutView()
@@ -384,6 +431,9 @@ struct ContentView: View {
             .sheet(isPresented: $showingFeedback) {
                 FeedbackView()
             }
+            .sheet(isPresented: $showingPracticeExams) {
+                PracticeExamsView()
+            }
             .sheet(isPresented: $showingPaywall) {
                 RoundsPaywallView(
                     onPurchaseCompleted: { _ in
@@ -393,7 +443,7 @@ struct ContentView: View {
                         }
                     },
                     onRestoreCompleted: { _ in
-                        if subscriptionManager.isProUser {
+                        if subscriptionManager.hasProAccess() {
                             showingConfetti = true
                             DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
                                 showingConfetti = false
@@ -406,8 +456,14 @@ struct ContentView: View {
                 ConfettiView(isActive: $showingConfetti)
             }
             .alert("Daily Case Complete!", isPresented: $showingDailyCompleteAlert) {
-                Button("Play Random Case") {
-                    startRandomGame()
+                Button(FreeRandomPlays.canPlay(isPro: subscriptionManager.isProUser) ? "Play Random Case" : "Unlock Random Cases") {
+                    // Pro, or one of today's free random plays.
+                    if FreeRandomPlays.canPlay(isPro: subscriptionManager.isProUser) {
+                        FreeRandomPlays.recordPlay(isPro: subscriptionManager.isProUser)
+                        startRandomGame()
+                    } else {
+                        showingPaywall = true
+                    }
                 }
                 Button("OK", role: .cancel) { }
             } message: {
@@ -462,9 +518,9 @@ struct ContentView: View {
                     await StudyPlanStore.shared.refreshIfNeeded(context: modelContext, isPro: subscriptionManager.isProUser)
                 }
                 // Mirror the global illness-script library to the device so any
-                // script opens instantly. Incremental + throttled; Pro only.
+                // script opens instantly. Incremental + throttled; free, as on the web.
                 Task {
-                    await IllnessLibraryStore.shared.syncFullLibrary(isPro: subscriptionManager.isProUser)
+                    await IllnessLibraryStore.shared.syncFullLibrary()
                 }
             }
             .task {
@@ -525,6 +581,13 @@ struct ContentView: View {
         VStack(spacing: 16) {
             Spacer()
 
+            // Only when faculty assigned something (StudyHomeViews.swift)
+            AssignmentsHomeRow(refreshKey: stats.gamesPlayed)
+
+            // "How did Step 1 go?" or a practice exam score, one card at a
+            // time, behind app_config.enable_exam_results (ExamResults.swift)
+            ExamResultsHomeCard(refreshKey: stats.gamesPlayed)
+
             // Daily Case Number
             Text("Case #\(Self.getDailyCaseNumber())")
                 .font(.system(size: 11, weight: .medium, design: .monospaced))
@@ -550,7 +613,8 @@ struct ContentView: View {
             HStack(spacing: 12) {
                 Button {
                     UIImpactFeedbackGenerator(style: .light).impactOccurred()
-                    if subscriptionManager.isProUser {
+                    if FreeRandomPlays.canPlay(isPro: subscriptionManager.isProUser) {
+                        FreeRandomPlays.recordPlay(isPro: subscriptionManager.isProUser)
                         startRandomGame()
                     } else {
                         showingPaywall = true
@@ -560,7 +624,8 @@ struct ContentView: View {
                         icon: "shuffle",
                         title: "Random Case",
                         color: .purple,
-                        isLocked: !subscriptionManager.isProUser
+                        // No lock while today's free plays last.
+                        isLocked: !FreeRandomPlays.canPlay(isPro: subscriptionManager.isProUser)
                     )
                 }
                 .pressEffect()
@@ -695,10 +760,20 @@ struct ContentView: View {
                 PracticeToolCard(
                     icon: "books.vertical.fill",
                     title: "Illness Scripts",
-                    subtitle: "High-yield scripts for conditions you've missed — demographics, workup, pathophys & treatment",
+                    subtitle: "Every condition in Rounds — presentation, workup, pathophys & pivots",
                     colors: [.blue, .indigo],
                     available: true
                 ) { showingIllnessScripts = true }
+
+                if Shelf.isEnabled {
+                    PracticeToolCard(
+                        icon: "list.bullet.clipboard.fill",
+                        title: "Question Banks",
+                        subtitle: "Shelf and Step 1 practice blocks, with an explanation for every choice",
+                        colors: [.blue, .purple],
+                        available: true
+                    ) { showingShelfPrep = true }
+                }
 
                 PracticeToolCard(
                     icon: "cross.case.fill",
@@ -724,7 +799,7 @@ struct ContentView: View {
             Spacer()
 
             // Compact Streak Display with subtle breathing animation
-            CompactStreakCard(stats: stats, isPro: subscriptionManager.isProUser)
+            CompactStreakCard(stats: stats, isPro: subscriptionManager.hasProAccess())
                 .breathing(intensity: 0.01, duration: 3.0)
                 .padding(.horizontal, 20)
 
@@ -739,22 +814,30 @@ struct ContentView: View {
                         showingStats = true
                     }
 
-                    EnhancedFeatureCard(
-                        icon: "list.bullet.clipboard.fill",
-                        title: "Study Plan",
-                        color: .indigo,
-                        isLocked: !subscriptionManager.isProUser
-                    ) {
-                        if subscriptionManager.isProUser {
-                            showingCategoryAnalytics = true
-                        } else {
-                            showingPaywall = true
+                    // With the Training Ground on, Study Plan lives inside it.
+                    if !TrainingGround.isEnabled {
+                        EnhancedFeatureCard(
+                            icon: "list.bullet.clipboard.fill",
+                            title: "Study Plan",
+                            color: .indigo,
+                            isLocked: !subscriptionManager.isProUser
+                        ) {
+                            if subscriptionManager.isProUser {
+                                showingCategoryAnalytics = true
+                            } else {
+                                showingPaywall = true
+                            }
                         }
                     }
                 }
             }
             .padding(.horizontal, 20)
 
+            // Training Ground: due reviews, Weak Spots, Study Plan, Past Cases.
+            if TrainingGround.isEnabled {
+                TrainingGroundCard { showingTrainingGround = true }
+                    .padding(.horizontal, 20)
+            } else {
             // Weak Spots — universal review of everything missed
             Button {
                 UIImpactFeedbackGenerator(style: .light).impactOccurred()
@@ -781,6 +864,7 @@ struct ContentView: View {
             }
             .buttonStyle(.plain)
             .padding(.horizontal, 20)
+            }
 
             Spacer()
         }
@@ -808,6 +892,12 @@ struct ContentView: View {
                 PunchyMenuItem(icon: "sparkles", title: "What's New", subtitle: "See the latest updates", color: .purple) {
                     whatsNewManager.forceShow()
                     showingWhatsNew = true
+                }
+
+                if ExamResultsStore.shared.isAvailable {
+                    PunchyMenuItem(icon: "chart.line.uptrend.xyaxis", title: "Practice exams", subtitle: "Your scores and chance of passing", color: .blue) {
+                        showingPracticeExams = true
+                    }
                 }
 
                 PunchyMenuItem(icon: "envelope.fill", title: "Feedback & Ideas", subtitle: "Share thoughts & vote on what's next", color: .green) {
@@ -908,8 +998,16 @@ struct ContentView: View {
         return daysSinceStart + 1
     }
     
+    /// Cases this player has solved (won), from local history, which also
+    /// holds plays merged from the web. Random skips these, like the web's
+    /// getRandomCase.
+    private func solvedCaseIDs() -> [UUID] {
+        let won = FetchDescriptor<CaseHistoryEntry>(predicate: #Predicate { $0.wasCorrect })
+        return ((try? modelContext.fetch(won)) ?? []).map(\.caseID)
+    }
+
     private func startRandomGame() {
-        if let randomCase = CaseLibrary.getRandomCase() {
+        if let randomCase = CaseLibrary.getRandomCase(excluding: solvedCaseIDs()) ?? CaseLibrary.getRandomCase() {
             currentCase = randomCase
             isDailyCase = false
             showingGame = true
@@ -1385,6 +1483,9 @@ struct CompactStreakCard: View {
                         .foregroundStyle(.secondary)
                 }
             }
+
+            // Goal ring + exam countdown, one quiet line (StudyHomeViews.swift)
+            StreakStudyLine(refreshKey: stats.gamesPlayed)
 
             // Weekly Heatmap
             HStack(spacing: 6) {

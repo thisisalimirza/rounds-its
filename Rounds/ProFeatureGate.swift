@@ -22,7 +22,7 @@ struct ProFeatureGate: ViewModifier {
     func body(content: Content) -> some View {
         content
             .onTapGesture {
-                if subscriptionManager.hasProAccess() {
+                if subscriptionManager.isProUser {
                     action()
                 } else {
                     showingPaywall = true
@@ -83,7 +83,7 @@ struct ProGatedButton<Label: View>: View {
     
     var body: some View {
         Button {
-            if subscriptionManager.hasProAccess() {
+            if subscriptionManager.isProUser {
                 action()
             } else {
                 showingPaywall = true
@@ -92,7 +92,7 @@ struct ProGatedButton<Label: View>: View {
             HStack {
                 label
                 
-                if showLockIcon && !subscriptionManager.hasProAccess() {
+                if showLockIcon && !subscriptionManager.isProUser {
                     Image(systemName: "crown.fill")
                         .font(.caption)
                         .foregroundStyle(.yellow)
@@ -123,7 +123,7 @@ struct ProContentView<ProContent: View, FreeContent: View>: View {
     }
     
     var body: some View {
-        if subscriptionManager.hasProAccess() {
+        if subscriptionManager.isProUser {
             proContent
         } else {
             freeContent
@@ -156,7 +156,7 @@ class GameAccessManager {
     
     /// Check if user can play a case
     func canPlayCase() -> Bool {
-        if subscriptionManager.hasProAccess() {
+        if subscriptionManager.isProUser {
             return true
         }
         return dailyCasesPlayed < freeDailyLimit
@@ -164,7 +164,7 @@ class GameAccessManager {
     
     /// Get remaining cases for today (nil = unlimited)
     func remainingCases() -> Int? {
-        if subscriptionManager.hasProAccess() {
+        if subscriptionManager.isProUser {
             return nil
         }
         return max(0, freeDailyLimit - dailyCasesPlayed)
@@ -187,7 +187,7 @@ struct ProUpgradeBanner: View {
     private var subscriptionManager: SubscriptionManager { SubscriptionManager.shared }
     
     var body: some View {
-        if !subscriptionManager.hasProAccess() {
+        if !subscriptionManager.isProUser {
             Button {
                 showingPaywall = true
             } label: {

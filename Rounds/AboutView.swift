@@ -98,6 +98,11 @@ struct AboutView: View {
                     }
                 }
 
+                // MARK: - Study Section (exam date, daily goal, class report)
+                if StudyProfileStore.shared.isEnabled {
+                    StudySettingsSection(onSignIn: { showingAccount = true })
+                }
+
                 // MARK: - Notifications Section
                 Section {
                     notificationRows
@@ -160,7 +165,7 @@ struct AboutView: View {
             FeedbackView()
         }
         .sheet(isPresented: $showingSubscription) {
-            if subscriptionManager.isProUser {
+            if subscriptionManager.hasProAccess() {
                 SubscriptionSettingsView()
             } else {
                 RoundsPaywallView()
@@ -240,14 +245,14 @@ struct AboutView: View {
             HStack(spacing: 12) {
                 ZStack {
                     Circle()
-                        .fill((subscriptionManager.isProUser ? Color.yellow : Color.blue).opacity(0.15))
+                        .fill((subscriptionManager.hasProAccess() ? Color.yellow : Color.blue).opacity(0.15))
                         .frame(width: 36, height: 36)
-                    Image(systemName: subscriptionManager.isProUser ? "crown.fill" : "person.crop.circle.fill")
+                    Image(systemName: subscriptionManager.hasProAccess() ? "crown.fill" : "person.crop.circle.fill")
                         .font(.system(size: 18))
-                        .foregroundStyle(subscriptionManager.isProUser ? .yellow : .blue)
+                        .foregroundStyle(subscriptionManager.hasProAccess() ? .yellow : .blue)
                 }
 
-                Text(subscriptionManager.isProUser ? "Account · Rounds Pro" : "Account")
+                Text(subscriptionManager.hasProAccess() ? "Account · Rounds Pro" : "Account")
                     .font(.body)
                     .fontWeight(.medium)
                     .foregroundStyle(.primary)

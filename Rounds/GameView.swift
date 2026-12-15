@@ -7,6 +7,7 @@
 
 import SwiftUI
 import SwiftData
+import Supabase
 
 // MARK: - iPad Layout Support
 extension View {
@@ -66,14 +67,21 @@ struct GameView: View {
     @FocusState private var isTextFieldFocused: Bool
     @AppStorage("hideCategoryLabel") private var hideCategoryLabel = false
     @AppStorage("hasSeenLeaderboardPrompt") private var hasSeenLeaderboardPrompt = false
-    let isDailyCase: Bool
+    /// True only for the case the player opened as today's daily. A case
+    /// reached by swiping up afterwards is a regular case: it used to keep
+    /// this flag, so it was saved as "daily", marked the daily done again and
+    /// filed its Weak Spot under Daily Case.
+    @State private var isDailyCase: Bool
 
     // MARK: - Swipe-to-Next-Case State
     @State private var swipeOffset: CGFloat = 0
     @State private var isTransitioning: Bool = false
     @State private var hasTriggeredThresholdHaptic = false
     @State private var showNoMoreCasesAlert = false
+    @State private var showingPaywall = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// Set when opened from Past Dailies (Case History → Daily).
+    @Environment(\.archiveDay) private var archiveDay
 
     // Swipe configuration
     private let swipeThreshold: CGFloat = 150
@@ -81,12 +89,31 @@ struct GameView: View {
     private let maxDragDistance: CGFloat = 300
 
     // Context and next case provider
-    let caseContext: CaseContext
+    @State private var caseContext: CaseContext
+    /// The saved play this screen just finished, for the debrief to wait on.
+    @State private var finishedEntryID: UUID?
+    /// A replay from Case History: practice only, nothing is recorded (the
+    /// replay screen promises "Your score won't be recorded", and the web
+    /// treats replays the same way). It used to count in full.
+    let isPractice: Bool
+    /// A Training Ground review: practice (nothing above is recorded) whose
+    /// grade goes to the review log, and whose swipe-up plays the next due
+    /// case for free (reviews never count against FreeRandomPlays).
+    let isReview: Bool
+    /// "Back in N days" after a review.
+    @State private var reviewBackInDays: Int?
     let onRequestNextCase: ((CaseContext, UUID) -> MedicalCase?)?
+    /// Set when this case is one of today's Rounds Rx set (web `?rx=`).
+    let rxTrait: TraitKey?
+    /// play_events for the play on screen (PlayEventRecorder). Its id is also
+    /// the saved play's id, so case_history joins play_events as on the web.
+    @State private var attempt: PlayAttempt?
+    @Environment(\.dismiss) private var dismiss
 
     /// `p_play_mode` for record_case_play, matching the web's names.
     private var playMode: String {
         if isDailyCase { return "daily" }
+        if archiveDay != nil { return "archive" }
         switch caseContext {
         case .daily: return "daily"
         case .random: return "random"
@@ -102,19 +129,53 @@ struct GameView: View {
         medicalCase: MedicalCase,
         isDailyCase: Bool = false,
         caseContext: CaseContext = .random,
-        onRequestNextCase: ((CaseContext, UUID) -> MedicalCase?)? = nil
+        onRequestNextCase: ((CaseContext, UUID) -> MedicalCase?)? = nil,
+        isPractice: Bool = false,
+        isReview: Bool = false,
+        rxTrait: TraitKey? = nil
     ) {
+        self.isPractice = isPractice || isReview
+        self.isReview = isReview
+        self.rxTrait = rxTrait
         _currentCase = State(initialValue: medicalCase)
         _gameSession = State(initialValue: GameSession(caseID: medicalCase.id))
-        self.isDailyCase = isDailyCase
-        self.caseContext = caseContext
+        _isDailyCase = State(initialValue: isDailyCase)
+        _caseContext = State(initialValue: caseContext)
         self.onRequestNextCase = onRequestNextCase
+        // case_started is sent from onAppear (startAttempt), once per case:
+        // an init can run many times for one screen.
+    }
 
-        // Track case started
-        AnalyticsManager.shared.trackCaseStarted(
-            caseID: medicalCase.id.uuidString,
-            isDaily: isDailyCase
-        )
+    private var rxPlan: RxPlan? { rxTrait.map(RoundsRx.plan) }
+
+    // MARK: - Telemetry (same events and keys as rounds-web PlayCase.tsx)
+
+    /// Opens the attempt for the case on screen and sends `case_started`.
+    private func startAttempt() {
+        guard attempt == nil else { return }
+        let a = PlayAttempt(caseID: currentCase.id, mode: playMode,
+                            difficulty: currentCase.difficulty, category: currentCase.category)
+        attempt = a
+        a.emit("case_started", [
+            "hints_visible": .integer(1),
+            "second_look": .bool(false),
+            "rx": rxTrait.map { .string($0.rawValue) } ?? .null,
+        ])
+    }
+
+    /// Leaving mid-case is an abandon, as closing the page is on the web.
+    private func abandonAttemptIfPlaying() {
+        guard let a = attempt, !a.isEnded, gameSession.gameState == .playing else { return }
+        a.end("case_abandoned", [
+            "guesses_made": .integer(gameSession.guesses.count),
+            "hints_visible": .integer(gameSession.hintsRevealed),
+        ])
+    }
+
+    private func rxMet(won: Bool) -> Bool {
+        guard let plan = rxPlan else { return false }
+        let hints = won ? gameSession.hintsRevealedAtWin : gameSession.hintsRevealed
+        return plan.met(RxPlay(wasCorrect: won, hintsUsed: hints, guessCount: gameSession.guesses.count))
     }
     
     var body: some View {
@@ -128,6 +189,15 @@ struct GameView: View {
                     headerView
                         .padding(.horizontal)
                         .padding(.top, 12)
+
+                    if isReview, gameSession.gameState == .playing {
+                        ReviewBanner(caseID: currentCase.id)
+                            .padding(.horizontal)
+                    }
+                    if let plan = rxPlan, gameSession.gameState == .playing {
+                        RxBanner(plan: plan)
+                            .padding(.horizontal)
+                    }
 
                     // Hints Section
                     hintsSection
@@ -199,16 +269,20 @@ struct GameView: View {
                         // Reveal Hint button (1/3 width, on right, similar style)
                         if gameSession.canRevealHint() {
                             Button {
+                                let before = gameSession.hintsRevealed
+                                let guessesSoFar = gameSession.guesses.count
                                 withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) {
                                     gameSession.revealNextHint()
                                 }
                                 HapticManager.shared.hintRevealed()
 
-                                // Track hint revealed
-                                AnalyticsManager.shared.trackHintRevealed(
-                                    hintIndex: gameSession.hintsRevealed - 1,
-                                    caseID: currentCase.id.uuidString
-                                )
+                                // Same event as the web (also sent to PostHog).
+                                if gameSession.hintsRevealed > before {
+                                    attempt?.emit("hint_revealed", [
+                                        "hint_index": .integer(gameSession.hintsRevealed),
+                                        "guesses_so_far": .integer(guessesSoFar),
+                                    ])
+                                }
                             } label: {
                                 HStack(spacing: 6) {
                                     Image(systemName: "lightbulb.fill")
@@ -235,7 +309,7 @@ struct GameView: View {
             }
         }
         .animation(.spring(response: 0.3, dampingFraction: 0.8), value: isEnteringDiagnosis)
-        .navigationTitle("Rounds")
+        .navigationTitle(isReview ? "Training Ground" : "Rounds")
         .navigationBarTitleDisplayMode(.inline)
         .overlay(
             ConfettiView(isActive: $showConfetti)
@@ -264,21 +338,28 @@ struct GameView: View {
                 }
             }
         }
+        .onAppear(perform: startAttempt)
+        .onDisappear(perform: abandonAttemptIfPlaying)
         .sheet(isPresented: $showingStats) {
             StatsView()
         }
         .sheet(isPresented: $showingReport) {
-            ReportCaseSheet(caseTitle: currentCase.diagnosis)
+            ReportCaseSheet(caseID: currentCase.id, caseTitle: currentCase.diagnosis)
         }
         .alert("Result", isPresented: $showingResult) {
             Button("OK") { }
         } message: {
             Text(resultMessage)
         }
-        .alert("Great job!", isPresented: $showNoMoreCasesAlert) {
+        .sheet(isPresented: $showingPaywall) {
+            RoundsPaywallView()
+        }
+        .alert(isReview ? "All caught up" : "Great job!", isPresented: $showNoMoreCasesAlert) {
             Button("OK") { }
         } message: {
-            Text("You've completed all available cases. Try a random case to keep practicing!")
+            Text(isReview
+                 ? "That's every case due today. They'll come back just before you'd forget them."
+                 : "You've completed all available cases. Try a random case to keep practicing!")
         }
         .sheet(isPresented: $showingLevelUp) {
             if let level = newLevel {
@@ -473,9 +554,30 @@ struct GameView: View {
                 }
             }
             
+            if isReview, let days = reviewBackInDays {
+                Label(days == 1 ? "Back tomorrow" : "Back in \(days) days", systemImage: "calendar.badge.clock")
+                    .font(.system(.subheadline, design: .rounded).weight(.semibold))
+                    .padding(.horizontal, 12).padding(.vertical, 6)
+                    .background(Color.purple.opacity(0.12), in: Capsule())
+                    .foregroundStyle(.purple)
+                    .accessibilityLabel(days == 1 ? "This case comes back tomorrow" : "This case comes back in \(days) days")
+            }
+
+            if let plan = rxPlan {
+                RxResultCard(plan: plan, met: rxMet(won: gameSession.gameState == .won)) { dismiss() }
+            }
+
+            // "Why did I miss that?" / "Why did I get it?", as on the web.
+            if !isPractice {
+                CaseDebriefCard(caseID: currentCase.id, entryID: finishedEntryID,
+                                won: gameSession.gameState == .won, diagnosis: currentCase.diagnosis)
+                    .id(finishedEntryID ?? currentCase.id)
+            }
+
             // Study nudge: for losses, surface the case history + quick resource links
-            // immediately while the learning moment is hot.
-            if gameSession.gameState != .won {
+            // immediately while the learning moment is hot. (Practice plays
+            // aren't added to Case History, so they don't say so.)
+            if gameSession.gameState != .won && !isPractice {
                 studyNudgeCard
             }
 
@@ -719,15 +821,30 @@ struct GameView: View {
 
     // MARK: - Swipe Transition
     private func completeSwipeTransition() {
+        // The next case is a random or library case: Pro, or one of a free
+        // player's daily random plays (FreeRandomPlays). Swiping up used to
+        // hand free players unlimited cases.
+        // Training Ground reviews are free for everyone and skip that gate.
+        let isPro = SubscriptionManager.shared.isProUser
+        guard isReview || FreeRandomPlays.canPlay(isPro: isPro) else {
+            snapBack()
+            showingPaywall = true
+            return
+        }
         guard let nextCaseProvider = onRequestNextCase,
               let nextCase = nextCaseProvider(caseContext, currentCase.id) else {
             snapBack()
             showNoMoreCasesAlert = true
             return
         }
+        if !isReview { FreeRandomPlays.recordPlay(isPro: isPro) }
 
         isTransitioning = true
         HapticManager.shared.swipeTransitionStart()
+
+        // The next case is a new attempt (opened once it's on screen).
+        abandonAttemptIfPlaying()
+        attempt = nil
 
         // Track swipe to next case
         AnalyticsManager.shared.track("swipe_to_next_case", properties: [
@@ -741,6 +858,7 @@ struct GameView: View {
             withAnimation(.easeInOut(duration: 0.3)) {
                 currentCase = nextCase
                 gameSession = GameSession(caseID: nextCase.id)
+                markAsRegularCase()
                 swipeOffset = 0
                 isTransitioning = false
             }
@@ -755,6 +873,7 @@ struct GameView: View {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
                 currentCase = nextCase
                 gameSession = GameSession(caseID: nextCase.id)
+                markAsRegularCase()
                 swipeOffset = UIScreen.main.bounds.height * 0.3 // Position slightly below
 
                 // Step 3: Slide new view up into place
@@ -767,6 +886,16 @@ struct GameView: View {
                 HapticManager.shared.newCaseArrived()
             }
         }
+    }
+
+    /// The next case after a swipe is never the daily.
+    private func markAsRegularCase() {
+        finishedEntryID = nil
+        reviewBackInDays = nil
+        isDailyCase = false
+        if caseContext == .daily { caseContext = .random }
+        // The swiped-in case is on screen now: open its attempt.
+        startAttempt()
     }
 
     private func snapBack() {
@@ -788,6 +917,7 @@ struct GameView: View {
         }
         
         if isDuplicate {
+            attempt?.emit("guess_rejected", ["guess": .text(trimmedGuess), "reason": .string("duplicate")])
             HapticManager.shared.incorrectGuess()
             resultMessage = "You've already guessed '\(trimmedGuess)'. Try a different diagnosis."
             showingResult = true
@@ -808,7 +938,29 @@ struct GameView: View {
             "hints_revealed": gameSession.hintsRevealed,
             "is_daily": isDailyCase
         ])
-        
+
+        // play_events, keyed as the web's: indexes and clue counts are the
+        // values before this guess lands.
+        if gameSession.gameState == .playing, let a = attempt {
+            if let prev = gameSession.guesses.last {
+                a.emit("answer_changed", [
+                    "from": .text(prev), "to": .text(trimmedGuess),
+                    "guess_index": .integer(previousGuessCount),
+                ])
+            }
+            a.emit("guess_submitted", [
+                "guess": .text(trimmedGuess),
+                "guess_index": .integer(previousGuessCount),
+                "correct": .bool(isCorrect),
+                "hints_visible": .integer(gameSession.hintsRevealed),
+                "picked_suggestion": .bool(suggestions.contains {
+                    $0.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() == normalizedGuess
+                }),
+                "confidence": .null,
+                "matches_suspect": .null,
+            ])
+        }
+
         withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) {
             gameSession.makeGuess(trimmedGuess, isCorrect: isCorrect)
         }
@@ -864,8 +1016,53 @@ struct GameView: View {
         UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
     }
     
+    /// `case_completed` (and, for an Rx case, `rx_case_completed`), with the
+    /// web's keys. Mechanics the phone doesn't have yet (second look, suspect
+    /// pin, confidence) send the values the web sends when they're unused.
+    private func endAttemptCompleted(won: Bool) {
+        guard let a = attempt, !a.isEnded else { return }
+        let hintsUsed = won ? gameSession.hintsRevealedAtWin : gameSession.hintsRevealed
+        let guessCount = gameSession.guesses.count
+        a.end("case_completed", [
+            "won": .bool(won),
+            "guess_count": .integer(guessCount),
+            "hints_used": .integer(hintsUsed),
+            "score": .integer(won ? gameSession.score : 0),
+            "second_look": .bool(false),
+            "suspect_pinned": .bool(false),
+            "suspect_correct": .null,
+            "calibration": .null,
+            "rx": rxTrait.map { .string($0.rawValue) } ?? .null,
+        ])
+        if let rxTrait {
+            a.emit("rx_case_completed", [
+                "trait": .string(rxTrait.rawValue),
+                "won": .bool(won),
+                "met": .bool(rxMet(won: won)),
+                "hints_used": .integer(hintsUsed),
+                "guess_count": .integer(guessCount),
+            ])
+        }
+    }
+
     private func updateStats(won: Bool) {
-        let isPro = SubscriptionManager.shared.isProUser
+        // Close the play-tracking attempt for every finished case, reviews and
+        // practice included, as the web's PlayCase does.
+        endAttemptCompleted(won: won)
+        if isReview {
+            let hints = won ? gameSession.hintsRevealedAtWin : gameSession.hintsRevealed
+            reviewBackInDays = TrainingGround.recordReview(
+                caseID: currentCase.id, won: won, guessCount: gameSession.guesses.count,
+                hintsUsed: hints, context: modelContext)
+            return
+        }
+        if isPractice {
+            AnalyticsManager.shared.track("practice_replay_finished", properties: [
+                "case_id": currentCase.id.uuidString, "won": won,
+            ])
+            return
+        }
+        let isPro = SubscriptionManager.shared.hasProAccess()
         
         // Use the actual hints revealed at win time for stats, not the display count
         let actualHintsUsed = won ? gameSession.hintsRevealedAtWin : gameSession.hintsRevealed
@@ -945,7 +1142,11 @@ struct GameView: View {
             guesses: gameSession.guesses,
             wasDailyCase: isDailyCase
         )
+        // Same id as the attempt, as on the web (entryId = attempt.id), so
+        // case_history.attempt_id joins this play's play_events.
+        if let attempt { historyEntry.id = attempt.id }
         modelContext.insert(historyEntry)
+        finishedEntryID = historyEntry.id
 
         // Weak Spots log, by the server's rule (record_case_play) so the web
         // and the phone list the same items: every loss, plus wins that
@@ -966,15 +1167,8 @@ struct GameView: View {
         // push Task above starts after this function returns).
         CasePlayRecorder.shared.enqueue(entry: historyEntry, playMode: playMode, miss: miss)
         
-        // Track completion analytics - use actual hints used
-        AnalyticsManager.shared.trackCaseCompleted(
-            caseID: currentCase.id.uuidString,
-            won: won,
-            guesses: gameSession.guesses.count,
-            hints: actualHintsUsed,
-            score: gameSession.score,
-            isDaily: isDailyCase
-        )
+        // PostHog's case_completed now comes from the play_events attempt
+        // (endAttemptCompleted), in the web's shape, so it isn't sent twice.
 
         // Request review after wins
         AppStoreReviewManager.shared.gameCompleted(won: won)
@@ -1130,55 +1324,6 @@ struct CompactHintCard: View {
     }
 }
 
-struct ReportCaseSheet: View {
-    @Environment(\.dismiss) private var dismiss
-    let caseTitle: String
-    @State private var message: String = ""
-
-    private var mailtoURL: URL? {
-        let to = "support@braskgroup.com"
-        let subject = "Rounds - Case Report: \(caseTitle)"
-        let body = message.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? ""
-        let urlString = "mailto:\(to)?subject=\(subject.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? "")&body=\(body)"
-        return URL(string: urlString)
-    }
-
-    var body: some View {
-        NavigationStack {
-            VStack(alignment: .leading, spacing: 16) {
-                Text("Report an issue with this case")
-                    .font(.headline)
-
-                TextEditor(text: $message)
-                    .frame(height: 160)
-                    .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color(.systemGray4)))
-
-                Button {
-                    if let url = mailtoURL {
-                        UIApplication.shared.open(url)
-                    }
-                    dismiss()
-                } label: {
-                    Label("Send via Mail", systemImage: "envelope")
-                        .frame(maxWidth: .infinity)
-                        .padding()
-                        .background(Color.red)
-                        .foregroundStyle(.white)
-                        .cornerRadius(10)
-                }
-
-                Spacer()
-            }
-            .padding()
-            .navigationTitle("Report Case")
-            .toolbar {
-                ToolbarItem(placement: .navigationBarTrailing) {
-                    Button("Done") { dismiss() }
-                }
-            }
-        }
-    }
-}
 // MARK: - Level Up Celebration View
 struct LevelUpView: View {
     @Environment(\.dismiss) private var dismiss

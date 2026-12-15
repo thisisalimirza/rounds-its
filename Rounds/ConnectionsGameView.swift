@@ -10,6 +10,7 @@
 
 import SwiftUI
 import SwiftData
+import Supabase
 import UIKit
 
 struct ConnectionsGameView: View {
@@ -37,6 +38,8 @@ struct ConnectionsGameView: View {
     @State private var finishedAt: Date?
     @State var playID = UUID()
     @State var startedAt = Date()
+    /// play_events for the board on screen (rounds-web ConnectionsPlay.tsx).
+    @State private var attempt: PlayAttempt?
 
     // Group colors (yellow / green / blue / purple), revealed when solved.
     static let palette: [Color] = [
@@ -375,6 +378,38 @@ struct ConnectionsGameView: View {
         clearToast()
         UIImpactFeedbackGenerator(style: .medium).impactOccurred()
         withAnimation { game = ConnectionsGame(specialty: specialty) }
+
+        let a = PlayAttempt(caseID: nil, mode: "connections", category: specialty)
+        attempt = a
+        a.emit("connections_started", [
+            "play_id": .id(playID), "specialty": .string(specialty), "resumed": .bool(false),
+        ])
+    }
+
+    /// The web's `trackGuess`: one `connections_guess` per checked group,
+    /// then `connections_completed` when the board is over.
+    private func trackGuess(_ result: ConnectionsGame.GuessResult, _ game: ConnectionsGame) {
+        let kind: String
+        switch result {
+        case .win: kind = "win"
+        case .solved: kind = "solved"
+        case .oneAway: kind = "oneAway"
+        case .wrong: kind = "wrong"
+        case .loss: kind = "loss"
+        case .ignored: return
+        }
+        let found = game.solvedGroupIndices.count
+        attempt?.emit("connections_guess", [
+            "result": .string(kind), "mistakes": .integer(game.mistakes),
+            "found": .integer(found), "play_id": .id(playID),
+        ])
+        if game.isOver {
+            attempt?.end("connections_completed", [
+                "won": .bool(game.didWin), "mistakes": .integer(game.mistakes), "found": .integer(found),
+                "score": .integer(max(0, found * 25 - game.mistakes * 5)),
+                "specialty": .string(game.specialty), "play_id": .id(playID),
+            ])
+        }
     }
 
     private func backToPicker() {
@@ -416,6 +451,7 @@ struct ConnectionsGameView: View {
 
     private func submit(_ game: ConnectionsGame) {
         let result = withAnimation(.spring(response: 0.5, dampingFraction: 0.8)) { game.submit() }
+        trackGuess(result, game)
         switch result {
         case .win:
             saveResult(game)

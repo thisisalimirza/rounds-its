@@ -11,6 +11,7 @@
 
 import Foundation
 import Observation
+import Supabase
 
 /// Deterministic normalization that mirrors the edge function's key, so a
 /// locally-cached script matches what the server stored.
@@ -47,6 +48,15 @@ final class IllnessLibraryStore {
     private let cursorKey = "illnessLibrary.syncCursor"
     private let syncAtKey = "illnessLibrary.lastSyncAt"
     private var savedURL: URL { dir.appendingPathComponent("saved.json") }
+    private var aliasesURL: URL { dir.appendingPathComponent("aliases.json") }
+
+    /// `illness_aliases`: normalized alias key → condition key, the same map
+    /// the web's library search uses ("mi" → "myocardial infarction").
+    private(set) var aliases: [String: String] = [:]
+
+    /// Lowercased search text per condition key, built on first search and
+    /// dropped whenever a script or the catalog changes.
+    private var searchTextCache: [String: String] = [:]
 
     private let dir: URL
     private let catalogURL: URL
@@ -84,18 +94,65 @@ final class IllnessLibraryStore {
         persistSaved()
     }
 
-    /// Fetch the latest global catalog (cheap select). Falls back to cache on failure.
+    /// Fetch the latest global catalog (cheap select) and the alias map.
+    /// Falls back to the cache on failure. The whole A–Z list, as on the web
+    /// (`getAllIllnessScripts`); 300 rows used to cut it short.
     func refreshCatalog() async {
         if isRefreshingCatalog { return }
         isRefreshingCatalog = true
         defer { isRefreshingCatalog = false }
         do {
-            let fresh = try await AccountManager.shared.fetchIllnessLibrary()
+            let fresh = try await AccountManager.shared.fetchIllnessLibrary(limit: 5000)
             catalog = fresh
+            searchTextCache = [:]
             persistCatalog()
         } catch {
             print("⚠️ refreshCatalog: \(error.localizedDescription)")
         }
+        await refreshAliases()
+    }
+
+    private struct AliasRow: Decodable, Sendable {
+        let alias_key: String
+        let condition_key: String
+    }
+
+    /// Mirrors the web's `getIllnessAliases`. Best effort: no aliases just
+    /// means name-only matching for abbreviations.
+    private func refreshAliases() async {
+        do {
+            let rows: [AliasRow] = try await AccountManager.shared.supabase
+                .from("illness_aliases")
+                .select("alias_key, condition_key")
+                .limit(20000)
+                .execute()
+                .value
+            var map: [String: String] = [:]
+            for row in rows {
+                let alias = row.alias_key.trimmingCharacters(in: .whitespaces)
+                let key = row.condition_key.trimmingCharacters(in: .whitespaces)
+                if !alias.isEmpty && !key.isEmpty { map[alias] = key }
+            }
+            aliases = map
+            if let data = try? JSONEncoder().encode(map) { try? data.write(to: aliasesURL) }
+        } catch {
+            print("⚠️ refreshAliases: \(error.localizedDescription)")
+        }
+    }
+
+    /// The full script for a catalog row, if it's on the device.
+    func cachedScript(for summary: IllnessScriptSummary) -> IllnessScript? {
+        scripts[summary.conditionKey] ?? scripts[IllnessKey.normalize(summary.condition)]
+    }
+
+    /// Every searchable field of a row, lowercased: the web's
+    /// `illnessScriptSearchText`. Uses the full script when it's on the device
+    /// (it is once the background sync has run) and the summary otherwise.
+    func searchText(for summary: IllnessScriptSummary) -> String {
+        if let hit = searchTextCache[summary.conditionKey] { return hit }
+        let text = IllnessScriptSearch.searchText(summary: summary, script: cachedScript(for: summary))
+        searchTextCache[summary.conditionKey] = text
+        return text
     }
 
     /// A locally-cached script for a condition, if we already have it (instant).
@@ -104,10 +161,11 @@ final class IllnessLibraryStore {
     }
 
     /// Incrementally mirror the global library onto the device so ANY script
-    /// opens instantly. Downloads only current-schema scripts updated since the
-    /// last sync (first run pulls everything, paginated). Pro only; throttled.
-    func syncFullLibrary(isPro: Bool, force: Bool = false) async {
-        guard isPro, !isSyncing else { return }
+    /// opens instantly and search can read every field. Downloads only
+    /// current-schema scripts updated since the last sync (first run pulls
+    /// everything, paginated). Free for everyone, as on the web; throttled.
+    func syncFullLibrary(force: Bool = false) async {
+        guard !isSyncing else { return }
         let lastAt = (UserDefaults.standard.object(forKey: syncAtKey) as? Date) ?? .distantPast
         if !force && Date().timeIntervalSince(lastAt) < 1800 { return }   // ≤ every 30 min
 
@@ -131,6 +189,7 @@ final class IllnessLibraryStore {
                     }
                     cursor = full.updatedAt
                 }
+                searchTextCache = [:]
                 persistScripts(); persistCatalog()
                 if let cursor { UserDefaults.standard.set(cursor, forKey: cursorKey) }
                 if batch.count < pageSize { break }
@@ -147,11 +206,21 @@ final class IllnessLibraryStore {
         let inputKey = IllnessKey.normalize(condition)
         if let cached = scripts[inputKey] { return cached }
 
-        let fetched = try await AccountManager.shared.illnessScript(condition: condition, reason: reason)
+        // A background download: it keeps going if the player leaves the
+        // app, and lands in the cache (opening offline next time) either way.
+        // The downloader saves it (remember) before handing it back.
+        return try await IllnessScriptDownloader.shared.fetch(condition: condition, reason: reason)
+    }
+
+    /// Saves a downloaded script under the name asked for and its canonical
+    /// name, and adds it to the library list if it's new.
+    func remember(_ fetched: IllnessScript, requestedAs condition: String) {
+        let inputKey = IllnessKey.normalize(condition)
         let canonicalKey = IllnessKey.normalize(fetched.condition)
 
         scripts[inputKey] = fetched
         scripts[canonicalKey] = fetched
+        searchTextCache = [:]
         persistScripts()
 
         // Reflect newly-generated conditions in the catalog immediately.
@@ -161,7 +230,6 @@ final class IllnessLibraryStore {
                            at: 0)
             persistCatalog()
         }
-        return fetched
     }
 
     // MARK: - Persistence
@@ -182,5 +250,92 @@ final class IllnessLibraryStore {
            let s = try? JSONDecoder().decode([String: IllnessScript].self, from: d) { scripts = s }
         if let d = try? Data(contentsOf: savedURL),
            let s = try? JSONDecoder().decode([String].self, from: d) { savedConditions = s }
+        if let d = try? Data(contentsOf: aliasesURL),
+           let a = try? JSONDecoder().decode([String: String].self, from: d) { aliases = a }
+    }
+}
+
+// MARK: - Search (a port of the web's lib/illness-script-search.ts)
+
+/// The same rules as the web library, so a search finds the same scripts on
+/// both apps: every typed word must appear somewhere in the script (name,
+/// specialty, one-liner, predisposing, presentation, pathophysiology,
+/// diagnostics, management or pivots), and a known name or alias is always a
+/// hit even when the words don't line up ("MI" → Myocardial infarction).
+enum IllnessScriptSearch {
+    static func tokens(_ query: String) -> [String] {
+        query.lowercased().split(whereSeparator: \.isWhitespace).map(String.init)
+    }
+
+    /// `illnessScriptSearchText`.
+    static func searchText(summary: IllnessScriptSummary, script: IllnessScript?) -> String {
+        var parts: [String] = [summary.condition, summary.conditionKey, summary.system ?? "", summary.oneLiner ?? ""]
+        if let s = script {
+            parts += [s.condition, s.system, s.definition]
+            parts += s.predisposing + s.presentation + s.pathophysiology + s.diagnostics + s.management
+            parts += s.pivots.flatMap { [$0.condition, $0.distinguisher] }
+        }
+        return parts
+            .filter { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+            .joined(separator: "\n")
+            .lowercased()
+    }
+
+    /// `filterIllnessScripts`: every token appears in the search text.
+    static func matches(_ text: String, tokens: [String]) -> Bool {
+        tokens.allSatisfy { text.contains($0) }
+    }
+
+    /// `scriptNamedByQuery`: the row whose name or key is the query, or whose
+    /// known alias is. Partial word hits don't count here.
+    static func named(_ query: String, in catalog: [IllnessScriptSummary], aliases: [String: String]) -> IllnessScriptSummary? {
+        let key = IllnessKey.normalize(query)
+        guard !key.isEmpty else { return nil }
+        func same(_ s: IllnessScriptSummary, _ k: String) -> Bool {
+            s.conditionKey == k || IllnessKey.normalize(s.conditionKey) == k || IllnessKey.normalize(s.condition) == k
+        }
+        if let hit = catalog.first(where: { same($0, key) }) { return hit }
+        guard let target = aliases[key] else { return nil }
+        let targetKey = IllnessKey.normalize(target)
+        return catalog.first { $0.conditionKey == target || same($0, targetKey) }
+    }
+
+    /// `findMatchSnippet`: a short piece of the script around the first word
+    /// of the query, so a result shows why it matched.
+    static func snippet(_ script: IllnessScript?, query: String) -> String? {
+        guard let script, let token = tokens(query).first else { return nil }
+        let chunks: [String] = [script.definition]
+            + script.predisposing + script.presentation + script.pathophysiology
+            + script.diagnostics + script.management
+            + script.pivots.map { "\($0.condition): \($0.distinguisher)" }
+        for chunk in chunks where !chunk.trimmingCharacters(in: .whitespaces).isEmpty {
+            guard let range = chunk.range(of: token, options: .caseInsensitive) else { continue }
+            let start = chunk.index(range.lowerBound, offsetBy: -40, limitedBy: chunk.startIndex) ?? chunk.startIndex
+            let end = chunk.index(range.upperBound, offsetBy: 48, limitedBy: chunk.endIndex) ?? chunk.endIndex
+            var out = String(chunk[start..<end]).trimmingCharacters(in: .whitespaces)
+            if start > chunk.startIndex { out = "…" + out }
+            if end < chunk.endIndex { out += "…" }
+            return out
+        }
+        return nil
+    }
+}
+
+/// Played / missed per condition, from this player's own case history: the
+/// web's `getScriptStatus`. Any win counts as played.
+enum IllnessScriptStatus {
+    case played, missed
+
+    static func key(_ s: String) -> String {
+        s.lowercased().split(whereSeparator: { !($0.isLetter || $0.isNumber) }).joined(separator: " ")
+    }
+
+    static func map(from plays: [(diagnosis: String, won: Bool)]) -> [String: IllnessScriptStatus] {
+        var out: [String: IllnessScriptStatus] = [:]
+        for play in plays {
+            let k = key(play.diagnosis)
+            if play.won || out[k] == .played { out[k] = .played } else { out[k] = .missed }
+        }
+        return out
     }
 }

@@ -7,7 +7,9 @@
 //  condition, browsable by specialty like the Case Browser. Scripts are cached
 //  globally server-side and locally on device, so opening one is instant.
 //
-//  Access: your OWN missed conditions are free; the full library is Pro.
+//  Free for everyone, as on the web (/app/illness-scripts): the whole A–Z
+//  list, search across every field and alias, and played / missed badges from
+//  the player's own case history.
 //
 
 import SwiftUI
@@ -93,14 +95,25 @@ enum IllnessSpecialty {
 struct IllnessScriptsView: View {
     @Environment(\.dismiss) private var dismiss
     @Query(sort: \MissedItem.timestamp, order: .reverse) private var misses: [MissedItem]
+    @Query private var plays: [CaseHistoryEntry]
 
     @State private var store = IllnessLibraryStore.shared
     @State private var searchText = ""
-    @State private var showingPaywall = false
     @State private var selectedSpecialty: String? = nil   // nil = All
 
-    private var subscriptionManager: SubscriptionManager { SubscriptionManager.shared }
-    private var isPro: Bool { subscriptionManager.isProUser }
+    /// Opens with this search, like the web's `?q=`.
+    init(initialQuery: String = "") {
+        _searchText = State(initialValue: initialQuery)
+    }
+
+    /// Played / missed per condition (normalized name), from case history.
+    private var statusByName: [String: IllnessScriptStatus] {
+        IllnessScriptStatus.map(from: plays.map { ($0.diagnosis, $0.wasCorrect) })
+    }
+
+    private func status(_ condition: String, in map: [String: IllnessScriptStatus]) -> IllnessScriptStatus? {
+        map[IllnessScriptStatus.key(condition)]
+    }
 
     /// Conditions the user has gotten wrong (their personal set — free).
     private var myConditions: [String] {
@@ -132,12 +145,24 @@ struct IllnessScriptsView: View {
             .sorted { $0.condition.localizedCaseInsensitiveCompare($1.condition) == .orderedAscending }
     }
 
-    private var searchResults: [IllnessScriptSummary] {
-        guard !searchText.isEmpty else { return [] }
-        return store.catalog.filter { $0.condition.localizedCaseInsensitiveContains(searchText) }
+    private var trimmedQuery: String { searchText.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+    /// The row the query names outright (name or alias), if any.
+    private var namedResult: IllnessScriptSummary? {
+        trimmedQuery.isEmpty ? nil : IllnessScriptSearch.named(trimmedQuery, in: store.catalog, aliases: store.aliases)
     }
-    private var myMatches: [String] {
-        searchText.isEmpty ? [] : myConditions.filter { $0.localizedCaseInsensitiveContains(searchText) }
+
+    /// The web's results: every word somewhere in the script, plus the named
+    /// script, A–Z, within the chosen specialty.
+    private var searchResults: [IllnessScriptSummary] {
+        let tokens = IllnessScriptSearch.tokens(trimmedQuery)
+        guard !tokens.isEmpty else { return [] }
+        let pool = store.catalog.filter { selectedSpecialty == nil || specialtyName($0) == selectedSpecialty }
+        var hits = pool.filter { IllnessScriptSearch.matches(store.searchText(for: $0), tokens: tokens) }
+        if let named = namedResult, pool.contains(where: { $0.id == named.id }), !hits.contains(where: { $0.id == named.id }) {
+            hits.insert(named, at: 0)
+        }
+        return hits.sorted { $0.condition.localizedCaseInsensitiveCompare($1.condition) == .orderedAscending }
     }
 
     var body: some View {
@@ -159,10 +184,9 @@ struct IllnessScriptsView: View {
                 case .condition(let c): IllnessScriptDetailView(condition: c)
                 }
             }
-            .sheet(isPresented: $showingPaywall) { RoundsPaywallView() }
             .task {
                 await store.refreshCatalog()
-                await store.syncFullLibrary(isPro: isPro)
+                await store.syncFullLibrary()
             }
         }
     }
@@ -175,7 +199,7 @@ struct IllnessScriptsView: View {
 
             if !myConditions.isEmpty {
                 section(title: "Conditions you've missed", systemImage: "target",
-                        footer: "Illnesses you got wrong or needed help recognizing in cases and challenges — free to review.") {
+                        footer: "Illnesses you got wrong or needed help recognizing in cases and challenges.") {
                     VStack(spacing: 8) {
                         ForEach(myConditions.prefix(12), id: \.self) { c in
                             NavigationLink(value: IllnessRoute.condition(c)) {
@@ -187,11 +211,7 @@ struct IllnessScriptsView: View {
                 }
             }
 
-            if isPro {
-                libraryList
-            } else {
-                lockedLibraryCard
-            }
+            libraryList
         }
         .padding(.vertical, 16)
     }
@@ -215,10 +235,12 @@ struct IllnessScriptsView: View {
                      : "No conditions in this specialty yet.")
                     .font(.caption).foregroundStyle(.secondary).padding(.horizontal, 20)
             } else {
+                let statuses = statusByName
                 LazyVStack(spacing: 8) {
                     ForEach(browseList) { item in
                         NavigationLink(value: IllnessRoute.condition(item.condition)) {
-                            IllnessScriptRow(condition: item.condition, subtitle: item.oneLiner, missCount: item.missCount)
+                            IllnessScriptRow(condition: item.condition, subtitle: item.oneLiner,
+                                             status: status(item.condition, in: statuses))
                         }
                         .buttonStyle(.plain)
                     }
@@ -276,40 +298,31 @@ struct IllnessScriptsView: View {
         .padding(.vertical, 8)
     }
 
-    private var lockedLibraryCard: some View {
-        Button { showingPaywall = true } label: {
-            HStack(spacing: 12) {
-                Image(systemName: "lock.fill").font(.title3).foregroundStyle(.orange)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Browse the full library").font(.headline).foregroundStyle(.primary)
-                    Text("Search and browse every condition with Rounds Pro").font(.caption).foregroundStyle(.secondary)
-                }
-                Spacer()
-                Text("PRO").font(.system(size: 10, weight: .bold, design: .rounded)).foregroundStyle(.white)
-                    .padding(.horizontal, 7).padding(.vertical, 3)
-                    .background(Capsule().fill(LinearGradient(colors: [.orange, .pink], startPoint: .leading, endPoint: .trailing)))
-            }
-            .padding(16)
-            .background(Color(.systemBackground), in: RoundedRectangle(cornerRadius: 12))
-        }
-        .buttonStyle(.plain)
-        .padding(.horizontal, 16)
-    }
-
     // MARK: Search
 
     private var searchContent: some View {
         VStack(alignment: .leading, spacing: 12) {
-            let q = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+            let q = trimmedQuery
+            let results = searchResults
 
-            // Offer to add an exact-typed condition not already in the library.
-            if !q.isEmpty && !store.catalog.contains(where: { $0.condition.localizedCaseInsensitiveCompare(q) == .orderedSame }) {
+            if selectedSpecialty != nil { filterBar }
+
+            if results.isEmpty {
+                Text("No script mentions “\(q)” yet.")
+                    .font(.caption).foregroundStyle(.secondary).padding(.horizontal, 20)
+            } else {
+                resultList("\(results.count) \(results.count == 1 ? "script" : "scripts")", results, query: q)
+            }
+
+            // Offer to add a condition the library doesn't have by that name
+            // (the web's "create" offer: 3–120 characters, not a known name).
+            if (3...120).contains(q.count) && namedResult == nil {
                 NavigationLink(value: IllnessRoute.condition(q)) {
                     HStack(spacing: 12) {
                         Image(systemName: "doc.badge.plus").font(.title3).foregroundStyle(.indigo)
                         VStack(alignment: .leading, spacing: 2) {
                             Text("Open “\(q)”").font(.subheadline.weight(.semibold)).foregroundStyle(.primary)
-                            Text(isPro ? "Add it to the library" : "Free if it's one of your missed conditions").font(.caption).foregroundStyle(.secondary)
+                            Text("Not in the library yet: add it").font(.caption).foregroundStyle(.secondary)
                         }
                         Spacer()
                         Image(systemName: "chevron.right").font(.caption).foregroundStyle(.tertiary)
@@ -321,23 +334,20 @@ struct IllnessScriptsView: View {
                 .padding(.horizontal, 16)
             }
 
-            if !myMatches.isEmpty {
-                resultList("From your conditions", myMatches.map { IllnessScriptSummary(condition: $0, conditionKey: $0.lowercased(), system: nil, oneLiner: nil, missCount: 0) })
-            }
-            if isPro && !searchResults.isEmpty {
-                resultList("Library", searchResults)
-            }
         }
         .padding(.vertical, 16)
     }
 
-    private func resultList(_ title: String, _ items: [IllnessScriptSummary]) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
+    private func resultList(_ title: String, _ items: [IllnessScriptSummary], query: String) -> some View {
+        let statuses = statusByName
+        return VStack(alignment: .leading, spacing: 8) {
             Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(.secondary).padding(.horizontal, 20)
-            VStack(spacing: 8) {
+            LazyVStack(spacing: 8) {
                 ForEach(items) { item in
                     NavigationLink(value: IllnessRoute.condition(item.condition)) {
-                        IllnessScriptRow(condition: item.condition, subtitle: item.oneLiner, missCount: item.missCount)
+                        IllnessScriptRow(condition: item.condition,
+                                         subtitle: IllnessScriptSearch.snippet(store.cachedScript(for: item), query: query) ?? item.oneLiner,
+                                         status: status(item.condition, in: statuses))
                     }
                     .buttonStyle(.plain)
                 }
@@ -364,7 +374,8 @@ struct IllnessScriptsView: View {
 struct IllnessScriptRow: View {
     let condition: String
     var subtitle: String?
-    var missCount: Int = 0
+    /// From the player's own case history, as on the web.
+    var status: IllnessScriptStatus? = nil
 
     var body: some View {
         HStack(spacing: 12) {
@@ -379,10 +390,14 @@ struct IllnessScriptRow: View {
                 }
             }
             Spacer()
-            if missCount > 1 {
-                Text("\(missCount)").font(.caption2.weight(.bold)).foregroundStyle(.orange)
-                    .padding(.horizontal, 6).padding(.vertical, 2)
-                    .background(Capsule().fill(Color.orange.opacity(0.12)))
+            if let status {
+                let played = status == .played
+                Label(played ? "Played" : "Missed", systemImage: played ? "checkmark" : "arrow.counterclockwise")
+                    .font(.caption2.weight(.bold))
+                    .foregroundStyle(played ? .green : .orange)
+                    .padding(.horizontal, 7).padding(.vertical, 3)
+                    .background(Capsule().fill((played ? Color.green : Color.orange).opacity(0.12)))
+                    .accessibilityLabel(played ? "You've played this" : "You missed this")
             }
             Image(systemName: "chevron.right").font(.caption).foregroundStyle(.tertiary)
         }
@@ -520,12 +535,7 @@ struct IllnessScriptDetailView: View {
     }
 
     private var loadingView: some View {
-        VStack(spacing: 16) {
-            ProgressView().scaleEffect(1.3)
-            Text("Loading illness script…")
-                .font(.system(.subheadline, design: .rounded).weight(.semibold)).foregroundStyle(.secondary)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        IllnessScriptBuildingView(condition: condition)
     }
 
     private func errorView(_ message: String) -> some View {

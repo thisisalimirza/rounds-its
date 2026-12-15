@@ -41,6 +41,13 @@ built on the web can be brought to the iPhone by calling the same function.
 | Announcements | `get_ios_announcement` + `player_announcement_events` | `AnnouncementCenter` | `get_active_announcements` |
 | Account merge | `claim_anonymous_account` | `AccountManager` | `lib/auth/claim-guest.ts` |
 | Pro | RevenueCat (`rc-mirror` mirrors to Supabase) | `SubscriptionManager` | `lib/pro` |
+| Target exam, exam date, goal, show in activity | `profiles.target_exam` (step1/step2ck), `exam_date`, `target_epc` (Step 1 goal: NBME EPC 1–100, since Step 1 is pass/fail), `target_score` (Step 2 CK goal, 1–300), `show_in_activity` (own row, column grants) | `StudyProfileStore.saveExamPlan` | `app/app/profile/actions.ts` |
+| School | `set_web_school` (read back from `leaderboard_entries`) | `AccountManager.saveProfileDetails`, `LeaderboardService.setSchool` | `app/app/profile/actions.ts` |
+| Count me in my class report | `set_cohort_reporting(p_on)` | `StudyProfileStore.setCountedInClass` | `app/app/settings/actions.ts` |
+| Daily goal ring (3 a day) | today's `case_history` rows | `StudyProfileStore` / `StreakStudyLine` | `components/app/GoalRing.tsx` |
+| Faculty assignments | `my_faculty_assignments()` | `StudyProfileStore` / `AssignmentsView`, `AssignmentsHomeRow` | `components/app/Assignments.tsx` |
+| Training Ground reviews (behind `enable_training_ground`) | `case_reviews` (owner insert/select under RLS; client UUID, insert-only) + FSRS replayed on each app | `TrainingReviewLog` / `TrainingGroundScheduler` | `lib/learning/training-ground.ts` |
+| Practice exam tracker and real exam results (research; `enable_exam_results`, off) | `save_practice_exam` / `delete_practice_exam` → `practice_exams` (client id; each form keeps only the number its report gives); `save_exam_result(p_exam, p_status, p_score, p_exam_date)` → `planner_exams` (Step 1 pass/fail; Step 2 CK score, pass or fail by the passing score on its exam date); read both (own rows, `deleted_at is null`); offer/ask memory in `profiles.nudges.examResults` (local days, read-modify-write keeping other keys). Pass estimate computed on the device, same vectors as the web (`estimateVersion` 1) | `ExamResultsStore` / `ExamResultsHomeCard` (Play tab), `PracticeExamsView` (More tab, Settings → Study) | `lib/exam-results/rules.ts`, `actions.ts`, `components/app/ExamResults.tsx` |
 
 Contract details for settings and announcements: `rounds-web/docs/server-driven.md`.
 

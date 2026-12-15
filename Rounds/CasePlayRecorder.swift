@@ -139,6 +139,21 @@ final class CasePlayRecorder {
         }
     }
 
+    /// Sends the queue now and reports whether this play is on the server.
+    /// The case debrief reads the player's saved play, so it waits on this
+    /// rather than asking before the save has landed (which the server answers
+    /// with "not completed"). Tries for about ten seconds, then gives up; the
+    /// queue itself keeps retrying as usual.
+    func flushNow(entryID: UUID) async -> Bool {
+        for attempt in 0..<10 {
+            if !pending.contains(where: { $0.entryID == entryID }) { return true }
+            await flush()
+            if !pending.contains(where: { $0.entryID == entryID }) { return true }
+            try? await Task.sleep(for: .milliseconds(attempt < 3 ? 500 : 1200))
+        }
+        return !pending.contains(where: { $0.entryID == entryID })
+    }
+
     // MARK: - Server calls
 
     private struct RecordResult: Decodable {

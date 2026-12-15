@@ -113,7 +113,7 @@ struct RoundsPaywallView: View {
     private func handleDismiss() {
         let shouldShowRetention = !completedPurchase
             && !hasSeenRetentionOffer
-            && !SubscriptionManager.shared.isProUser
+            && !SubscriptionManager.shared.hasProAccess()
 
         if shouldShowRetention {
             hasSeenRetentionOffer = true   // mark immediately so it never shows again

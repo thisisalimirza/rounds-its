@@ -38,7 +38,7 @@ struct CustomSubscriptionSettingsView: View {
             List {
                 currentPlanSection
                 
-                if !subscriptionManager.isProUser {
+                if !subscriptionManager.hasProAccess() {
                     upgradeSection
                 }
 
@@ -88,15 +88,15 @@ struct CustomSubscriptionSettingsView: View {
     private var currentPlanSection: some View {
         Section {
             HStack {
-                Image(systemName: subscriptionManager.isProUser ? "crown.fill" : "person.crop.circle")
+                Image(systemName: subscriptionManager.hasProAccess() ? "crown.fill" : "person.crop.circle")
                     .font(.title)
-                    .foregroundStyle(subscriptionManager.isProUser ? .yellow : .secondary)
+                    .foregroundStyle(subscriptionManager.hasProAccess() ? .yellow : .secondary)
                 
                 VStack(alignment: .leading, spacing: 4) {
                     Text(subscriptionManager.getSubscriptionSource())
                         .font(.headline)
                     
-                    if subscriptionManager.isProUser {
+                    if subscriptionManager.hasProAccess() {
                         statusText
                     } else {
                         Text("Limited access")
@@ -178,7 +178,7 @@ struct CustomSubscriptionSettingsView: View {
             }
             .disabled(isLoading)
 
-            if !subscriptionManager.isProUser {
+            if !subscriptionManager.hasProAccess() {
                 Button {
                     didPresentCodeSheet = true
                     Purchases.shared.presentCodeRedemptionSheet()
