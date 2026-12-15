@@ -89,6 +89,7 @@ struct GameModesView: View {
     @State private var showingConnections = false
     @State private var showingDDxChallenge = false
     @State private var showingRapidFire = false
+    @State private var showingHospital = false
 
     private var newModes: NewGameModes { NewGameModes.shared }
 
@@ -130,6 +131,19 @@ struct GameModesView: View {
                             status: GameMode.rapidFire.isEnabled ? .available : .comingSoon,
                             isNew: newModes.isNew(.rapidFire)
                         ) { showingRapidFire = true }
+
+                        // Rounds Hospital (beta), the web game in a native shell.
+                        // Behind `enable_ios_hospital`; DEBUG always on (HospitalBeta.swift).
+                        if HospitalBeta.isEnabled {
+                            GameModeCard(
+                                icon: "cross.case.fill",
+                                title: "Rounds Hospital",
+                                subtitle: "Run your own hospital: work up, treat and discharge patients",
+                                colors: [.indigo, .purple],
+                                status: .available,
+                                badge: "BETA"
+                            ) { showingHospital = true }
+                        }
 
                         GameModeCard(
                             icon: "testtube.2",
@@ -173,6 +187,9 @@ struct GameModesView: View {
             .fullScreenCover(isPresented: $showingRapidFire) {
                 RapidFireView()
             }
+            .fullScreenCover(isPresented: $showingHospital) {
+                HospitalBetaView()
+            }
             // A Rapid Fire run that couldn't save is retried here too.
             .task {
                 await RapidFireSaver.shared.flushPending()
@@ -192,6 +209,7 @@ private struct GameModeCard: View {
     let subtitle: String
     let colors: [Color]
     let status: Status
+    var badge: String? = nil
     var isNew = false
     var action: (() -> Void)? = nil
 
@@ -214,6 +232,14 @@ private struct GameModeCard: View {
                         Text(title)
                             .font(.system(.headline, design: .rounded))
                             .foregroundStyle(.primary)
+                        if let badge {
+                            Text(badge)
+                                .font(.system(size: 9, weight: .heavy, design: .rounded))
+                                .foregroundStyle(.white)
+                                .padding(.horizontal, 6)
+                                .padding(.vertical, 2)
+                                .background(Capsule().fill(LinearGradient(colors: colors, startPoint: .leading, endPoint: .trailing)))
+                        }
                         if isNew { NewTag() }
                     }
                     Text(subtitle)
