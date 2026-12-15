@@ -17,7 +17,7 @@
 //  |----------------------|-----------------------------------------------------------|
 //  | On/off               | `app_config.enable_ios_hospital` (off; DEBUG always on)   |
 //  | Who can play         | Signed-in players with an email (the web's `canPlayHospital`: anonymous accounts are refused there) |
-//  | Sign-in handover     | `GET /api/hospital/app-session` with `Authorization: Bearer <access token>`: the server checks it, gives this web view its own web session and redirects to `/hospital`. Proposed, not deployed: docs/hospital-ios/app-session-route.ts |
+//  | Sign-in handover     | `GET /api/hospital/app-session` with `Authorization: Bearer <access token>`: the server checks it, gives this web view its own web session and redirects to `/hospital`. rounds-web `app/api/hospital/app-session/route.ts` (roundsapp-landing PR #374, not merged yet) |
 //  | Cookies              | Their own website data store, so they never mix with anything else and can be wiped |
 //  | Entry point          | Game Modes (`GameModesView`), card shown only while the switch is on |
 //

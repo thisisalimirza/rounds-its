@@ -40,7 +40,7 @@ Ship the web game in a native shell as a beta, behind `enable_ios_hospital`. Mea
 
 **Native chrome** (`Rounds/HospitalBeta.swift`): a slim top bar with close, "Rounds Hospital" and a **BETA** pill, and a menu (Reload, Open on the web). A one-time beta note ("Things will change, and some may break. One hospital per account. Report a problem is in the game's menu"). Loading, offline and not-ready states.
 
-**Sign-in handover** (the one server change, `docs/hospital-ios/app-session-route.ts`, proposed for rounds-web `app/api/hospital/app-session/route.ts`):
+**Sign-in handover** (the one server change: rounds-web `app/api/hospital/app-session/route.ts`, in [roundsapp-landing#374](https://github.com/thisisalimirza/roundsapp-landing/pull/374), with its checks in `lib/hospital/app-session.ts` and the `enable_ios_hospital` card in Admin → Switches):
 
 1. The app refreshes its Supabase session and opens `GET /api/hospital/app-session?next=/hospital` with `Authorization: Bearer <access token>`. It goes in a header, never the URL, so it stays out of history, logs and referrers.
 2. The server verifies the token with the auth server, refuses tokens older than 5 minutes and accounts without an email, and refuses if the admin has closed the game.
@@ -68,7 +68,7 @@ Ship the web game in a native shell as a beta, behind `enable_ios_hospital`. Mea
 | Phase | What | Effort | Needs from the owner |
 |---|---|---|---|
 | **0: proof (this PR)** | `HospitalBeta.swift` (shell, beta note, states, navigation rule, handover request), a Game Modes card behind `enable_ios_hospital` (default off, DEBUG on), this plan, the proposed route. DEBUG can load the web repo's local preview harness (`/e2e/hospital?screen=…`) to work on the shell with no account and no writes. | done (~1 day) | — |
-| **1: beta** | Ship the route on the web (with a unit test for the token checks, `npm run lint:app`). Add the `enable_ios_hospital` row to `app_config` (off). On the phone: wipe `HospitalBeta.forget()` on sign-out and account switch (`AccountManager`), test on a real device (WebGL memory on an older iPhone, audio, rotation, keyboard on the name field), and send the web a hint to hide its own "Exit to Rounds" in favour of the native close. TestFlight, then turn the switch on. | **3–4 days** (1 web, 2–3 iOS) | Approve the web route; the switch flip |
+| **1: beta** | ~~Write the web route with tests and register the switch in Admin → Switches~~: done in [roundsapp-landing#374](https://github.com/thisisalimirza/roundsapp-landing/pull/374) (merge it, then try the hand-over on its Vercel preview with a test account). On the phone: wipe `HospitalBeta.forget()` on sign-out and account switch (`AccountManager`), test on a real device (WebGL memory on an older iPhone, audio, rotation, keyboard on the name field), and send the web a hint to hide its own "Exit to Rounds" in favour of the native close. TestFlight, then turn the switch on. | **2–3 days** (iOS; the web part is written) | Merge #374; the switch flip |
 | **2: feels native** | A home/Play card with the hospital's status (beds, cash, grade, unread mail) from a small bearer-token read route (the web's `loadHospitalStatus`). A tiny JS bridge (`window.webkit.messageHandlers.rounds`) for haptics at End day and for "close". The study cards the web already writes to `missed_items` show up in Weak Spots on iPhone with no extra work (source `hospital`). | **3–5 days** | — |
 | **3: full (only if the beta earns it)** | Native SwiftUI panels (chart, orders, discharge, inbox, newspaper) over bearer-token API routes that call the same `applyAction`, `clientHospital` and `loadNewspaper` (option b), with the 3D clinic kept as an embedded web view or rebuilt in RealityKit. A shared JSON contract for `ClientHospital` and `HospitalAction`, generated from the zod/TS types so it can't drift silently. | **5–8 weeks** (2D), +3–4 weeks (3D) | A decision from beta numbers: iPhone sessions per week and day-7 return vs the web |
 
@@ -81,6 +81,6 @@ Ship the web game in a native shell as a beta, behind `enable_ios_hospital`. Mea
 - **Session lifetime.** The web view's session refreshes itself like any browser's. Each open re-checks the app's account, so a changed account replaces it.
 - **No offline.** By design. The shell says so and offers Try again.
 
-## 6. The one decision needed
+## 6. Decision
 
-**Approve the WebView approach and its one web change**: the `/api/hospital/app-session` route, which turns the app's signed-in player into a separate web session for the hospital page. Nothing ships to players until the `enable_ios_hospital` switch is turned on.
+**Approved (14 Dec 2026):** the WebView approach and its one web change. The route is in [roundsapp-landing#374](https://github.com/thisisalimirza/roundsapp-landing/pull/374), not merged. Nothing reaches players until both PRs are merged, 1.7 ships, and **Admin → Switches → Rounds Hospital (beta)** is turned on.
