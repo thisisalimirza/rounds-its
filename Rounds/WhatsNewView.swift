@@ -60,7 +60,8 @@ struct WhatsNewView: View {
             // Features list
             ScrollView {
                 VStack(spacing: 16) {
-                    ForEach(Array(data.features.enumerated()), id: \.element.id) { index, feature in
+                    // By position: two server notes can share a title.
+                    ForEach(Array(data.features.enumerated()), id: \.offset) { index, feature in
                         WhatsNewFeatureRow(feature: feature)
                             .opacity(appeared ? 1 : 0)
                             .offset(x: appeared ? 0 : -30)
@@ -154,7 +155,7 @@ struct WhatsNewFeatureRow: View {
                 Text(feature.title)
                     .font(.headline)
 
-                Text(feature.description)
+                Text(Self.styled(feature.description))
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -167,6 +168,15 @@ struct WhatsNewFeatureRow: View {
             RoundedRectangle(cornerRadius: 14)
                 .fill(Color(.systemGray6))
         )
+    }
+}
+
+extension WhatsNewFeatureRow {
+    /// Bold and links from the web admin's markdown, keeping line breaks.
+    /// Plain text when it doesn't parse.
+    static func styled(_ text: String) -> AttributedString {
+        let options = AttributedString.MarkdownParsingOptions(interpretedSyntax: .inlineOnlyPreservingWhitespace)
+        return (try? AttributedString(markdown: text, options: options)) ?? AttributedString(text)
     }
 }
 

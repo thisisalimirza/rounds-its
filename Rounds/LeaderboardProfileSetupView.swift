@@ -144,8 +144,9 @@ struct LeaderboardProfileSetupView: View {
         VStack(spacing: 24) {
             Spacer()
 
-            Text("🎓")
+            Image(systemName: "graduationcap.fill")
                 .font(.system(size: 64))
+                .foregroundStyle(.purple)
 
             VStack(spacing: 8) {
                 Text("What year are you?")
@@ -165,7 +166,8 @@ struct LeaderboardProfileSetupView: View {
                         }
                     } label: {
                         HStack(spacing: 8) {
-                            Text(year.emoji)
+                            Image(systemName: year.icon)
+                                .foregroundStyle(.purple)
                             Text(year.rawValue)
                                 .font(.headline)
                         }
@@ -247,8 +249,10 @@ struct LeaderboardProfileSetupView: View {
                     }
                 } label: {
                     HStack {
-                        Text("🇺🇸")
-                            .font(.largeTitle)
+                        Image(systemName: "building.columns.fill")
+                            .font(.title)
+                            .foregroundStyle(.blue)
+                            .frame(width: 44)
                         VStack(alignment: .leading) {
                             Text("US Medical School")
                                 .font(.headline)
@@ -278,8 +282,10 @@ struct LeaderboardProfileSetupView: View {
                     }
                 } label: {
                     HStack {
-                        Text("🌍")
-                            .font(.largeTitle)
+                        Image(systemName: "globe.europe.africa.fill")
+                            .font(.title)
+                            .foregroundStyle(.blue)
+                            .frame(width: 44)
                         VStack(alignment: .leading) {
                             Text("International")
                                 .font(.headline)
@@ -320,6 +326,17 @@ struct LeaderboardProfileSetupView: View {
         }
     }
 
+    private func schoolRow(_ school: MedicalSchool) -> some View {
+        SchoolRow(
+            school: school,
+            isSelected: selectedSchool?.id == school.id
+        ) {
+            withAnimation {
+                selectedSchool = school
+            }
+        }
+    }
+
     private var usSchoolSelection: some View {
         VStack(spacing: 16) {
             Text("Select your medical school")
@@ -356,16 +373,9 @@ struct LeaderboardProfileSetupView: View {
 
                     ForEach(sortedStates, id: \.self) { state in
                         Section {
-                            ForEach(groupedSchools[state] ?? []) { school in
-                                SchoolRow(
-                                    school: school,
-                                    isSelected: selectedSchool?.id == school.id
-                                ) {
-                                    withAnimation {
-                                        selectedSchool = school
-                                    }
-                                }
-                            }
+                            // Function reference, not a closure: a result-builder closure here trips
+                            // Charts' ForEach overload (ChartContentBuilder) on Xcode 16.4.
+                            ForEach(groupedSchools[state] ?? [], content: schoolRow)
                         } header: {
                             HStack {
                                 Text(USStates.fullName(for: state) ?? state)
@@ -428,7 +438,7 @@ struct LeaderboardProfileSetupView: View {
                                 }
                             } label: {
                                 HStack {
-                                    Text(country.displayName)
+                                    Text(country.name)
                                         .foregroundStyle(.primary)
                                     Spacer()
                                     if selectedCountry?.code == country.code {

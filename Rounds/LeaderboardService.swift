@@ -51,13 +51,14 @@ enum LeaderboardBoard: String, CaseIterable, Identifiable, Sendable {
         }
     }
 
-    var emoji: String {
+    /// SF Symbol for the board's chip.
+    var icon: String {
         switch self {
-        case .today: return "☀️"
-        case .week: return "📅"
-        case .allTime: return "🏆"
-        case .rapidDaily: return "⚡️"
-        case .rapidRandom: return "🎲"
+        case .today: return "sun.max.fill"
+        case .week: return "calendar"
+        case .allTime: return "trophy.fill"
+        case .rapidDaily: return "bolt.fill"
+        case .rapidRandom: return "shuffle"
         }
     }
 
@@ -120,14 +121,15 @@ enum SchoolYear: String, CaseIterable, Identifiable, Sendable {
 
     var id: String { rawValue }
 
-    var emoji: String {
+    /// SF Symbol shown beside the year.
+    var icon: String {
         switch self {
-        case .ms1: return "🌱"
-        case .ms2: return "📚"
-        case .ms3: return "🩺"
-        case .ms4: return "🎓"
-        case .resident: return "🏥"
-        case .other: return "✨"
+        case .ms1: return "book.closed.fill"
+        case .ms2: return "books.vertical.fill"
+        case .ms3: return "stethoscope"
+        case .ms4: return "graduationcap.fill"
+        case .resident: return "cross.case.fill"
+        case .other: return "person.fill"
         }
     }
 }

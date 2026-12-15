@@ -651,6 +651,7 @@ final class RapidFireGame {
         reveal = nil
         remainingMs = 0
         phase = .done
+        NewGameModes.shared.markPlayed(.rapidFire)
 
         let sum = summary
         AnalyticsManager.shared.track("rapid_fire_finished", properties: [

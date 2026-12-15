@@ -187,7 +187,9 @@ final class AccountManager {
         // Screenshots on a fresh simulator without creating an anonymous
         // account in the production project. Nothing that writes runs while
         // isReady stays false.
-        if ProcessInfo.processInfo.arguments.contains("-skipAccount") { return }
+        // The demo player implies it: its fake history must never reach an
+        // account.
+        if ProcessInfo.processInfo.arguments.contains("-skipAccount") || DemoPlayer.requested { return }
         #endif
         do {
             let session: Session
