@@ -34,6 +34,10 @@ struct StudySettingsSection: View {
     var body: some View {
         Section {
             firstRow
+            if ExamResultsStore.shared.isAvailable {
+                // Practice exam tracker (ExamResults.swift), behind app_config.enable_exam_results.
+                PracticeExamsSettingsRow()
+            }
             dailyGoalRow
         } header: {
             Label("Study", systemImage: "graduationcap.fill")

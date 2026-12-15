@@ -47,6 +47,7 @@ built on the web can be brought to the iPhone by calling the same function.
 | Daily goal ring (3 a day) | today's `case_history` rows | `StudyProfileStore` / `StreakStudyLine` | `components/app/GoalRing.tsx` |
 | Faculty assignments | `my_faculty_assignments()` | `StudyProfileStore` / `AssignmentsView`, `AssignmentsHomeRow` | `components/app/Assignments.tsx` |
 | Training Ground reviews (behind `enable_training_ground`) | `case_reviews` (owner insert/select under RLS; client UUID, insert-only) + FSRS replayed on each app | `TrainingReviewLog` / `TrainingGroundScheduler` | `lib/learning/training-ground.ts` |
+| Practice exam tracker and real exam results (research; `enable_exam_results`, off) | `save_practice_exam` / `delete_practice_exam` → `practice_exams` (client id; each form keeps only the number its report gives); `save_exam_result(p_exam, p_status, p_score, p_exam_date)` → `planner_exams` (Step 1 pass/fail; Step 2 CK score, pass or fail by the passing score on its exam date); read both (own rows, `deleted_at is null`); offer/ask memory in `profiles.nudges.examResults` (local days, read-modify-write keeping other keys). Pass estimate computed on the device, same vectors as the web (`estimateVersion` 1) | `ExamResultsStore` / `ExamResultsHomeCard` (Play tab), `PracticeExamsView` (More tab, Settings → Study) | `lib/exam-results/rules.ts`, `actions.ts`, `components/app/ExamResults.tsx` |
 
 Contract details for settings and announcements: `rounds-web/docs/server-driven.md`.
 
