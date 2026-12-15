@@ -17,7 +17,7 @@
 //  |----------------------|-----------------------------------------------------------|
 //  | On/off               | `app_config.enable_ios_hospital` (off; DEBUG always on)   |
 //  | Who can play         | Signed-in players with an email (the web's `canPlayHospital`: anonymous accounts are refused there) |
-//  | Sign-in handover     | `GET /api/hospital/app-session` with `Authorization: Bearer <access token>`: the server checks it, gives this web view its own web session and redirects to `/hospital`. rounds-web `app/api/hospital/app-session/route.ts` (roundsapp-landing PR #374, not merged yet) |
+//  | Sign-in handover     | `GET /api/hospital/app-session` with `Authorization: Bearer <access token>`: the server checks it, gives this web view its own web session and redirects to `/hospital`. rounds-web `app/api/hospital/app-session/route.ts` (roundsapp-landing PR #374). Call it on www: see `origin` |
 //  | Cookies              | Their own website data store, so they never mix with anything else and can be wiped |
 //  | Entry point          | Game Modes (`GameModesView`), card shown only while the switch is on |
 //
@@ -39,7 +39,12 @@ enum HospitalBeta {
         #endif
     }
 
-    static let origin = URL(string: "https://getrounds.app")!
+    /// The www host, not the bare domain: getrounds.app answers with a 307 to
+    /// www, and WebKit does not carry the hand-over's `Authorization` header
+    /// across that redirect, so the server saw no token and refused every
+    /// player (401 → "isn't open to your account"). Calling www directly means
+    /// there is no redirect for the token to fall off.
+    static let origin = URL(string: "https://www.getrounds.app")!
     static let gamePath = "/hospital"
     static let handoffPath = "/api/hospital/app-session"
 
