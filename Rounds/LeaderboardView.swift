@@ -403,9 +403,10 @@ private struct JoinHeroCard: View {
     var body: some View {
         VStack(spacing: 12) {
             HStack(spacing: 14) {
-                Image(systemName: "trophy.fill")
-                    .font(.system(size: 40))
-                    .foregroundStyle(.white)
+                // The owner's call: the trophy stays an emoji here, like the
+                // podium medals. Everything else on the board is SF Symbols.
+                Text("🏆")
+                    .font(.system(size: 46))
                     .rotationEffect(.degrees(bounce ? -8 : 8))
                     .animation(.easeInOut(duration: 1.2).repeatForever(autoreverses: true), value: bounce)
                 VStack(alignment: .leading, spacing: 4) {
