@@ -50,7 +50,7 @@ nonisolated enum RoundsRx {
                           met: { $0.wasCorrect && $0.hintsUsed >= 4 })
         case .instinct:
             return RxPlan(trait: .instinct, name: "Gut Check", emoji: "⚡",
-                          pitch: "Your first read is shakier than the rest of your game. Trust it more.",
+                          pitch: "Your first guess misses more often than the rest of your game. These train you to land it early.",
                           goal: "Solve it on clue 1 or 2.",
                           chip: "Solve by clue 2",
                           met: { $0.wasCorrect && $0.hintsUsed <= 2 })
@@ -62,7 +62,7 @@ nonisolated enum RoundsRx {
                           met: { $0.wasCorrect })
         case .speed:
             return RxPlan(trait: .speed, name: "Stat Page", emoji: "⏱️",
-                          pitch: "You get there, just slowly. Sharpen the first call.",
+                          pitch: "You get there, just slowly. Sharpen your first guess.",
                           goal: "Solve it on your first guess.",
                           chip: "First-guess solve",
                           met: { $0.wasCorrect && $0.guessCount == 1 })
@@ -76,12 +76,12 @@ nonisolated enum RoundsRx {
     }
 
     /// What the hub card and the Rx page say. Kept here so the two stay identical.
-    static let blurb = "Three fresh cases a day, aimed at the skill you miss most."
+    static let blurb = "Three fresh cases a day that train the habit holding you back most."
 
     static let steps: [(n: String, title: String, detail: String)] = [
-        ("1", "Spot it", "The skill with the most room to grow."),
-        ("2", "Play 3", "Fresh cases, from topics you’ve missed when we can."),
-        ("3", "Hit it", "Meet the goal. That’s a comeback."),
+        ("1", "Spot it", "We find the habit with the most room to grow."),
+        ("2", "Play 3", "Fresh cases in your Today list, from topics you’ve missed when we can."),
+        ("3", "Hit the goal", "Each case has one goal that trains the habit."),
     ]
 
     // MARK: Free use
@@ -91,7 +91,7 @@ nonisolated enum RoundsRx {
     /// finished Rx case. (The web shows this meter; it doesn't block play.)
     static let freeComebacks = 3
     static let freeDays = 7
-    static let freeLine = "Free until 3 comebacks or 7 days."
+    static let freeLine = "Free until you hit 3 goals or use it on 7 days."
     static let freeDone = "Free Rx is used up. Pro keeps it going."
 
     struct FreeUse: Equatable, Sendable {

@@ -236,7 +236,7 @@ struct TrainingGroundView: View {
                     NavigationLink { RxContent() } label: {
                         queueRow(icon: "pills.fill", colors: [.purple, .pink],
                                  title: "Today's habit set · Rounds Rx",
-                                 tag: "\(plan.emoji) \(plan.name) · Trains: \(plan.chip)",
+                                 tag: "\(plan.emoji) Trains your \((reasoning.fingerprint?.growth?.label ?? plan.name).lowercased()) · \(plan.chip.lowercased())",
                                  trailing: rxLeft > 0 ? "\(rxLeft) left" : "Done · \(rx.met)/\(RoundsRx.size)",
                                  chevron: true)
                     }
@@ -433,10 +433,10 @@ struct TrainingGroundView: View {
         }
     }
 
-    /// "🔁 The Comeback Kid · Level up: first-call accuracy"
+    /// "🔁 The Comeback Kid · Habit to train: first guess"
     private func habitLine(_ fp: Fingerprint) -> String {
         let name = fp.archetype.map { "\($0.emoji) \($0.name)" } ?? "Your reasoning style"
-        if let growth = fp.growth { return "\(name) · Level up: \(growth.label)" }
+        if let growth = fp.growth { return "\(name) · Habit to train: \(growth.label.lowercased())" }
         return name
     }
 

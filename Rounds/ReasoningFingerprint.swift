@@ -51,6 +51,9 @@ nonisolated struct Trait: Identifiable, Equatable, Sendable {
     let score: Int?
     /// One-line, plain-English read of the score.
     let read: String
+    /// How it's worked out, in the player's own numbers ("Right on your
+    /// first guess in 3 of 20 cases."). Empty while locked.
+    var how: String = ""
     /// Plays this is built from, and how many it needs.
     let sample: Int
     let needs: Int
@@ -113,9 +116,11 @@ nonisolated extension Fingerprint {
                                 read: band(s, "You let the case breathe before you commit.",
                                            "You sometimes lock in on the first clue.",
                                            "You lock in fast. Try one more clue first."),
+                                how: "You waited for a 2nd clue before guessing in \(Int(waited)) of \(firstGuesses.count) cases.",
                                 sample: firstGuesses.count, needs: 3))
         } else {
             let early = clued.filter { $0.hintsUsed <= 1 }
+            let rushedWrong = early.filter { !$0.wasCorrect }.count
             let ok = clued.count >= cluedMin
             let s: Int? = ok
                 ? clampJS(100 - (100 * Double(early.filter { !$0.wasCorrect }.count)) / Double(max(1, clued.count)) * 2)
@@ -125,6 +130,7 @@ nonisolated extension Fingerprint {
                                                    "A few rushed calls got you.",
                                                    "Quick calls are costing you. One more clue first.") }
                                     ?? "Unlocks after a few clue-by-clue cases.",
+                                how: ok ? "Guessed on clue 1 and missed in \(rushedWrong) of \(clued.count) cases." : "",
                                 sample: clued.count, needs: cluedMin))
         }
 
@@ -132,40 +138,45 @@ nonisolated extension Fingerprint {
         if clued.count >= cluedMin {
             let avg = Double(clued.reduce(0) { $0 + $1.hintsUsed }) / Double(clued.count)
             let s = clampJS(((avg - 1) / 4) * 100)
-            traits.append(Trait(key: .gathering, label: "Clue gathering", score: s,
+            traits.append(Trait(key: .gathering, label: "Clues read", score: s,
                                 read: band(s, "Thorough. You want the full picture.",
                                            "Balanced. You gather, then decide.",
                                            "Lean. You work from very few clues."),
+                                how: "You open \(String(format: "%.1f", avg)) of 5 clues per case. A style, not a grade.",
                                 sample: clued.count, needs: cluedMin))
         } else {
-            traits.append(Trait(key: .gathering, label: "Clue gathering", score: nil,
+            traits.append(Trait(key: .gathering, label: "Clues read", score: nil,
                                 read: "Unlocks after a few clue-by-clue cases.", sample: clued.count, needs: cluedMin))
         }
 
         // Instinct: how often the first answer is the right one.
         if cases >= unlockAt {
-            let s = clampJS(100 * Double(history.filter { $0.wasCorrect && $0.guessCount == 1 }.count) / Double(cases))
-            traits.append(Trait(key: .instinct, label: "First-call accuracy", score: s,
-                                read: band(s, "Your first call is usually right.",
-                                           "Your first call lands about half the time.",
-                                           "Your first call often misses. Trust the second look."),
+            let firstRight = history.filter { $0.wasCorrect && $0.guessCount == 1 }.count
+            let s = clampJS(100 * Double(firstRight) / Double(cases))
+            traits.append(Trait(key: .instinct, label: "First guess", score: s,
+                                read: band(s, "Your first guess is usually right.",
+                                           "Your first guess lands about half the time.",
+                                           "Your first guess often misses."),
+                                how: "Right on your first guess in \(firstRight) of \(cases) cases.",
                                 sample: cases, needs: unlockAt))
         } else {
-            traits.append(Trait(key: .instinct, label: "First-call accuracy", score: nil,
+            traits.append(Trait(key: .instinct, label: "First guess", score: nil,
                                 read: "Unlocks as you play.", sample: cases, needs: unlockAt))
         }
 
         // Recovery: after a wrong first guess, how often you still get there.
         let missedFirst = history.filter { $0.guessCount > 1 || (!$0.wasCorrect && $0.guessCount >= 1) }
         if missedFirst.count >= 3 {
-            let s = clampJS(100 * Double(missedFirst.filter(\.wasCorrect).count) / Double(missedFirst.count))
-            traits.append(Trait(key: .recovery, label: "Comeback", score: s,
+            let recovered = missedFirst.filter(\.wasCorrect).count
+            let s = clampJS(100 * Double(recovered) / Double(missedFirst.count))
+            traits.append(Trait(key: .recovery, label: "Bouncing back", score: s,
                                 read: band(s, "A wrong guess rarely knocks you off course.",
                                            "You recover from some wrong turns.",
                                            "A wrong first guess tends to stick. Rethink from scratch."),
+                                how: "After a wrong first guess, you still solved \(recovered) of \(missedFirst.count).",
                                 sample: missedFirst.count, needs: 3))
         } else {
-            traits.append(Trait(key: .recovery, label: "Comeback", score: nil,
+            traits.append(Trait(key: .recovery, label: "Bouncing back", score: nil,
                                 read: "Unlocks after a few wrong first guesses.", sample: missedFirst.count, needs: 3))
         }
 
@@ -175,7 +186,8 @@ nonisolated extension Fingerprint {
             let sec = median(timed) / 1000
             let s = clampJS(100 - ((sec - 8) / 82) * 100) // 8s or less = 100, 90s+ = 0
             traits.append(Trait(key: .speed, label: "Speed", score: s,
-                                read: "\(Int(jsRound(sec)))s to your first call, on average. \(band(s, "Lightning.", "Steady.", "Deliberate."))",
+                                read: band(s, "Lightning fast.", "A steady pace.", "Slow and deliberate."),
+                                how: "Your first guess usually comes \(Int(jsRound(sec))) seconds in.",
                                 sample: timed.count, needs: 3))
         } else {
             traits.append(Trait(key: .speed, label: "Speed", score: nil,
@@ -185,11 +197,13 @@ nonisolated extension Fingerprint {
         // Grit: cases finished rather than walked away from.
         let ended = attempts.filter { $0.outcome != .open }
         if ended.count >= 3 {
-            let s = clampJS(100 * Double(ended.filter { $0.outcome == .completed }.count) / Double(ended.count))
+            let finished = ended.filter { $0.outcome == .completed }.count
+            let s = clampJS(100 * Double(finished) / Double(ended.count))
             traits.append(Trait(key: .grit, label: "Grit", score: s,
                                 read: band(s, "You see cases through to the end.",
                                            "You walk away from some tough ones.",
                                            "You leave a lot of cases unfinished."),
+                                how: "Finished \(finished) of \(ended.count) cases you started.",
                                 sample: ended.count, needs: 3))
         } else {
             traits.append(Trait(key: .grit, label: "Grit", score: nil,

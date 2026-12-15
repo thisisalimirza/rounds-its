@@ -100,7 +100,7 @@ struct ReasoningHubSection: View {
 
     /// The one-line read: what to work on, else the archetype's tagline.
     private func insightLine(_ fp: Fingerprint) -> String {
-        if let g = fp.growth { return "Level up: \(g.label)" }
+        if let g = fp.growth { return "Habit to train: \(g.label.lowercased())" }
         return fp.archetype?.tagline ?? "From \(fp.cases.formatted()) cases"
     }
 
@@ -200,7 +200,7 @@ struct FingerprintContent: View {
                     .adaptiveContentWidth()
                 }
             }
-            .navigationTitle("Reasoning fingerprint")
+            .navigationTitle("Your habits")
             .navigationBarTitleDisplayMode(.inline)
             .navigationDestination(isPresented: $showingRx) { RxContent() }
             .task { await store.refresh() }
@@ -235,7 +235,7 @@ struct FingerprintContent: View {
         VStack(spacing: 16) {
             if let a = fp.archetype {
                 VStack(alignment: .leading, spacing: 10) {
-                    Text("Reasoning fingerprint")
+                    Text("Your reasoning style")
                         .font(.system(.subheadline, design: .rounded).weight(.semibold))
                         .foregroundStyle(.white.opacity(0.85))
                     HStack(spacing: 12) {
@@ -259,7 +259,11 @@ struct FingerprintContent: View {
                 .shadow(color: .purple.opacity(0.25), radius: 14, y: 6)
             }
 
-            VStack(spacing: 0) {
+            VStack(alignment: .leading, spacing: 0) {
+                Text("How you play, worked out from your own cases. A longer bar means a stronger habit.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .padding(.bottom, 4)
                 ForEach(Array(fp.traits.enumerated()), id: \.element.id) { index, trait in
                     TraitRow(trait: trait)
                     if index < fp.traits.count - 1 { Divider() }
@@ -267,31 +271,61 @@ struct FingerprintContent: View {
             }
             .connectionsCard(padding: 16)
 
-            if let g = fp.growth {
-                HStack(alignment: .top, spacing: 12) {
-                    Image(systemName: "sparkles").foregroundStyle(.orange)
-                    VStack(alignment: .leading, spacing: 8) {
-                        (Text("Level up: \(g.label). ").fontWeight(.semibold) + Text(g.read))
-                            .font(.subheadline)
-                        if ReasoningStore.rxEnabled {
-                            Button {
-                                showingRx = true
-                            } label: {
-                                Text("Your Rx")
-                                    .font(.system(.subheadline, design: .rounded).weight(.semibold))
-                                    .padding(.horizontal, 14).padding(.vertical, 7)
-                                    .background(Capsule().fill(Color.primary))
-                                    .foregroundStyle(Color(.systemBackground))
-                            }
-                            .buttonStyle(PressableButtonStyle())
-                        }
-                    }
-                    Spacer(minLength: 0)
+            if let g = fp.growth { HabitToTrainCard(trait: g) { showingRx = true } }
+        }
+    }
+}
+
+/// "We spotted this habit; training it helps; here's how it joins your
+/// daily training." Replaces the old "Level up" note.
+struct HabitToTrainCard: View {
+    let trait: Trait
+    let open: () -> Void
+    @State private var store = ReasoningStore.shared
+
+    var body: some View {
+        let plan = RoundsRx.plan(trait.key)
+        let doneToday = (store.rx?.plan?.trait == trait.key) && store.rxLeftToday == 0 && store.rx != nil
+        VStack(alignment: .leading, spacing: 10) {
+            Label("The habit to train", systemImage: "sparkles")
+                .font(.system(.caption, design: .rounded).weight(.bold))
+                .textCase(.uppercase)
+                .foregroundStyle(.orange)
+            Text(trait.label)
+                .font(.system(.title3, design: .rounded).weight(.bold))
+            Text("We spotted this from how you play. \(trait.how) Training it will sharpen your clinical reasoning.")
+                .font(.subheadline)
+                .fixedSize(horizontal: false, vertical: true)
+            if ReasoningStore.rxEnabled {
+                HStack(alignment: .top, spacing: 10) {
+                    Image(systemName: "calendar.badge.plus")
+                        .foregroundStyle(.purple)
+                        .accessibilityHidden(true)
+                    Text("3 practice cases a day join **Today** in your Training Ground. Each has one goal: \(Self.lowerFirst(plan.goal))")
+                        .font(.subheadline)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
-                .padding(16)
-                .background(Color.orange.opacity(0.12), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .padding(12)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Color(.systemBackground).opacity(0.7), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                Button(action: open) {
+                    Text(doneToday ? "See today's practice" : "Train this habit")
+                        .font(.system(.subheadline, design: .rounded).weight(.semibold))
+                        .padding(.horizontal, 16).padding(.vertical, 9)
+                        .background(Capsule().fill(Color.primary))
+                        .foregroundStyle(Color(.systemBackground))
+                }
+                .buttonStyle(PressableButtonStyle())
             }
         }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.orange.opacity(0.12), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+    }
+
+    private static func lowerFirst(_ s: String) -> String {
+        guard let f = s.first else { return s }
+        return f.lowercased() + s.dropFirst()
     }
 }
 
@@ -306,9 +340,11 @@ private struct TraitRow: View {
                     .font(.system(.subheadline, design: .rounded).weight(.semibold))
                     .foregroundStyle(locked ? .secondary : .primary)
                 Spacer()
-                Text(locked ? "\(min(trait.sample, trait.needs))/\(trait.needs)" : "\(trait.score ?? 0)")
-                    .font(.caption.monospacedDigit())
-                    .foregroundStyle(.secondary)
+                if locked {
+                    Text("\(min(trait.sample, trait.needs))/\(trait.needs)")
+                        .font(.caption.monospacedDigit())
+                        .foregroundStyle(.secondary)
+                }
             }
             GeometryReader { geo in
                 ZStack(alignment: .leading) {
@@ -325,9 +361,17 @@ private struct TraitRow: View {
             }
             .frame(height: 8)
             .accessibilityHidden(true)
-            Text(trait.read)
-                .font(.caption)
-                .foregroundStyle(.secondary)
+            if locked {
+                Text(trait.read)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            } else {
+                Text(trait.read)
+                    .font(.subheadline)
+                Text(trait.how)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
         }
         .padding(.vertical, 10)
         .accessibilityElement(children: .combine)
@@ -458,7 +502,7 @@ struct RxContent: View {
                 Text(plan.emoji).font(.system(size: 40))
                 VStack(alignment: .leading, spacing: 2) {
                     Text(plan.name).font(.system(.title2, design: .rounded).weight(.bold))
-                    Text("Aimed at \(rx.fingerprint.growth?.label ?? ""), the skill with the most room to grow.")
+                    Text("Trains your \((rx.fingerprint.growth?.label ?? plan.name).lowercased()), the habit with the most room to grow.")
                         .font(.caption)
                         .foregroundStyle(.white.opacity(0.85))
                 }
@@ -619,7 +663,7 @@ struct RxFreeMeter: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 8) {
-                Text("\(min(use.comebacks, RoundsRx.freeComebacks))/\(RoundsRx.freeComebacks) comebacks")
+                Text("\(min(use.comebacks, RoundsRx.freeComebacks))/\(RoundsRx.freeComebacks) goals hit")
                     .padding(.horizontal, 10).padding(.vertical, 4)
                     .background(Capsule().fill(Color.purple.opacity(0.12)))
                     .foregroundStyle(.purple)
@@ -666,7 +710,7 @@ struct RxResultCard: View {
         HStack(spacing: 14) {
             Text(met ? "💊" : "🌱").font(.largeTitle)
             VStack(alignment: .leading, spacing: 2) {
-                Text(met ? "Goal hit. That’s a comeback." : "Goal missed this time.")
+                Text(met ? "Goal hit. That habit just got stronger." : "Goal missed this time.")
                     .font(.system(.headline, design: .rounded))
                 Text(plan.chip).font(.subheadline).foregroundStyle(.secondary)
             }
