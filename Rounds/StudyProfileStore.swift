@@ -173,7 +173,8 @@ final class StudyProfileStore {
     }
 
     /// A `YYYY-MM-DD` day as a date on the player's own calendar (for pickers and labels).
-    static func localDate(_ day: String) -> Date? {
+    /// `nonisolated`: pure date parsing, so free functions can call it off the main actor.
+    nonisolated static func localDate(_ day: String) -> Date? {
         let f = DateFormatter()
         f.calendar = Calendar(identifier: .gregorian)
         f.locale = Locale(identifier: "en_US_POSIX")

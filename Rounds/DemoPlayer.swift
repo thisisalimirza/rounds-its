@@ -20,6 +20,9 @@ enum DemoPlayer {
     static let streak = 47
 
     /// An in-memory container with the case library and the demo player in it.
+    /// `@MainActor` stated outright: Xcode 16.4 (CI) has no default main-actor isolation, and
+    /// `mainContext` and `CaseLibrary` need it.
+    @MainActor
     static func makeContainer(schema: Schema) -> ModelContainer {
         let config = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)
         let container = try! ModelContainer(for: schema, configurations: [config])
