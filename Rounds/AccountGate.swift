@@ -230,6 +230,9 @@ struct AccountGateHost: View {
     }
 
     private func evaluate() {
+        #if DEBUG
+        if DemoPlayer.requested { return }   // screenshots: no sign-in gate
+        #endif
         guard gate.activeStart == nil,
               let step = gate.stepToOpen(casesPlayed: casesPlayed,
                                          onboardingDone: hasCompletedOnboarding)
