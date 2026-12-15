@@ -14,13 +14,15 @@
 //  | Show me in community activity| `profiles.show_in_activity`              | profile form                         |
 //  | Include me in research       | `profiles.research_opt_out` (inverted)   | profile form                         |
 //  | Count me in my class report  | `set_cohort_reporting(p_on)` RPC         | Settings → School                    |
-//  | Daily goal ring              | today's `case_history` rows, goal of 3   | `GoalRing` on the daily card         |
+//  | Daily goal ring              | today's `case_history` rows; goal of 3,  | `GoalRing` on the daily card (3)     |
+//  |                              | or the player's pick on this device      |                                      |
 //  | Faculty assignments          | `my_faculty_assignments()` RPC           | home panel + /app/assignments        |
 //
 //  Nothing here is kept on the phone: the server's answer wins every time it
-//  loads. The one local number is today's case count, used only so a play
+//  loads. Two numbers are local: today's case count, used only so a play
 //  that is still queued for upload already moves the ring (the higher of the
-//  two counts is shown, which is the generous answer).
+//  two counts is shown, which is the generous answer), and the daily goal the
+//  player picks (`dailyGoalKey`), which the web has no column for.
 //
 
 import Foundation
@@ -63,8 +65,18 @@ final class StudyProfileStore {
 
     static let shared = StudyProfileStore()
 
-    /// Same constant as the web's `DAILY_GOAL` in components/app/GoalRing.tsx.
-    static let dailyGoal = 3
+    /// The web's `DAILY_GOAL` in components/app/GoalRing.tsx, and the goal
+    /// until the player picks another.
+    static let defaultDailyGoal = 3
+    /// What Settings and the Play tab's goal menu offer.
+    static let dailyGoalChoices = [1, 3, 5, 10]
+    /// The player's own goal (cases a day), kept on this device only: the web
+    /// has no field for it, it always counts to 3. Read it with
+    /// `@AppStorage(StudyProfileStore.dailyGoalKey)` so views follow a change.
+    static let dailyGoalKey = "dailyGoal"
+
+    /// A stored goal, kept to at least one case.
+    static func dailyGoal(_ stored: Int) -> Int { max(1, stored) }
 
     // MARK: - State
 

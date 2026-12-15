@@ -594,11 +594,15 @@ struct ContentView: View {
             // time, behind app_config.enable_exam_results (ExamResults.swift)
             ExamResultsHomeCard(refreshKey: stats.gamesPlayed)
 
-            // Daily Case Number
-            Text("Case #\(Self.getDailyCaseNumber())")
-                .font(.system(size: 11, weight: .medium, design: .monospaced))
-                .foregroundStyle(.secondary)
-                .tracking(2)
+            // Daily Case Number, then today's progress toward the daily goal
+            // (StudyHomeViews.swift), seen before picking a case.
+            VStack(spacing: 8) {
+                DailyGoalPill()
+                Text("Case #\(Self.getDailyCaseNumber())")
+                    .font(.system(size: 11, weight: .medium, design: .monospaced))
+                    .foregroundStyle(.secondary)
+                    .tracking(2)
+            }
 
             // HERO: Daily Case Button with enhanced animations
             Button {
