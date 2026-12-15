@@ -531,7 +531,7 @@ struct ContentView: View {
             .task {
                 // Decide What's New vs. a gentle "secure your account" nudge —
                 // never both in the same session.
-                whatsNewManager.checkForWhatsNew()
+                await whatsNewManager.checkForWhatsNew()
                 if whatsNewManager.shouldShowWhatsNew {
                     try? await Task.sleep(nanoseconds: 500_000_000)
                     showingWhatsNew = true

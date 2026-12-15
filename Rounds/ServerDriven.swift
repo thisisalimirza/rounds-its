@@ -123,6 +123,16 @@ final class ServerConfig {
         #endif
     }
 
+    /// What's New from the web admin (`changelog_entries`) instead of the
+    /// notes compiled into the app. Default off. DEBUG builds can force it
+    /// with the `-remoteWhatsNewOn` launch argument.
+    var remoteWhatsNewEnabled: Bool {
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-remoteWhatsNewOn") { return true }
+        #endif
+        return bool("enable_ios_remote_whats_new", default: false)
+    }
+
     // MARK: Versions
 
     static var appVersion: String {
