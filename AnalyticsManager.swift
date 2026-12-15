@@ -62,15 +62,84 @@ class AnalyticsManager {
         PostHogSDK.shared.identify(userId, userProperties: properties)
     }
     
-    /// Update user properties without changing user ID
-    func setUserProperties(_ properties: [String: Any]) {
-        PostHogSDK.shared.identify(PostHogSDK.shared.getDistinctId(), userProperties: properties)
+    /// Identify the current PostHog person as this Supabase user ID (the same
+    /// ID passed to `Purchases.logIn`). Anonymous Supabase users are
+    /// identified too. Safe to call repeatedly: a no-op when PostHog already
+    /// has this ID. Switching to a different user resets PostHog first so the
+    /// two people are never merged.
+    func identify(userID: String) {
+        guard !userID.isEmpty else { return }
+        if PostHogSDK.shared.getDistinctId() == userID {
+            lastIdentifiedUserID = userID
+            return
+        }
+        if let previous = lastIdentifiedUserID, previous != userID {
+            reset()
+        }
+        PostHogSDK.shared.identify(userID)
+        lastIdentifiedUserID = userID
     }
-    
-    /// Set a single user property
+
+    /// Start a new anonymous PostHog person (sign-out / account deletion) and
+    /// forget cached identity and person properties so they are re-sent.
+    func reset() {
+        PostHogSDK.shared.reset()
+        lastIdentifiedUserID = nil
+        sentPersonProperties = [:]
+        sentPersonPropertiesOwner = nil
+        UserDefaults.standard.removeObject(forKey: Self.sentPersonPropertiesKey)
+        UserDefaults.standard.removeObject(forKey: Self.sentPersonPropertiesOwnerKey)
+    }
+
+    /// Update user properties without changing user ID. Only keys whose value
+    /// differs from the last value sent for the current person are sent, so
+    /// calling this repeatedly with unchanged values sends nothing.
+    func setUserProperties(_ properties: [String: Any]) {
+        let distinctId = PostHogSDK.shared.getDistinctId()
+        if sentPersonPropertiesOwner != distinctId {
+            // Different person than the cache was built for: start over.
+            sentPersonProperties = [:]
+            sentPersonPropertiesOwner = distinctId
+        }
+
+        var changed: [String: Any] = [:]
+        for (key, value) in properties {
+            let fingerprint = "\(type(of: value)):\(value)"
+            if sentPersonProperties[key] != fingerprint {
+                changed[key] = value
+                sentPersonProperties[key] = fingerprint
+            }
+        }
+        guard !changed.isEmpty else { return }
+
+        PostHogSDK.shared.identify(distinctId, userProperties: changed)
+        UserDefaults.standard.set(sentPersonProperties, forKey: Self.sentPersonPropertiesKey)
+        UserDefaults.standard.set(distinctId, forKey: Self.sentPersonPropertiesOwnerKey)
+    }
+
+    /// Set a single user property (only sent when the value changed)
     func setUserProperty(key: String, value: Any) {
         setUserProperties([key: value])
     }
+
+    // MARK: - Identity / person-property cache
+
+    private static let lastIdentifiedUserIDKey = "analytics_last_identified_user_id"
+    private static let sentPersonPropertiesKey = "analytics_sent_person_properties"
+    private static let sentPersonPropertiesOwnerKey = "analytics_sent_person_properties_owner"
+
+    private var lastIdentifiedUserID: String? {
+        get { UserDefaults.standard.string(forKey: Self.lastIdentifiedUserIDKey) }
+        set { UserDefaults.standard.set(newValue, forKey: Self.lastIdentifiedUserIDKey) }
+    }
+
+    /// Last value sent per person-property key, as "Type:value".
+    private lazy var sentPersonProperties: [String: String] =
+        UserDefaults.standard.dictionary(forKey: Self.sentPersonPropertiesKey) as? [String: String] ?? [:]
+
+    /// PostHog distinct ID the cache above belongs to.
+    private lazy var sentPersonPropertiesOwner: String? =
+        UserDefaults.standard.string(forKey: Self.sentPersonPropertiesOwnerKey)
     
     // MARK: - Convenience Methods
     
@@ -142,6 +211,36 @@ class AnalyticsManager {
     
     func trackPurchaseRestored() {
         track("subscription_restored")
+    }
+
+    /// Purchase completed in a RevenueCatUI paywall. Fires
+    /// `subscription_purchase_completed` with product_id, price, currency and
+    /// source. Price and currency are looked up from StoreKit via RevenueCat
+    /// and omitted if the lookup fails.
+    func trackSubscriptionPurchased(productID: String?, source: String) {
+        Task {
+            var props: [String: Any] = ["source": source]
+            if let productID, !productID.isEmpty {
+                props["product_id"] = productID
+                if let price = await SubscriptionManager.lookupPrice(productID: productID) {
+                    props["price"] = price.amount
+                    if let currency = price.currency {
+                        props["currency"] = currency
+                    }
+                }
+            }
+            track("subscription_purchase_completed", properties: props)
+        }
+    }
+
+    /// Restore completed in a RevenueCatUI paywall. Fires
+    /// `subscription_restored` with the active entitlement's product_id.
+    func trackSubscriptionRestored(productID: String?, source: String) {
+        var props: [String: Any] = ["source": source]
+        if let productID, !productID.isEmpty {
+            props["product_id"] = productID
+        }
+        track("subscription_restored", properties: props)
     }
     
     // MARK: - Gameplay Tracking

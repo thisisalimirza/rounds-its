@@ -133,12 +133,18 @@ final class SubscriptionManager {
         Purchases.logLevel = .error
         #endif
         Purchases.configure(withAPIKey: Self.apiKey)
+
+        // Apple Search Ads attribution (AdServices token; no ATT prompt needed).
+        Purchases.shared.attribution.enableAdServicesAttributionTokenCollection()
         
         // Set up delegate
         Purchases.shared.delegate = RevenueCatDelegate.shared
         
         // Fetch initial customer info
         Task { @MainActor in
+            // Send person properties once at launch, even if the customer
+            // info fetch below fails (e.g. offline).
+            Self.shared.syncAnalyticsUserProperties()
             await Self.shared.refreshCustomerInfo()
         }
     }
@@ -189,6 +195,29 @@ final class SubscriptionManager {
         } else {
             self.subscriptionStatus = .free
         }
+
+        syncAnalyticsUserProperties()
+    }
+
+    /// Sends `is_testflight` and `subscription_status` to analytics.
+    /// AnalyticsManager only sends values that changed, so this is cheap to
+    /// call on every customer-info update. Kept out of `hasProAccess()`, which
+    /// views call on every render.
+    func syncAnalyticsUserProperties() {
+        AnalyticsManager.shared.setUserProperties([
+            "is_testflight": isTestFlightBuild(),
+            "subscription_status": subscriptionStatus.rawValue,
+        ])
+    }
+
+    /// Price and currency for a product, via RevenueCat's StoreKit product
+    /// cache. Nil if the product can't be fetched.
+    nonisolated static func lookupPrice(productID: String) async -> (amount: Double, currency: String?)? {
+        let products = await Purchases.shared.products([productID])
+        guard let product = products.first(where: { $0.productIdentifier == productID }) ?? products.first else {
+            return nil
+        }
+        return (NSDecimalNumber(decimal: product.price).doubleValue, product.currencyCode)
     }
     
     // MARK: - Offerings
@@ -267,19 +296,10 @@ final class SubscriptionManager {
         // Auto-grant Pro access for TestFlight users
         if isTestFlightBuild() {
             print("✅ TestFlight detected - granting Pro access")
-
-            // Track TestFlight usage in analytics
-            AnalyticsManager.shared.setUserProperty(key: "is_testflight", value: true)
-
             return true
         }
 
         print("ℹ️ Not TestFlight - checking subscription: \(isProSubscriber)")
-
-        // Track production usage
-        AnalyticsManager.shared.setUserProperty(key: "is_testflight", value: false)
-        AnalyticsManager.shared.setUserProperty(key: "subscription_status", value: subscriptionStatus.rawValue)
-
         return isProSubscriber
     }
 

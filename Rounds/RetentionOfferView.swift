@@ -39,11 +39,20 @@ struct RetentionOfferView: View {
     private func paywallContent(offering: Offering) -> some View {
         ZStack(alignment: .topLeading) {
             RevenueCatUI.PaywallView(offering: offering)
-                .onPurchaseCompleted { _ in
+                .onPurchaseCompleted { transaction, customerInfo in
+                    AnalyticsManager.shared.trackSubscriptionPurchased(
+                        productID: transaction?.productIdentifier
+                            ?? customerInfo.entitlements[SubscriptionManager.proEntitlementID]?.productIdentifier,
+                        source: "retention_offer"
+                    )
                     purchaseCompleted = true
                     dismiss()
                 }
-                .onRestoreCompleted { _ in
+                .onRestoreCompleted { customerInfo in
+                    AnalyticsManager.shared.trackSubscriptionRestored(
+                        productID: customerInfo.entitlements.active[SubscriptionManager.proEntitlementID]?.productIdentifier,
+                        source: "retention_offer"
+                    )
                     if SubscriptionManager.shared.hasProAccess() {
                         purchaseCompleted = true
                         dismiss()

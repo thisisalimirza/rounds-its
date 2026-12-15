@@ -235,6 +235,8 @@ final class AccountManager {
         } catch {
             print("⚠️ RevenueCat logIn error: \(error.localizedDescription)")
         }
+        // Same ID in PostHog, so analytics joins with RevenueCat and Supabase.
+        AnalyticsManager.shared.identify(userID: id)
 
         // Set the email attribute so this customer is searchable in RevenueCat.
         // Normalized, so anonymous users don't get an empty-string email
@@ -836,6 +838,7 @@ final class AccountManager {
         ProgressSyncManager.shared.wipeLocalPlayerData()
         try? await supabase.auth.signOut()
         _ = try? await Purchases.shared.logOut()
+        AnalyticsManager.shared.reset()
         accountEmail = nil
         profileDetails = nil
         profileDetailsLoaded = false
