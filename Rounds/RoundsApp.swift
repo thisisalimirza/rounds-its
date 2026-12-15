@@ -228,6 +228,10 @@ struct RoundsApp: App {
         // Run one-time migration for schema changes (v1.1)
         migrateIfNeeded(context: context)
 
+        // Cases in progress are kept (CaseProgress); finished ones are already
+        // in case history, so their saved play goes before any screen opens.
+        CaseProgress.pruneFinished(in: context)
+
         // Check if we already have cases
         let descriptor = FetchDescriptor<MedicalCase>()
         let existingCases = (try? context.fetch(descriptor)) ?? []
