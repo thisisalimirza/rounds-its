@@ -59,6 +59,11 @@ struct ContentView: View {
     @State private var showingInviteRedeem = false
     @State private var inviteCodeToRedeem: String?
     @State private var showingSecureAccount = false
+    #if DEBUG
+    private static var demoPlayer: Bool { DemoPlayer.requested }
+    #else
+    private static let demoPlayer = false
+    #endif
     @State private var securePromptReasonValue: AccountManager.SecurePromptReason = .generic
     @State private var selectedTab: HomeTab = .play
     @State private var showingFreezeSaved = false
@@ -556,6 +561,7 @@ struct ContentView: View {
                     // Now the moment picks itself, in descending order of what
                     // the user would actually mind losing.
                     if AccountManager.shared.canOfferAccountSecuring,
+                       !Self.demoPlayer,
                        let reason = securePromptReason(for: stats) {
                         securePromptReasonValue = reason
                         try? await Task.sleep(nanoseconds: 700_000_000)

@@ -98,6 +98,9 @@ final class IllnessScriptDownloader: NSObject {
         }
     }
 
+    /// `@MainActor` stated outright (the delegate callbacks enter it via `MainActor.assumeIsolated`):
+    /// Xcode 16.4 (CI) has no default main-actor isolation, and this touches the library store.
+    @MainActor
     private func finish(task: URLSessionTask, error: Error?) {
         let data = buffers.removeValue(forKey: task.taskIdentifier) ?? Data()
         let condition = task.taskDescription ?? ""
