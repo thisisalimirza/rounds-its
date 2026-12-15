@@ -794,16 +794,11 @@ struct ShelfLabValuesView: View {
             }
             ForEach(groups, id: \.title) { g in
                 Section(g.title) {
-                    ForEach(g.rows, id: \.name) { r in
-                        HStack(alignment: .firstTextBaseline) {
-                            Text(r.name).font(.subheadline)
-                            Spacer(minLength: 12)
-                            VStack(alignment: .trailing, spacing: 1) {
-                                Text(r.range).font(.subheadline.weight(.semibold)).multilineTextAlignment(.trailing)
-                                if let si = r.si { Text(si).font(.caption).foregroundStyle(.secondary) }
-                            }
-                        }
-                    }
+                    // A function reference, not a closure literal: with Charts imported
+                    // elsewhere in the module, Xcode 16.4 also tries Charts' ForEach
+                    // initializer on a closure here and fails on ChartContentBuilder
+                    // availability (iOS 17.6 target). No closure, no result builder.
+                    ForEach(g.rows, id: \.name, content: ShelfLabValueRow.init(row:))
                 }
             }
         }
@@ -815,6 +810,21 @@ struct ShelfLabValuesView: View {
         return ShelfCatalog.labValues[tab].groups.compactMap { g in
             let rows = q.isEmpty ? g.rows : g.rows.filter { $0.name.lowercased().contains(q) }
             return rows.isEmpty ? nil : ShelfCatalog.LabGroup(title: g.title, rows: rows)
+        }
+    }
+}
+
+private struct ShelfLabValueRow: View {
+    let row: ShelfCatalog.LabRow
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline) {
+            Text(row.name).font(.subheadline)
+            Spacer(minLength: 12)
+            VStack(alignment: .trailing, spacing: 1) {
+                Text(row.range).font(.subheadline.weight(.semibold)).multilineTextAlignment(.trailing)
+                if let si = row.si { Text(si).font(.caption).foregroundStyle(.secondary) }
+            }
         }
     }
 }
