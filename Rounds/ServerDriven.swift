@@ -187,8 +187,11 @@ final class AnnouncementCenter {
 
     func refresh() async {
         do {
+            // The version lets the admin aim a message at some app versions
+            // (an "update the app" note for old ones, say). 1.6 sent none;
+            // the server reads a missing version as 1.6.
             let rows: [Announcement] = try await AccountManager.shared.supabase
-                .rpc("get_ios_announcement")
+                .rpc("get_ios_announcement", params: ["p_app_version": ServerConfig.appVersion])
                 .execute()
                 .value
             let live = rows.filter { !dismissed.contains($0.id.uuidString) && ($0.ends_at ?? .distantFuture) > Date() }
