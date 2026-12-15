@@ -613,10 +613,13 @@ struct GameView: View {
                 RxResultCard(plan: plan, met: rxMet(won: gameSession.gameState == .won)) { dismiss() }
             }
 
-            // "Why did I miss that?" / "Why did I get it?", as on the web.
+            // "Why did I miss that?" / "Why did I get it?", as on the web. A
+            // one-line button that opens the debrief in its own scrolling
+            // sheet: inline, a long debrief made the case too tall to read
+            // without fighting the swipe up to the next case.
             if !isPractice {
-                CaseDebriefCard(caseID: currentCase.id, entryID: finishedEntryID,
-                                won: gameSession.gameState == .won, diagnosis: currentCase.diagnosis)
+                CaseDebriefButton(caseID: currentCase.id, entryID: finishedEntryID,
+                                  won: gameSession.gameState == .won, diagnosis: currentCase.diagnosis)
                     .id(finishedEntryID ?? currentCase.id)
             }
 
