@@ -320,6 +320,17 @@ struct LeaderboardProfileSetupView: View {
         }
     }
 
+    private func schoolRow(_ school: MedicalSchool) -> some View {
+        SchoolRow(
+            school: school,
+            isSelected: selectedSchool?.id == school.id
+        ) {
+            withAnimation {
+                selectedSchool = school
+            }
+        }
+    }
+
     private var usSchoolSelection: some View {
         VStack(spacing: 16) {
             Text("Select your medical school")
@@ -356,16 +367,9 @@ struct LeaderboardProfileSetupView: View {
 
                     ForEach(sortedStates, id: \.self) { state in
                         Section {
-                            ForEach(groupedSchools[state] ?? []) { school in
-                                SchoolRow(
-                                    school: school,
-                                    isSelected: selectedSchool?.id == school.id
-                                ) {
-                                    withAnimation {
-                                        selectedSchool = school
-                                    }
-                                }
-                            }
+                            // Function reference, not a closure: a result-builder closure here trips
+                            // Charts' ForEach overload (ChartContentBuilder) on Xcode 16.4.
+                            ForEach(groupedSchools[state] ?? [], content: schoolRow)
                         } header: {
                             HStack {
                                 Text(USStates.fullName(for: state) ?? state)
