@@ -56,4 +56,35 @@ struct RemoteChangelogTests {
         #expect(rows.first?.publishedAt == "2026-11-14T07:32:51.412+00:00")
         #expect(RemoteChangelog.notes(from: rows, appVersion: "1.6")?.features.first?.description == "New mode.")
     }
+
+    @Test func gathersEveryVersionThePlayerHasNotSeenNewestFirst() {
+        let entries = [
+            row("1.5.0", "Rapid Fire", at: "2026-11-14T07:32:51+00:00"),
+            row("1.6", "Training Ground", at: "2026-12-09T10:00:00+00:00"),
+            row("1.6", "Question Banks", at: "2026-12-10T10:00:00+00:00"),
+            row("1.4.0", "Old", at: "2026-07-01T10:00:00+00:00"),
+            row("1.7", "Not out yet", at: "2026-12-12T10:00:00+00:00"),
+        ]
+        let skipped = RemoteChangelog.notes(from: entries, appVersion: "1.6", since: "1.4.0")
+        #expect(skipped?.version == "1.6")
+        #expect(skipped?.features.map(\.title) == ["Training Ground", "Question Banks", "Rapid Fire"])
+        // Nothing new since the last one seen (Settings → What's New): the newest version.
+        let caughtUp = RemoteChangelog.notes(from: entries, appVersion: "1.6", since: "1.6.0")
+        #expect(caughtUp?.features.map(\.title) == ["Training Ground", "Question Banks"])
+    }
+
+    @Test func aLongGapIsCappedSoTheSheetStaysReadable() {
+        let entries = (1...30).map { row("1.\($0)", "Note \($0)") }
+        #expect(RemoteChangelog.notes(from: entries, appVersion: "1.30", since: "1.0")?.features.count == RemoteChangelog.maxRows)
+    }
+
+    @Test @MainActor func notesBuiltIntoANewerAppWinOverAServerThatHasNotCaughtUp() {
+        let compiled = AppChangelog.latest?.asWhatsNewData()
+        #expect(compiled?.version == "1.6")
+        let stale = RemoteChangelog.notes(from: [row("1.5.0", "Rapid Fire")], appVersion: "1.6")
+        let current = RemoteChangelog.notes(from: [row("1.6.0", "Written in the admin")], appVersion: "1.6")
+        #expect(WhatsNewManager.pick(remote: stale, compiled: compiled)?.version == "1.6")
+        #expect(WhatsNewManager.pick(remote: current, compiled: compiled)?.features.first?.title == "Written in the admin")
+        #expect(WhatsNewManager.pick(remote: nil, compiled: compiled)?.version == "1.6")
+    }
 }

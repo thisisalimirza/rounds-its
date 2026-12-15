@@ -39,7 +39,7 @@ built on the web can be brought to the iPhone by calling the same function.
 | Leaderboards | `web_leaderboard`, `set_web_display_name`, `set_web_school` | `LeaderboardService` | leaderboard page (same RPCs) |
 | Settings and switches | `app_config` (read) | `ServerConfig` | `lib/config/app-config.ts` |
 | Announcements | `get_ios_announcement` + `player_announcement_events` | `AnnouncementCenter` | `get_active_announcements` |
-| What's New (behind `enable_ios_remote_whats_new`, off) | `changelog_entries` (select, published rows; newest version not newer than the app, all its rows) | `RemoteChangelog` / `WhatsNewManager` (disk copy, then compiled `AppChangelog`) | `app/whats-new/page.tsx`; written in Admin → What's New |
+| What's New (behind `enable_ios_remote_whats_new`, off) | `changelog_entries` (select, published rows; every version after the last one seen, up to the app's own) | `RemoteChangelog` / `WhatsNewManager` (disk copy, then compiled `AppChangelog`, which also wins when it is for a newer version than the server's) | `app/whats-new/page.tsx`; written in Admin → What's New |
 | Account merge | `claim_anonymous_account` | `AccountManager` | `lib/auth/claim-guest.ts` |
 | Pro | RevenueCat (`rc-mirror` mirrors to Supabase) | `SubscriptionManager` | `lib/pro` |
 | Target exam, exam date, goal, show in activity | `profiles.target_exam` (step1/step2ck), `exam_date`, `target_epc` (Step 1 goal: NBME EPC 1–100, since Step 1 is pass/fail), `target_score` (Step 2 CK goal, 1–300), `show_in_activity` (own row, column grants) | `StudyProfileStore.saveExamPlan` | `app/app/profile/actions.ts` |

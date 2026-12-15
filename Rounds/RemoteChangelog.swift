@@ -9,9 +9,12 @@
 //  Order of trust: the server, then the last server copy on disk, then the
 //  notes compiled into the app (`AppChangelog`).
 //
-//  Each published row is one feature on the sheet. The sheet shows the newest
-//  version that is not newer than this app, with every row for that version.
-//  Notes written ahead of a release stay hidden until the phone has it.
+//  Each published row is one feature on the sheet. The sheet shows every
+//  version newer than the last one the player saw, up to this app's own
+//  version (newest first), so skipping an update skips nothing. With nothing
+//  new (or from Settings → What's New) it shows the newest version not newer
+//  than the app. Notes written ahead of a release stay hidden until the phone
+//  has it.
 //
 //  Server contract: rounds-web/docs/server-driven.md (`changelog_entries`).
 //  anon and authenticated can select rows whose `published_at` is set.
@@ -52,16 +55,16 @@ final class RemoteChangelog {
 
     /// The server's notes for this app version, or the disk copy when the
     /// server can't be reached. Nil means use the compiled notes.
-    func latest(appVersion: String) async -> WhatsNewData? {
+    func latest(appVersion: String, since lastSeen: String?) async -> WhatsNewData? {
         if let fresh = await fetchWithTimeout() {
             // A successful read replaces the copy, even when it is empty, so
             // a note unpublished on the web disappears from phones too.
             if let data = try? JSONEncoder().encode(fresh) {
                 try? data.write(to: cacheURL, options: [.atomic])
             }
-            return Self.notes(from: fresh, appVersion: appVersion)
+            return Self.notes(from: fresh, appVersion: appVersion, since: lastSeen)
         }
-        return Self.notes(from: cached(), appVersion: appVersion)
+        return Self.notes(from: cached(), appVersion: appVersion, since: lastSeen)
     }
 
     private func cached() -> [RemoteChangelogEntry] {
@@ -104,10 +107,14 @@ final class RemoteChangelog {
     /// Icons for the rows, in turn. The admin has no icon field.
     nonisolated static let icons = ["sparkles", "star.fill", "bolt.fill", "wand.and.stars", "checkmark.seal.fill"]
 
-    /// The newest version not newer than `appVersion`, with all of its rows in
-    /// the order they were published. Rows with no version or title are
-    /// skipped. Nil when nothing qualifies.
-    nonisolated static func notes(from entries: [RemoteChangelogEntry], appVersion: String) -> WhatsNewData? {
+    /// Most rows on one sheet, for a player who skipped many versions.
+    nonisolated static let maxRows = 12
+
+    /// Every version after `lastSeen` up to `appVersion`, newest version first,
+    /// each in the order its rows were published. When `lastSeen` is nil or
+    /// nothing is newer, the newest version not newer than `appVersion`.
+    /// Rows with no version or title are skipped. Nil when nothing qualifies.
+    nonisolated static func notes(from entries: [RemoteChangelogEntry], appVersion: String, since lastSeen: String? = nil) -> WhatsNewData? {
         let usable = entries.filter {
             !$0.version.trimmingCharacters(in: .whitespaces).isEmpty
                 && !$0.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
@@ -116,9 +123,16 @@ final class RemoteChangelog {
         guard let newest = usable.max(by: { WhatsNewManager.compareVersions($0.version, isLessThan: $1.version) }) else {
             return nil
         }
-        let rows = usable
-            .filter { sameVersion($0.version, newest.version) }
-            .sorted { ($0.publishedAt ?? "") < ($1.publishedAt ?? "") }
+        let unseen = lastSeen.map { seen in usable.filter { WhatsNewManager.compareVersions(seen, isLessThan: $0.version) } } ?? []
+        let picked = unseen.isEmpty ? usable.filter { sameVersion($0.version, newest.version) } : unseen
+        let rows = picked
+            .sorted {
+                if !sameVersion($0.version, $1.version) {
+                    return WhatsNewManager.compareVersions($1.version, isLessThan: $0.version)
+                }
+                return ($0.publishedAt ?? "") < ($1.publishedAt ?? "")
+            }
+            .prefix(maxRows)
         let features = rows.enumerated().map { index, row in
             WhatsNewFeature(
                 icon: icons[index % icons.count],
