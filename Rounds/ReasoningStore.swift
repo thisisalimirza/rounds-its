@@ -38,6 +38,10 @@ final class ReasoningStore {
     /// Nil for Pro, and when the server can't say (meter hidden).
     private(set) var allowance: RoundsRx.FreeUse?
     var fingerprint: Fingerprint? { rx?.fingerprint }
+    /// When the player opted in to daily Rx practice (`profiles.rx_training_since`).
+    /// Nil = not training: today's set stays out of Training Ground's Today.
+    private(set) var trainingSince: Date?
+    var isTraining: Bool { trainingSince != nil }
 
     /// The published pool rarely changes; read it once per launch.
     private var casePool: [RxSet.CaseRow]?
@@ -77,6 +81,7 @@ final class ReasoningStore {
         if let sample = ReasoningSample.current {
             rx = sample.rx
             allowance = sample.allowance
+            if !sampleTrainingSet { trainingSince = sample.training ? Date().addingTimeInterval(-3 * 86_400) : nil }
             state = .loaded
             lastLoaded = Date()
             return
@@ -99,12 +104,14 @@ final class ReasoningStore {
             async let attemptRows = Self.attempts(client)
             async let weak = Self.weakTopics(client)
             async let pool = loadPool(client)
+            async let since = Self.trainingSince(client, uid: uid)
             let history = try await historyRows
             let fp = Fingerprint.build(history: history, attempts: (try? await attemptRows) ?? [])
             let set = RxSet.build(fingerprint: fp, history: history, weakTopics: await weak,
                                   cases: try await pool, userID: uid, day: LocalDay.key(),
                                   dayStart: Calendar.current.startOfDay(for: Date()))
             rx = set
+            trainingSince = await since
             allowance = SubscriptionManager.shared.isProUser ? nil : await Self.allowance(client)
             state = .loaded
             lastLoaded = Date()
@@ -216,6 +223,58 @@ final class ReasoningStore {
         }
     }
 
+    // MARK: Daily practice opt-in
+
+    #if DEBUG
+    private var sampleTrainingSet = false
+    #else
+    private let sampleTrainingSet = false
+    #endif
+
+    /// Turns daily Rx practice on or off through `set_rx_training`, the same
+    /// server function the web calls. Updates at once; puts it back if the
+    /// server says no. Returns whether it saved.
+    @discardableResult
+    func setTraining(_ on: Bool) async -> Bool {
+        let before = trainingSince
+        trainingSince = on ? (before ?? Date()) : nil
+        AnalyticsManager.shared.track(on ? "rx_training_on" : "rx_training_off",
+                                      properties: ["trait": rx?.plan?.trait.rawValue ?? ""])
+        #if DEBUG
+        if ReasoningSample.current != nil { sampleTrainingSet = true; return true }
+        #endif
+        guard AccountManager.shared.isReady else { trainingSince = before; return false }
+        do {
+            let saved: Date? = try await AccountManager.shared.supabase
+                .rpc("set_rx_training", params: ["p_on": AnyJSON.bool(on)])
+                .execute()
+                .value
+            trainingSince = saved
+            return (saved != nil) == on
+        } catch {
+            print("⚠️ set_rx_training failed: \(error.localizedDescription)")
+            trainingSince = before
+            return false
+        }
+    }
+
+    private nonisolated struct TrainingRow: Decodable, Sendable {
+        let rx_training_since: Date?
+    }
+
+    /// Nil when not opted in, or when it can't be read (then Today simply
+    /// leaves Rx out, which is the safe side).
+    private static func trainingSince(_ client: SupabaseClient, uid: String) async -> Date? {
+        let rows: [TrainingRow]? = try? await client
+            .from("profiles")
+            .select("rx_training_since")
+            .eq("id", value: uid)
+            .limit(1)
+            .execute()
+            .value
+        return rows?.first?.rx_training_since ?? nil
+    }
+
     private nonisolated struct AllowanceRow: Decodable, Sendable {
         let comebacks: Int
         let days: Int
@@ -241,12 +300,13 @@ final class ReasoningStore {
 /// DEBUG build's automatic Pro would hide; `-reasoningSampleLocked` shows the
 /// not-yet-unlocked state).
 enum ReasoningSample {
-    static var current: (rx: RxSet, allowance: RoundsRx.FreeUse?)? {
+    /// `-rxNotTraining` shows the not-yet-opted-in state.
+    static var current: (rx: RxSet, allowance: RoundsRx.FreeUse?, training: Bool)? {
         let args = ProcessInfo.processInfo.arguments
         if args.contains("-reasoningSampleLocked") {
             let fp = Fingerprint.build(history: Array(history.prefix(3)), attempts: [])
             return (RxSet(fingerprint: fp, trait: nil, slots: [], focus: [], done: 0, met: 0),
-                    RoundsRx.FreeUse(comebacks: 0, days: 0))
+                    RoundsRx.FreeUse(comebacks: 0, days: 0), false)
         }
         guard args.contains("-reasoningSample") || args.contains("-reasoningSampleFree") else { return nil }
         let fp = Fingerprint.build(history: history, attempts: attempts)
@@ -263,7 +323,7 @@ enum ReasoningSample {
         let set = RxSet(fingerprint: fp, trait: plan.trait, slots: slots, focus: ["Cardiology", "Nephrology"],
                         done: 2, met: 1)
         let free = args.contains("-reasoningSampleFree") ? RoundsRx.FreeUse(comebacks: 1, days: 2) : nil
-        return (set, free)
+        return (set, free, !args.contains("-rxNotTraining"))
     }
 
     private static let history: [PlayedCase] = (0..<24).map { i in

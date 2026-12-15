@@ -22,7 +22,7 @@ import UIKit
 extension ReasoningStore {
     /// Today's Rx cases not played yet (0 when Rx is off or has no set).
     var rxLeftToday: Int {
-        guard Self.rxEnabled, let rx, rx.plan != nil else { return 0 }
+        guard Self.rxEnabled, isTraining, let rx, rx.plan != nil else { return 0 }
         return rx.slots.filter { $0.play == nil }.count
     }
 }
@@ -200,7 +200,10 @@ struct TrainingGroundView: View {
 
     // MARK: 1. Today
 
-    private var rxPlan: RxPlan? { ReasoningStore.rxEnabled ? reasoning.rx?.plan : nil }
+    /// Today's Rx set, only once the player has opted in to daily practice.
+    private var rxPlan: RxPlan? {
+        ReasoningStore.rxEnabled && reasoning.isTraining ? reasoning.rx?.plan : nil
+    }
 
     private func todayCard(summary: TrainingGroundScheduler.Summary, due: [TrainingGroundScheduler.Card],
                            deck: [TrainingGroundScheduler.Card], library: [UUID: MedicalCase]) -> some View {

@@ -276,16 +276,20 @@ struct FingerprintContent: View {
     }
 }
 
-/// "We spotted this habit; training it helps; here's how it joins your
-/// daily training." Replaces the old "Level up" note.
+/// "We spotted this habit; training it helps; want it in your daily
+/// training?" Daily Rx practice is opt-in: the set joins Training Ground's
+/// Today only after the player taps "Train this habit".
 struct HabitToTrainCard: View {
     let trait: Trait
     let open: () -> Void
     @State private var store = ReasoningStore.shared
+    @State private var saving = false
+    @State private var failed = false
+    @State private var confirmStop = false
 
     var body: some View {
         let plan = RoundsRx.plan(trait.key)
-        let doneToday = (store.rx?.plan?.trait == trait.key) && store.rxLeftToday == 0 && store.rx != nil
+        let training = store.isTraining
         VStack(alignment: .leading, spacing: 10) {
             Label("The habit to train", systemImage: "sparkles")
                 .font(.system(.caption, design: .rounded).weight(.bold))
@@ -298,29 +302,69 @@ struct HabitToTrainCard: View {
                 .fixedSize(horizontal: false, vertical: true)
             if ReasoningStore.rxEnabled {
                 HStack(alignment: .top, spacing: 10) {
-                    Image(systemName: "calendar.badge.plus")
-                        .foregroundStyle(.purple)
+                    Image(systemName: training ? "checkmark.circle.fill" : "calendar.badge.plus")
+                        .foregroundStyle(training ? .green : .purple)
                         .accessibilityHidden(true)
-                    Text("3 practice cases a day join **Today** in your Training Ground. Each has one goal: \(Self.lowerFirst(plan.goal))")
+                    Text(training
+                         ? "In your daily training. 3 practice cases a day are in **Today**. Each has one goal: \(Self.lowerFirst(plan.goal))"
+                         : "Want to train it? We'll add 3 practice cases a day to **Today** in your Training Ground. Each has one goal: \(Self.lowerFirst(plan.goal))")
                         .font(.subheadline)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 .padding(12)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(Color(.systemBackground).opacity(0.7), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                Button(action: open) {
-                    Text(doneToday ? "See today's practice" : "Train this habit")
+                .animation(.snappy, value: training)
+
+                HStack(spacing: 14) {
+                    Button {
+                        if training { open() } else { optIn() }
+                    } label: {
+                        HStack(spacing: 6) {
+                            if saving { ProgressView().tint(Color(.systemBackground)) }
+                            Text(training ? (store.rxLeftToday == 0 ? "See today's practice" : "Start today's practice")
+                                          : "Train this habit")
+                        }
                         .font(.system(.subheadline, design: .rounded).weight(.semibold))
                         .padding(.horizontal, 16).padding(.vertical, 9)
                         .background(Capsule().fill(Color.primary))
                         .foregroundStyle(Color(.systemBackground))
+                    }
+                    .buttonStyle(PressableButtonStyle())
+                    .disabled(saving)
+                    if training {
+                        Button("Stop") { confirmStop = true }
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                    }
                 }
-                .buttonStyle(PressableButtonStyle())
+                if failed {
+                    Text("Couldn't save that. Check your connection and try again.")
+                        .font(.caption)
+                        .foregroundStyle(.red)
+                }
             }
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Color.orange.opacity(0.12), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .confirmationDialog("Stop daily practice?", isPresented: $confirmStop, titleVisibility: .visible) {
+            Button("Stop daily practice", role: .destructive) { Task { await save(false) } }
+        } message: {
+            Text("The 3 practice cases leave Today. You can start again any time.")
+        }
+    }
+
+    private func optIn() {
+        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+        Task { await save(true) }
+    }
+
+    private func save(_ on: Bool) async {
+        saving = true
+        failed = false
+        failed = !(await store.setTraining(on))
+        saving = false
     }
 
     private static func lowerFirst(_ s: String) -> String {
