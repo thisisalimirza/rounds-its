@@ -2,9 +2,10 @@
 //  ExamResultsTests.swift
 //  RoundsTests
 //
-//  Real exam results: when to ask, and what counts as a valid answer.
-//  The same cases as rounds-web scripts/exam-results.test.ts (all but the
-//  research export, which only the web has). Keep the two in step.
+//  Practice exams and real exam results: when to offer or ask, what counts
+//  as a valid answer, and the pass estimate. The same cases as rounds-web
+//  scripts/exam-results.test.ts (all but the research export, which only the
+//  web has). The shared vectors must give the same numbers on both apps.
 //
 
 import Testing
@@ -72,7 +73,7 @@ struct ExamResultsTests {
         #expect(practice(today: "2027-01-10", memory: ExamAskMemory(practiceOffOn: "2026-12-01")) == false)
     }
 
-    @Test func resultAnswersStep1IsPassFailStep2CKScoreIsOptionalAnd1To300() {
+    @Test func resultAnswersStep1IsPassFailStep2CKScoreIs1To300() {
         #expect(R.checkResult(exam: "step1", status: "passed", score: nil) == .ok(CheckedResult(exam: .step1, status: .passed, score: nil)))
         // A stray score on Step 1 is dropped, not sent.
         #expect(R.checkResult(exam: "step1", status: "passed", score: "230") == .ok(CheckedResult(exam: .step1, status: .passed, score: nil)))
@@ -104,15 +105,86 @@ struct ExamResultsTests {
         #expect(checkPractice(exam: "step2ck", form: "uwsa_2", takenOn: "2026-12-15", predicted: "245").isOK)
     }
 
-    // iPhone first (owner, Dec 14): Step 2 CK asks for the score, which decides passed or failed.
+    // The iPhone must produce exactly these.
+    @Test func step2CKPassOrFailFollowsTheScoreAndThePassingScoreOnTheExamDate() {
+        #expect(R.step2ckPassingScore(examDate: "2025-07-01") == 218)
+        #expect(R.step2ckPassingScore(examDate: "2025-06-30") == 214)
+        #expect(R.step2ckPassingScore(examDate: "2022-07-01") == 214)
+        #expect(R.step2ckPassingScore(examDate: nil) == 218)
+        #expect(R.step2ckStatus(score: 218, examDate: "2026-11-01") == .passed)
+        #expect(R.step2ckStatus(score: 217, examDate: "2026-11-01") == .failed)
+        #expect(R.step2ckStatus(score: 215, examDate: "2025-03-01") == .passed)
+        #expect(R.step2ckStatus(score: 213, examDate: "2025-03-01") == .failed)
+        #expect(R.step2ckStatus(score: 248, examDate: nil) == .passed)
+        // The status sent is ignored for a score: the score decides.
+        #expect(R.checkResult(exam: "step2ck", status: "passed", score: "216", examDate: "2026-11-01")
+                == .ok(CheckedResult(exam: .step2ck, status: .failed, score: 216)))
+        #expect(R.checkResult(exam: "step2ck", status: "failed", score: "230", examDate: "2026-11-01")
+                == .ok(CheckedResult(exam: .step2ck, status: .passed, score: 230)))
+        // A score is needed unless still waiting.
+        #expect(R.checkResult(exam: "step2ck", status: "passed", score: "") == .failed("Enter your score."))
+    }
 
-    @Test func step2CKScoreDecidesPassOrFail() {
-        #expect(R.checkStep2CKScore("214") == .ok(CheckedResult(exam: .step2ck, status: .passed, score: 214)))
-        #expect(R.checkStep2CKScore(" 248 ") == .ok(CheckedResult(exam: .step2ck, status: .passed, score: 248)))
-        #expect(R.checkStep2CKScore("213") == .ok(CheckedResult(exam: .step2ck, status: .failed, score: 213)))
-        #expect(R.checkStep2CKScore("") == .failed("Add your score."))
-        #expect(R.checkStep2CKScore("301") == .failed("Enter a score between 1 and 300."))
-        #expect(R.checkStep2CKScore("abc") == .failed("Enter a score between 1 and 300."))
+    @Test func practiceExamsEachFormTakesTheNumberItsReportGives() {
+        // Step 1 NBME reports percent correct: a stray score is dropped.
+        let s1 = checkPractice(form: "nbme_30", percent: "60", predicted: "230")
+        #expect(s1 == .ok(PracticeExam(id: id, exam: .step1, form: "nbme_30", takenOn: "2026-12-10", percentCorrect: 60, predictedScore: nil)))
+        // Step 2 CK UWSA reports a score: percent alone is not enough.
+        #expect(checkPractice(exam: "step2ck", form: "uwsa_2", percent: "70") == .failed("Add your score."))
+        // Step 2 CK Free 120 reports percent correct.
+        let f120 = checkPractice(exam: "step2ck", form: "free_120", percent: "72")
+        #expect(f120 == .ok(PracticeExam(id: id, exam: .step2ck, form: "free_120", takenOn: "2026-12-10", percentCorrect: 72, predictedScore: nil)))
+    }
+
+    private func pe(_ exam: ResultExam, _ form: String, _ takenOn: String, _ v: Int) -> PracticeExam {
+        PracticeExam(id: "\(form)-\(takenOn)", exam: exam, form: form, takenOn: takenOn,
+                     percentCorrect: exam == .step1 || form == "free_120" ? v : nil,
+                     predictedScore: exam == .step2ck && form != "free_120" ? v : nil)
+    }
+
+    @Test func normalCdfMatchesTheStandardNormalTable() {
+        #expect(abs(R.normalCdf(0) - 0.5) < 1e-6)
+        #expect(abs(R.normalCdf(1) - 0.841345) < 1e-5)
+        #expect(abs(R.normalCdf(-1.96) - 0.024998) < 1e-5)
+    }
+
+    // The iPhone must produce exactly these numbers.
+    @Test func passEstimateSharedVectors() {
+        func one(_ v: Int) -> Int? { R.passEstimate([pe(.step1, "nbme_30", "2026-12-01", v)], exam: .step1)?.chance }
+        #expect(one(45) == 5)
+        #expect(one(55) == 15)
+        #expect(one(61) == 50)
+        #expect(one(62) == 55)
+        #expect(one(70) == 90)
+        #expect(one(80) == 95)
+        let days = ["2026-11-10", "2026-11-20", "2026-11-30", "2026-12-10"]
+        let values = [50, 58, 63, 66]
+        let rising = R.passEstimate(days.indices.map { pe(.step1, "nbme_\(26 + $0)", days[$0], values[$0]) }, exam: .step1)
+        #expect(rising == PassEstimate(chance: 60, average: 61.9, passing: 61, basedOn: 4, change: 16, version: 1))
+        #expect(R.passEstimate([pe(.step2ck, "uwsa_2", "2026-12-01", 230)], exam: .step2ck)?.chance == 85)
+        #expect(R.passEstimate([pe(.step2ck, "nbme_13", "2026-12-01", 210)], exam: .step2ck)?.chance == 25)
+    }
+
+    @Test func passEstimateOnlyCountedFormsTheNewest4Within8WeeksOfTheNewest() {
+        // Free 120 and UWSA are on other scales for Step 1: no estimate from them alone.
+        #expect(R.passEstimate([pe(.step1, "free_120", "2026-12-01", 80), pe(.step1, "uwsa_1", "2026-12-02", 70)], exam: .step1) == nil)
+        // An old low score more than 8 weeks before the newest is left out.
+        let est = R.passEstimate([pe(.step1, "nbme_25", "2026-09-01", 40), pe(.step1, "nbme_30", "2026-12-01", 66)], exam: .step1)
+        #expect(est?.basedOn == 1)
+        #expect(est?.average == 66)
+        // Five recent exams: only the newest four count.
+        let days = ["2026-11-01", "2026-11-08", "2026-11-15", "2026-11-22", "2026-11-29"]
+        let five = R.passEstimate(days.indices.map { pe(.step1, "nbme_\(25 + $0)", days[$0], 60 + $0) }, exam: .step1)
+        #expect(five?.basedOn == 4)
+        // The other exam's scores are ignored.
+        #expect(R.passEstimate([pe(.step2ck, "nbme_13", "2026-12-01", 240)], exam: .step1) == nil)
+    }
+
+    @Test func estimateWords() {
+        #expect(R.estimateWords(90) == "On track to pass")
+        #expect(R.estimateWords(60) == "Likely to pass")
+        #expect(R.estimateWords(50) == "Close to the line")
+        #expect(R.estimateWords(15) == "Not there yet")
     }
 
     @Test func practiceValueShowsWhatTheExamReported() {
@@ -145,5 +217,9 @@ struct ExamResultsTests {
         #expect(R.practiceForms(.step2ck).map(\.id).last == "other")
         #expect(R.formLabel(.step1, "free_120") == "Free 120")
         #expect(R.formLabel(.step1, "mystery") == "mystery")
+        // Which forms count toward the estimate, as in the web's PRACTICE_FORMS.
+        #expect(R.practiceForms(.step1).filter(\.counts).map(\.id) == (25...33).map { "nbme_\($0)" })
+        #expect(R.practiceForms(.step2ck).filter(\.counts).map(\.id) == (9...15).map { "nbme_\($0)" } + ["uwsa_1", "uwsa_2", "uwsa_3"])
+        #expect(R.formOf(.step2ck, "free_120")?.reports == .percent)
     }
 }

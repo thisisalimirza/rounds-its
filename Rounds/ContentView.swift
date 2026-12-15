@@ -36,6 +36,7 @@ struct ContentView: View {
     @State private var showingAbout = false
     @State private var showingCaseBrowser = false
     @State private var showingFeedback = false
+    @State private var showingPracticeExams = false
     @State private var showingDailyCompleteAlert = false
     @State private var showingPaywall = false
     @State private var showingConfetti = false
@@ -416,6 +417,9 @@ struct ContentView: View {
             }
             .sheet(isPresented: $showingFeedback) {
                 FeedbackView()
+            }
+            .sheet(isPresented: $showingPracticeExams) {
+                PracticeExamsView()
             }
             .sheet(isPresented: $showingPaywall) {
                 RoundsPaywallView(
@@ -856,6 +860,12 @@ struct ContentView: View {
                 PunchyMenuItem(icon: "sparkles", title: "What's New", subtitle: "See the latest updates", color: .purple) {
                     whatsNewManager.forceShow()
                     showingWhatsNew = true
+                }
+
+                if ExamResultsStore.shared.isAvailable {
+                    PunchyMenuItem(icon: "chart.line.uptrend.xyaxis", title: "Practice exams", subtitle: "Your scores and chance of passing", color: .blue) {
+                        showingPracticeExams = true
+                    }
                 }
 
                 PunchyMenuItem(icon: "envelope.fill", title: "Feedback & Ideas", subtitle: "Share thoughts & vote on what's next", color: .green) {
