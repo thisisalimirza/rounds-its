@@ -256,6 +256,7 @@ enum TrainingGround {
 
     // MARK: DEBUG sample data
 
+    @MainActor
     enum SampleData {
         /// A believable few weeks of play over real library cases: misses at
         /// different ages, some already reviewed, a couple mastered.
