@@ -5,10 +5,14 @@
 //  What the student's faculty assigned, from `my_faculty_assignments`, the
 //  same list the web shows on its home page and at /app/assignments.
 //
-//  Done / Late / Open is the server's answer, worked out from case_history:
-//  played on or before the due day is Done, played after it is Late, not
-//  played is Open. Playing the case (or a case in the topic) on either app is
-//  what marks it; there is no separate "mark done" button on the web either.
+//  Done / Late / Open is the server's answer, worked out from case_history.
+//  Only plays made after the assignment was set count: one on or before the
+//  due day is Done, only later ones is Late, none is Open. Playing the case
+//  (or a case in the topic) on either app is what marks it; there is no
+//  separate "mark done" button on the web either.
+//
+//  An unplayed case assignment is shown as "Assigned case N", never by its
+//  diagnosis (FacultyAssignment.displayTitle): the diagnosis is the answer.
 //
 
 import SwiftUI

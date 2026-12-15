@@ -45,9 +45,23 @@ enum TargetExam: String, CaseIterable, Identifiable, Sendable {
 
 struct FacultyAssignment: Identifiable, Equatable, Sendable {
     enum Kind: String, Sendable { case `case`, topic }
-    /// Worked out by the server from `case_history`: played on or before the
-    /// due day is done, played after it is late, not played yet is open.
+    /// Worked out by the server from `case_history`. Only plays made after
+    /// the assignment was set count: one on or before the due day is done,
+    /// only later ones is late, none is open.
     enum Status: String, Sendable { case done, late, open }
+
+    /// What the player sees as its name. A case assignment never shows its
+    /// diagnosis before the player has played it since it was set (done or
+    /// late), because the diagnosis is the answer. Until then it is
+    /// "Assigned case N", N counting case assignments in the order the server
+    /// returns them. Same rule as the web's `assignmentTitle`
+    /// (components/app/Assignments.tsx) and, once migration 20261215050000 is
+    /// applied, the label `my_faculty_assignments` sends itself.
+    static func displayTitle(kind: Kind, status: Status, serverTitle: String, caseNumber: Int) -> String {
+        if kind == .topic { return serverTitle }
+        if status != .open, !serverTitle.trimmingCharacters(in: .whitespaces).isEmpty { return serverTitle }
+        return "Assigned case \(caseNumber)"
+    }
 
     let id: String
     let kind: Kind
@@ -253,7 +267,7 @@ final class StudyProfileStore {
         }
     }
 
-    private struct AssignmentRow: Decodable, Sendable {
+    struct AssignmentRow: Decodable, Sendable {
         let id: String?
         let kind: String?
         let case_id: String?
@@ -263,25 +277,35 @@ final class StudyProfileStore {
         let status: String?
     }
 
+    /// Same filtering as the web's mapFacultyRows: drop anything malformed.
+    /// Titles go through `FacultyAssignment.displayTitle`, so an unplayed
+    /// case assignment never shows its diagnosis, even from an older server.
+    static func mapAssignments(_ rows: [AssignmentRow]) -> [FacultyAssignment] {
+        var caseNumber = 0
+        return rows.compactMap { row in
+            guard let id = row.id, let title = row.title, let due = row.due_on,
+                  let kind = row.kind.flatMap(FacultyAssignment.Kind.init(rawValue:)),
+                  let status = row.status.flatMap(FacultyAssignment.Status.init(rawValue:))
+            else { return nil }
+            if kind == .case { caseNumber += 1 }
+            let shown = FacultyAssignment.displayTitle(kind: kind, status: status, serverTitle: title, caseNumber: caseNumber)
+            return FacultyAssignment(
+                id: id, kind: kind,
+                caseID: row.case_id.flatMap(UUID.init(uuidString:)),
+                // Only topic assignments use this; a case's must not carry the diagnosis.
+                topic: kind == .topic ? (row.topic ?? title) : "",
+                title: shown, dueOn: due, status: status
+            )
+        }
+    }
+
     private func loadAssignments() async {
         do {
             let rows: [AssignmentRow] = try await supabase
                 .rpc("my_faculty_assignments")
                 .execute()
                 .value
-            // Same filtering as the web's mapFacultyRows: drop anything malformed.
-            assignments = rows.compactMap { row in
-                guard let id = row.id, let title = row.title, let due = row.due_on,
-                      let kind = row.kind.flatMap(FacultyAssignment.Kind.init(rawValue:)),
-                      let status = row.status.flatMap(FacultyAssignment.Status.init(rawValue:))
-                else { return nil }
-                return FacultyAssignment(
-                    id: id, kind: kind,
-                    caseID: row.case_id.flatMap(UUID.init(uuidString:)),
-                    topic: row.topic ?? title,
-                    title: title, dueOn: due, status: status
-                )
-            }
+            assignments = Self.mapAssignments(rows)
         } catch {
             // Keep what was shown; a failed read is not "nothing assigned".
             print("⚠️ assignments load failed: \(error.localizedDescription)")
@@ -457,12 +481,12 @@ final class StudyProfileStore {
         let first = cases.first
         let second = cases.dropFirst().first
         assignments = [
-            FacultyAssignment(id: "s1", kind: .case, caseID: first?.id, topic: first?.diagnosis ?? "Case",
+            FacultyAssignment(id: "s1", kind: .case, caseID: first?.id, topic: "",
                               title: first?.diagnosis ?? "Case", dueOn: day(-3), status: .done),
             FacultyAssignment(id: "s2", kind: .topic, caseID: nil, topic: "Cardiology",
                               title: "Cardiology", dueOn: day(-1), status: .late),
-            FacultyAssignment(id: "s3", kind: .case, caseID: second?.id, topic: second?.diagnosis ?? "Case",
-                              title: second?.diagnosis ?? "Case", dueOn: day(2), status: .open),
+            FacultyAssignment(id: "s3", kind: .case, caseID: second?.id, topic: "",
+                              title: "Assigned case 2", dueOn: day(2), status: .open),
             FacultyAssignment(id: "s4", kind: .topic, caseID: nil, topic: "Renal",
                               title: "Renal", dueOn: day(6), status: .open),
         ]
