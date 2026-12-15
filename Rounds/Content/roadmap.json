@@ -1,0 +1,217 @@
+{
+  "schema": 1,
+  "updated": "2026-12-14",
+  "now": "Dec 2026",
+  "shipped": [
+    {
+      "release": "1.0",
+      "date": "Jan 2026",
+      "platform": "iphone",
+      "items": [
+        {
+          "title": "Daily Case",
+          "detail": "One clinical case a day: five hints, five guesses, one diagnosis.",
+          "symbol": "stethoscope"
+        }
+      ]
+    },
+    {
+      "release": "1.1",
+      "date": "Feb 2026",
+      "platform": "iphone",
+      "items": [
+        {
+          "title": "School leaderboards",
+          "detail": "See how your school ranks against every other.",
+          "symbol": "trophy.fill"
+        },
+        {
+          "title": "Streak freeze",
+          "detail": "Miss one day without losing your streak.",
+          "symbol": "snowflake"
+        },
+        {
+          "title": "Share a case",
+          "detail": "Send a friend the exact case you just played.",
+          "symbol": "square.and.arrow.up"
+        }
+      ]
+    },
+    {
+      "release": "1.2",
+      "date": "Mar 2026",
+      "platform": "iphone",
+      "items": [
+        {
+          "title": "Case History",
+          "detail": "Every case you have played, as a study list.",
+          "symbol": "clock.arrow.circlepath"
+        },
+        {
+          "title": "Activity heatmap",
+          "detail": "A year of study at a glance.",
+          "symbol": "square.grid.3x3.fill"
+        }
+      ]
+    },
+    {
+      "release": "1.4",
+      "date": "Jul 2026",
+      "platform": "iphone",
+      "items": [
+        {
+          "title": "Illness Scripts",
+          "detail": "A full library of illness scripts, free for everyone.",
+          "symbol": "text.book.closed.fill"
+        },
+        {
+          "title": "Weak Spots",
+          "detail": "Your misses grouped by topic, with a study plan.",
+          "symbol": "scope"
+        },
+        {
+          "title": "Connections and DDx",
+          "detail": "Two new daily puzzles beside the case.",
+          "symbol": "square.grid.2x2.fill"
+        },
+        {
+          "title": "Differential Builder",
+          "detail": "Build a differential at the bedside, plus clinical calculators.",
+          "symbol": "list.bullet.clipboard.fill",
+          "fromRoadmap": true
+        },
+        {
+          "title": "Sync across devices",
+          "detail": "One account, the same progress everywhere.",
+          "symbol": "icloud.fill"
+        }
+      ]
+    },
+    {
+      "release": "Web",
+      "date": "Jul 2026",
+      "platform": "web",
+      "items": [
+        {
+          "title": "Rounds on the web",
+          "detail": "Play on any computer with the same account.",
+          "symbol": "globe",
+          "fromRoadmap": true
+        }
+      ]
+    },
+    {
+      "release": "Web",
+      "date": "Oct 2026",
+      "platform": "web",
+      "items": [
+        {
+          "title": "Rapid Fire",
+          "detail": "As many diagnoses as you can in 60 seconds.",
+          "symbol": "bolt.fill"
+        },
+        {
+          "title": "Case debriefs",
+          "detail": "Why you missed it, right after the case.",
+          "symbol": "lightbulb.fill"
+        }
+      ]
+    },
+    {
+      "release": "1.6",
+      "date": "Dec 2026",
+      "platform": "iphone",
+      "items": [
+        {
+          "title": "Training Ground",
+          "detail": "Spaced review of the cases you missed, scheduled for you.",
+          "symbol": "dumbbell.fill",
+          "fromRoadmap": true
+        },
+        {
+          "title": "Question Banks",
+          "detail": "Shelf Prep for six clerkships, plus Step 1 Prep.",
+          "symbol": "list.clipboard.fill",
+          "fromRoadmap": true
+        },
+        {
+          "title": "Rounds Rx",
+          "detail": "Your reasoning profile and what to fix next.",
+          "symbol": "waveform.path.ecg"
+        },
+        {
+          "title": "Rapid Fire on iPhone",
+          "detail": "The 60-second run, now in your pocket.",
+          "symbol": "bolt.fill"
+        },
+        {
+          "title": "Exam tracking",
+          "detail": "Exam countdown, practice scores and a pass estimate.",
+          "symbol": "chart.line.uptrend.xyaxis"
+        },
+        {
+          "title": "Class leaderboards",
+          "detail": "Today and This Week boards, by school and year.",
+          "symbol": "person.3.fill"
+        },
+        {
+          "title": "Faculty assignments",
+          "detail": "Cases your school assigns, right on the Play tab.",
+          "symbol": "checklist"
+        }
+      ]
+    }
+  ],
+  "next": [
+    {
+      "title": "Rounds Hospital",
+      "detail": "Run a ward shift: admit, chart, dose and present at morning report. In beta on the web.",
+      "symbol": "cross.case.fill",
+      "status": "exploring"
+    },
+    {
+      "title": "Clerkship Guides",
+      "detail": "The web's clerkship survival guides, on your phone.",
+      "symbol": "book.closed.fill",
+      "status": "building"
+    },
+    {
+      "title": "Review reminders",
+      "detail": "A nudge when Training Ground cases come due, paced to your exam date.",
+      "symbol": "bell.badge.fill",
+      "status": "exploring"
+    },
+    {
+      "title": "Step 2 CK cases",
+      "detail": "Management cases: the next best step, not just the diagnosis.",
+      "symbol": "2.circle.fill",
+      "status": "exploring",
+      "fromRoadmap": true
+    },
+    {
+      "title": "Home Screen widgets",
+      "detail": "Today's case, your streak and reviews due, at a glance.",
+      "symbol": "apps.iphone",
+      "status": "exploring"
+    },
+    {
+      "title": "Study groups",
+      "detail": "A private board and a weekly challenge for you and your friends.",
+      "symbol": "person.2.fill",
+      "status": "exploring",
+      "fromRoadmap": true
+    },
+    {
+      "title": "Offline question packs",
+      "detail": "Download a clerkship's questions before a shift with no signal.",
+      "symbol": "arrow.down.circle.fill",
+      "status": "exploring"
+    },
+    {
+      "title": "Image cases",
+      "detail": "Cases built around an ECG, an X-ray or a blood smear.",
+      "symbol": "photo.on.rectangle.angled",
+      "status": "exploring"
+    }
+  ]
+}

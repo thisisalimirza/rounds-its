@@ -876,11 +876,10 @@ struct ContentView: View {
             Spacer()
 
             VStack(spacing: 12) {
-                // Roadmap & Early Access - prominently placed at top
-                if !RoadmapEmailManager.shared.hasSignedUp {
-                    RoadmapCard {
-                        showingRoadmap = true
-                    }
+                // Roadmap: what shipped and what's next. Always shown now
+                // that it carries history, not just an email sign-up.
+                RoadmapCard {
+                    showingRoadmap = true
                 }
 
                 if !subscriptionManager.isProUser {

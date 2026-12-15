@@ -7,17 +7,6 @@
 
 import SwiftUI
 
-// MARK: - Roadmap Feature Model
-
-struct RoadmapFeature: Identifiable {
-    let id = UUID()
-    let icon: String
-    let title: String
-    let subtitle: String
-    let timeline: String
-    let color: Color
-}
-
 // MARK: - Main Signup View
 
 struct RoadmapSignupView: View {
@@ -25,97 +14,51 @@ struct RoadmapSignupView: View {
     @State private var email = ""
     @State private var isValidEmail = false
     @State private var isSubmitting = false
-    @State private var hasSubmitted = false
+    // Already signed up: show the thank-you, not the form again.
+    @State private var hasSubmitted = RoadmapEmailManager.shared.hasSignedUp
     @State private var showError = false
-    @State private var animateFeatures = false
     @State private var showingIdeas = false
 
     @FocusState private var emailFieldFocused: Bool
 
-    private let roadmapFeatures: [RoadmapFeature] = [
-        RoadmapFeature(
-            icon: "list.clipboard.fill",
-            title: "Shelf Exam Mode",
-            subtitle: "Clerkship-specific cases: IM, Surgery, Peds, OB/GYN, Psych & FM",
-            timeline: "Coming Soon",
-            color: .blue
-        ),
-        RoadmapFeature(
-            icon: "2.circle.fill",
-            title: "Step 2 CK Cases",
-            subtitle: "Clinical knowledge & management scenarios",
-            timeline: "Q4 2026",
-            color: .indigo
-        ),
-        RoadmapFeature(
-            icon: "globe",
-            title: "Clinic Companion (Web)",
-            subtitle: "Jot notes & build differentials bedside, on any device",
-            timeline: "Q4 2026",
-            color: .green
-        ),
-        RoadmapFeature(
-            icon: "arrow.triangle.2.circlepath",
-            title: "Smart Review",
-            subtitle: "Spaced repetition built from your Weak Spots",
-            timeline: "Early 2027",
-            color: .orange
-        ),
-        RoadmapFeature(
-            icon: "person.2.fill",
-            title: "Study Groups",
-            subtitle: "Compete and review with your class",
-            timeline: "Early 2027",
-            color: .pink
-        )
-    ]
+    @AppStorage(RoadmapContent.seenKey) private var seenUpdated = ""
+    @State private var content = RoadmapContent.current()
+    /// The player scrolled: stop following the timeline's line.
+    @State private var userScrolled = false
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(spacing: 24) {
-                    // MARK: - Hero Section
-                    heroSection
+            ScrollViewReader { proxy in
+                ScrollView {
+                    VStack(spacing: 24) {
+                        // MARK: - Hero Section
+                        heroSection
 
-                    // MARK: - Roadmap Features
-                    VStack(spacing: 12) {
-                        ForEach(Array(roadmapFeatures.enumerated()), id: \.element.id) { index, feature in
-                            RoadmapFeatureRow(feature: feature)
-                                .opacity(animateFeatures ? 1 : 0)
-                                .offset(y: animateFeatures ? 0 : 20)
-                                .animation(
-                                    .spring(response: 0.5, dampingFraction: 0.8)
-                                    .delay(Double(index) * 0.1),
-                                    value: animateFeatures
-                                )
+                        // MARK: - Timeline: shipped, now, next
+                        RoadmapTimelineView(
+                            document: content.document,
+                            onSuggestIdea: { showingIdeas = true },
+                            follow: { id, anchor, duration in
+                                guard !userScrolled else { return }
+                                withAnimation(.easeInOut(duration: duration)) {
+                                    proxy.scrollTo(RoadmapTimelineView.scrollID(id), anchor: anchor)
+                                }
+                            }
+                        )
+                        .padding(.horizontal, 20)
+
+                        // MARK: - Email Signup Section
+                        if !hasSubmitted {
+                            emailSignupSection
+                        } else {
+                            successSection
                         }
-                    }
-                    .padding(.horizontal, 20)
 
-                    // Community board link — vote on what ships next
-                    Button {
-                        showingIdeas = true
-                    } label: {
-                        HStack(spacing: 6) {
-                            Image(systemName: "hand.thumbsup.fill")
-                            Text("Have an idea? Suggest & vote on features")
-                            Image(systemName: "arrow.right")
-                        }
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(.blue)
+                        Spacer(minLength: 40)
                     }
-                    .padding(.horizontal, 20)
-
-                    // MARK: - Email Signup Section
-                    if !hasSubmitted {
-                        emailSignupSection
-                    } else {
-                        successSection
-                    }
-
-                    Spacer(minLength: 40)
+                    .padding(.top, 8)
                 }
-                .padding(.top, 20)
+                .modifier(StopFollowingOnScroll(userScrolled: $userScrolled))
             }
             .background(
                 LinearGradient(
@@ -139,10 +82,11 @@ struct RoadmapSignupView: View {
                 }
             }
             .onAppear {
-                withAnimation {
-                    animateFeatures = true
-                }
-                AnalyticsManager.shared.track("roadmap_viewed")
+                seenUpdated = content.document.updated
+                AnalyticsManager.shared.track("roadmap_viewed", properties: [
+                    "source": content.source.rawValue,
+                    "updated": content.document.updated
+                ])
             }
             .sheet(isPresented: $showingIdeas) {
                 FeedbackView(initialTab: .ideas)
@@ -153,38 +97,29 @@ struct RoadmapSignupView: View {
     // MARK: - Hero Section
 
     private var heroSection: some View {
-        VStack(spacing: 16) {
-            // Animated icon
-            ZStack {
-                Circle()
-                    .fill(
-                        LinearGradient(
-                            colors: [.blue.opacity(0.2), .purple.opacity(0.2)],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        )
+        HStack(spacing: 14) {
+            Image(systemName: "map.fill")
+                .font(.system(size: 22))
+                .foregroundStyle(
+                    LinearGradient(colors: [.blue, .purple], startPoint: .topLeading, endPoint: .bottomTrailing)
+                )
+                .frame(width: 48, height: 48)
+                .background(
+                    Circle().fill(
+                        LinearGradient(colors: [.blue.opacity(0.2), .purple.opacity(0.2)],
+                                       startPoint: .topLeading, endPoint: .bottomTrailing)
                     )
-                    .frame(width: 80, height: 80)
+                )
+                .accessibilityHidden(true)
 
-                Image(systemName: "map.fill")
-                    .font(.system(size: 36))
-                    .foregroundStyle(
-                        LinearGradient(
-                            colors: [.blue, .purple],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        )
-                    )
-            }
-
-            VStack(spacing: 8) {
-                Text("Rounds is Growing")
-                    .font(.system(size: 28, weight: .bold, design: .rounded))
-
-                Text("Get early access to new features")
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Built in the open")
+                    .font(.system(size: 26, weight: .bold, design: .rounded))
+                Text("What we've shipped, and what's next")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
             }
+            Spacer(minLength: 0)
         }
         .padding(.horizontal, 20)
     }
@@ -353,53 +288,21 @@ struct RoadmapSignupView: View {
     }
 }
 
-// MARK: - Roadmap Feature Row
+// MARK: - Scroll follow
 
-struct RoadmapFeatureRow: View {
-    let feature: RoadmapFeature
+/// Marks the player's first scroll so the timeline stops moving the page.
+/// Before iOS 18 there's no scroll phase to read, so the page never follows.
+private struct StopFollowingOnScroll: ViewModifier {
+    @Binding var userScrolled: Bool
 
-    var body: some View {
-        HStack(spacing: 14) {
-            // Icon
-            ZStack {
-                RoundedRectangle(cornerRadius: 12)
-                    .fill(feature.color.opacity(0.15))
-                    .frame(width: 48, height: 48)
-
-                Image(systemName: feature.icon)
-                    .font(.system(size: 20, weight: .semibold))
-                    .foregroundStyle(feature.color)
+    func body(content: Content) -> some View {
+        if #available(iOS 18.0, *) {
+            content.onScrollPhaseChange { _, phase in
+                if phase == .interacting { userScrolled = true }
             }
-
-            // Content
-            VStack(alignment: .leading, spacing: 3) {
-                Text(feature.title)
-                    .font(.system(size: 16, weight: .semibold))
-
-                Text(feature.subtitle)
-                    .font(.system(size: 13))
-                    .foregroundStyle(.secondary)
-            }
-
-            Spacer()
-
-            // Timeline badge
-            Text(feature.timeline)
-                .font(.system(size: 11, weight: .medium))
-                .foregroundStyle(feature.color)
-                .padding(.horizontal, 10)
-                .padding(.vertical, 5)
-                .background(
-                    Capsule()
-                        .fill(feature.color.opacity(0.1))
-                )
+        } else {
+            content.onAppear { userScrolled = true }
         }
-        .padding(14)
-        .background(
-            RoundedRectangle(cornerRadius: 14)
-                .fill(Color(.systemBackground))
-                .shadow(color: feature.color.opacity(0.08), radius: 8, y: 2)
-        )
     }
 }
 
@@ -408,6 +311,12 @@ struct RoadmapFeatureRow: View {
 struct RoadmapCard: View {
     let action: () -> Void
     @State private var isPulsing = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @AppStorage(RoadmapContent.seenKey) private var seenUpdated = ""
+    private let document = RoadmapContent.current().document
+
+    /// The roadmap changed since the player last opened it.
+    private var isUpdated: Bool { !document.updated.isEmpty && document.updated != seenUpdated }
 
     var body: some View {
         Button(action: action) {
@@ -423,7 +332,7 @@ struct RoadmapCard: View {
                             )
                         )
                         .frame(width: 44, height: 44)
-                        .scaleEffect(isPulsing ? 1.05 : 1.0)
+                        .scaleEffect(isPulsing && isUpdated ? 1.05 : 1.0)
 
                     Image(systemName: "map.fill")
                         .font(.system(size: 18))
@@ -441,23 +350,24 @@ struct RoadmapCard: View {
                         Text("What's Coming")
                             .font(.system(size: 16, weight: .semibold))
 
-                        // "New" badge
-                        Text("NEW")
-                            .font(.system(size: 9, weight: .bold))
-                            .foregroundStyle(.white)
-                            .padding(.horizontal, 6)
-                            .padding(.vertical, 2)
-                            .background(
-                                LinearGradient(
-                                    colors: [.blue, .purple],
-                                    startPoint: .leading,
-                                    endPoint: .trailing
+                        if isUpdated {
+                            Text("UPDATED")
+                                .font(.system(size: 9, weight: .bold))
+                                .foregroundStyle(.white)
+                                .padding(.horizontal, 6)
+                                .padding(.vertical, 2)
+                                .background(
+                                    LinearGradient(
+                                        colors: [.blue, .purple],
+                                        startPoint: .leading,
+                                        endPoint: .trailing
+                                    )
                                 )
-                            )
-                            .cornerRadius(4)
+                                .cornerRadius(4)
+                        }
                     }
 
-                    Text("Shelf exams, Step 2, web companion & more")
+                    Text("\(document.shippedCount) shipped · \(document.next.count) on the way")
                         .font(.system(size: 12))
                         .foregroundStyle(.secondary)
                 }
@@ -488,6 +398,7 @@ struct RoadmapCard: View {
         }
         .buttonStyle(.plain)
         .onAppear {
+            guard isUpdated, !reduceMotion else { return }
             withAnimation(.easeInOut(duration: 1.5).repeatForever(autoreverses: true)) {
                 isPulsing = true
             }
