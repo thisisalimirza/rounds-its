@@ -642,28 +642,34 @@ struct CategoryCasesView: View {
             .sorted { $0.cases.count > $1.cases.count }
     }
 
+    @ViewBuilder
+    private func caseRow(_ item: (offset: Int, element: MedicalCase)) -> some View {
+        let medicalCase = item.element
+        let isCompleted = isCaseCompleted(medicalCase)
+        let historyItem = historyEntry(medicalCase)
+
+        Button {
+            handleCaseSelection(medicalCase)
+        } label: {
+            CompactCaseRow(
+                medicalCase: medicalCase,
+                caseNumber: item.offset + 1,
+                isLocked: !subscriptionManager.isProUser,
+                isCompleted: isCompleted,
+                wasCorrect: historyItem?.wasCorrect
+            )
+        }
+        .disabled(isCompleted)
+    }
+
     var body: some View {
         List {
             ForEach(groupedCases, id: \.subcategory) { group in
                 Section {
                     // Use index as part of ID to avoid duplicates
-                    ForEach(Array(group.cases.enumerated()), id: \.offset) { index, medicalCase in
-                        let isCompleted = isCaseCompleted(medicalCase)
-                        let historyItem = historyEntry(medicalCase)
-
-                        Button {
-                            handleCaseSelection(medicalCase)
-                        } label: {
-                            CompactCaseRow(
-                                medicalCase: medicalCase,
-                                caseNumber: index + 1,
-                                isLocked: !subscriptionManager.isProUser,
-                                isCompleted: isCompleted,
-                                wasCorrect: historyItem?.wasCorrect
-                            )
-                        }
-                        .disabled(isCompleted)
-                    }
+                    // Row passed as a function reference: a multi-statement closure here
+                    // trips Charts' ForEach overload (ChartContentBuilder) on Xcode 16.4.
+                    ForEach(Array(group.cases.enumerated()), id: \.offset, content: caseRow)
                 } header: {
                     if groupedCases.count > 1 {
                         HStack {
