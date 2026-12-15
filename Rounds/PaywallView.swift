@@ -405,7 +405,7 @@ struct CustomRoundsPaywallView: View {
             if subscriptionManager.hasProAccess() {
                 showingSuccess = true
             } else {
-                errorMessage = "No previous purchases found. If you redeemed a promo code, make sure it was applied in the App Store and try again."
+                errorMessage = "We couldn't find a purchase on this Apple ID. If you bought on getrounds.app, sign in with that email. If you bought on another device, make sure you're signed in to the same Apple ID."
                 showingError = true
             }
         } catch {

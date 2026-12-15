@@ -35,6 +35,8 @@ struct AccountView: View {
     @State private var copiedID = false
     @State private var showingPaywall = false
     @State private var isRestoring = false
+    @State private var restoreAlertTitle: String?
+    @State private var restoreAlertMessage = ""
     @State private var confirmingDelete = false
     @State private var isDeleting = false
     @State private var deleteError: String?
@@ -65,6 +67,12 @@ struct AccountView: View {
                 Button("OK", role: .cancel) {}
             } message: {
                 Text(deleteError ?? "")
+            }
+            .alert(restoreAlertTitle ?? "", isPresented: Binding(
+                get: { restoreAlertTitle != nil }, set: { if !$0 { restoreAlertTitle = nil } })) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text(restoreAlertMessage)
             }
             .navigationTitle("Account")
             .navigationBarTitleDisplayMode(.inline)
@@ -250,10 +258,34 @@ struct AccountView: View {
         }
     }
 
+    /// Same flow as `SubscriptionSettingsView.restorePurchases()`: restore, then
+    /// `syncPurchases()` if still not Pro (it catches Apple promo/offer code
+    /// redemptions that restore misses), then tell the player how it went.
     private func restore() async {
         isRestoring = true
         defer { isRestoring = false }
-        _ = try? await subscription.restorePurchases()
+
+        do {
+            _ = try await subscription.restorePurchases()
+
+            if !subscription.hasProAccess() {
+                _ = try await subscription.syncPurchases()
+            }
+
+            if subscription.hasProAccess() {
+                restoreAlertMessage = "Rounds Pro is active on this device."
+                restoreAlertTitle = "Pro restored"
+            } else {
+                showRestoreNotFound()
+            }
+        } catch {
+            showRestoreNotFound()
+        }
+    }
+
+    private func showRestoreNotFound() {
+        restoreAlertMessage = "We couldn't find a purchase on this Apple ID. If you bought on getrounds.app, sign in with that email. If you bought on another device, make sure you're signed in to the same Apple ID."
+        restoreAlertTitle = "Couldn't restore purchases"
     }
 
     // MARK: - Invite
