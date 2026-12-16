@@ -318,8 +318,16 @@ struct AccountView: View {
             lines.append(InviteCopy.FriendLine(text: deadline, isDeadline: true))
         }
         if let outcome {
-            let shown = outcome.message(invitesOpenToAll: invitesOpen || pendingOutcome)
+            let shown = outcome.message(
+                invitesOpenToAll: invitesOpen || pendingOutcome,
+                qualifyBy: account.inviteState?.friendInvite?.qualifyBy ?? account.acceptedQualifyBy
+            )
             lines.removeAll { $0.text == shown }
+        }
+        // The redeem result uses the clock sentence. Keep the deadline line
+        // under it, and don't also print the shorter accepted sentence.
+        if pendingOutcome {
+            lines.removeAll { $0.text == InviteCopy.pendingMessage }
         }
         return lines
     }
@@ -457,7 +465,10 @@ struct AccountView: View {
             .disabled(isRedeeming || codeEntry.trimmingCharacters(in: .whitespaces).isEmpty)
 
             if let outcome {
-                Text(outcome.message(invitesOpenToAll: invitesOpen || outcome == .pending))
+                Text(outcome.message(
+                    invitesOpenToAll: invitesOpen || outcome == .pending,
+                    qualifyBy: account.inviteState?.friendInvite?.qualifyBy ?? account.acceptedQualifyBy
+                ))
                     .font(.callout)
                     .foregroundStyle(outcome.succeeded ? .green : .red)
             }

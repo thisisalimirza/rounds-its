@@ -356,11 +356,11 @@ final class AccountManager {
             }
         }
 
-        /// `invitesOpenToAll` only changes `inviter_not_pro`. Unknown or off
-        /// keeps the sentence this screen has always shown.
-        func message(invitesOpenToAll: Bool = false) -> String {
+        /// `invitesOpenToAll` only changes `inviter_not_pro`. `qualifyBy` fills
+        /// the date in the pending clock sentence.
+        func message(invitesOpenToAll: Bool = false, qualifyBy: String? = nil, timeZone: TimeZone = .current) -> String {
             switch self {
-            case .granted:        return "🎉 Rounds Pro unlocked!"
+            case .granted:        return InviteCopy.immediateGrantMessage
             case .alreadyPro:     return InviteCopy.legacyAlreadyPro
             case .invalidCode:    return InviteCopy.legacyInvalidCode
             case .ownCode:        return InviteCopy.legacyOwnCode
@@ -371,7 +371,7 @@ final class AccountManager {
             case .codeExpired:    return "That code has expired."
             case .codeNotStarted: return "That code isn't active yet."
             case .inviterNotPro:  return InviteCopy.inviterNotProMessage(invitesOpenToAll: invitesOpenToAll)
-            case .pending:        return InviteCopy.pendingMessage
+            case .pending:        return InviteCopy.pendingClockMessage(qualifyBy: qualifyBy, timeZone: timeZone)
             case .tooOldAccount:  return InviteCopy.tooOldAccountMessage
             case .botFiltered:    return InviteCopy.inactiveInviteMessage
             case .missingCode:    return "Please enter a code."
@@ -1027,12 +1027,12 @@ final class AccountManager {
 
     // MARK: - Sharing
 
-    /// Text to share when inviting friends. Leads with the App Store link so a
-    /// friend who doesn't have Rounds yet can install it first, then redeem the
-    /// code — the old deep link did nothing without the app installed.
+    /// Text to share when inviting friends. Same cleared text whether invites
+    /// are open or still Pro-only. Leads with the App Store link so a friend
+    /// who doesn't have Rounds yet can install it, then redeem the code.
     var inviteShareText: String? {
         guard let code = referralCode else { return nil }
-        return InviteCopy.shareText(code: code, invitesOpenToAll: inviteState?.invitesOpenToAll == true)
+        return InviteCopy.shareText(code: code)
     }
 
     // MARK: - Nonce helpers (Sign in with Apple)

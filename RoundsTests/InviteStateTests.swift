@@ -3,7 +3,8 @@
 //  RoundsTests
 //
 //  Open invites stay behind my-status's `invite` object. Missing, or the
-//  switch off, keeps today's Pro-only section and today's share text.
+//  switch off, keeps today's Pro-only section. The share sheet is the
+//  cleared text on both switch states.
 //
 
 import Testing
@@ -17,10 +18,12 @@ struct InviteStateTests {
 
     // MARK: - Section
 
-    @Test func missingInviteFollowsProAndKeepsTodaysShareText() {
+    @Test func missingInviteFollowsProAndUsesTheClearedShareText() {
         #expect(InviteCopy.sectionVisibility(invite: nil, hasProAccess: true) == .code)
         #expect(InviteCopy.sectionVisibility(invite: nil, hasProAccess: false) == .upsell)
-        #expect(InviteCopy.shareText(code: "ABCD", invitesOpenToAll: false) == legacyShare("ABCD"))
+        #expect(InviteCopy.shareText(code: "ABCD") == clearedShare("ABCD"))
+        #expect(!InviteCopy.shareText(code: "ABCD").contains("🎉"))
+        #expect(!InviteCopy.shareText(code: "ABCD").contains("—"))
         #expect(InviteCopy.sectionTitle(invitesOpenToAll: false) == "Invite friends")
         #expect(InviteCopy.sectionFooter(invitesOpenToAll: false, maxReferrals: 3) == "Share your code with up to 3 friends. Each one unlocks Rounds Pro free.")
     }
@@ -29,7 +32,7 @@ struct InviteStateTests {
         let invite = InviteState(invitesOpenToAll: false, completedCases: 4, canInvite: true)
         #expect(InviteCopy.sectionVisibility(invite: invite, hasProAccess: true) == .code)
         #expect(InviteCopy.sectionVisibility(invite: invite, hasProAccess: false) == .upsell)
-        #expect(InviteCopy.shareText(code: "ABCD", invitesOpenToAll: false) == legacyShare("ABCD"))
+        #expect(InviteCopy.shareText(code: "ABCD") == clearedShare("ABCD"))
     }
 
     @Test func switchOnShowsTheSectionForAFreePlayerWithOneCase() {
@@ -130,7 +133,10 @@ struct InviteStateTests {
     }
 
     @Test func messagesMatchTheClearedStrings() {
-        #expect(AccountManager.RedeemOutcome.pending.message() == "Code accepted. Finish 3 cases on 2 different days to unlock 7 days of Rounds Pro for you and the friend who invited you.")
+        #expect(AccountManager.RedeemOutcome.granted.message() == "Code applied. Rounds Pro is on this account.")
+        #expect(!AccountManager.RedeemOutcome.granted.message().contains("🎉"))
+        let qualifyBy = "2026-01-02T17:00:00+00:00"
+        #expect(AccountManager.RedeemOutcome.pending.message(qualifyBy: qualifyBy, timeZone: utc) == "Code applied. Finish 3 cases in the app on 2 different days by January 2, and you and the friend who invited you each get 7 days of Rounds Pro.")
         #expect(AccountManager.RedeemOutcome.tooOldAccount.message() == "Invite codes can be redeemed within 3 days of creating an account.")
         #expect(AccountManager.RedeemOutcome.botFiltered.message() == "That invite code isn't active right now.")
         #expect(AccountManager.RedeemOutcome.inviterNotPro.message(invitesOpenToAll: false) == "That invite code isn't active. The person who shared it needs Rounds Pro for their invites to work.")
@@ -145,15 +151,8 @@ struct InviteStateTests {
         let code = "ABCD2345"
         #expect(InviteCopy.openSettingsLine == "Invite up to 3 friends. Once a friend finishes 3 cases in the Rounds app on 2 different days within 14 days of joining, you both get 7 days of Rounds Pro.")
         #expect(InviteCopy.openShareBody == "Send your code to a friend. Once they finish 3 cases in the Rounds app on 2 different days, you each get 7 days of Rounds Pro.")
-        #expect(InviteCopy.shareText(code: code, invitesOpenToAll: true) == """
-        Join me on Rounds, the daily medical case game for med students.
-
-        1. Download the app: \(AppLinks.appStoreURL)
-        2. Open Rounds, go to Account, then Redeem, and enter my code: \(code)
-
-        Send your code to a friend. Once they finish 3 cases in the Rounds app on 2 different days, you each get 7 days of Rounds Pro.
-        """)
-        #expect(InviteCopy.shareText(code: code, invitesOpenToAll: false) == legacyShare(code))
+        #expect(InviteCopy.shareText(code: code) == clearedShare(code))
+        #expect(InviteCopy.shareText(code: code).hasSuffix(InviteCopy.openShareBody))
     }
 
     // MARK: - Friend
@@ -226,14 +225,14 @@ struct InviteStateTests {
         #expect(!didExpire.earnFriend)
     }
 
-    private func legacyShare(_ code: String) -> String {
+    private func clearedShare(_ code: String) -> String {
         """
-        Join me on Rounds — the daily medical case game for med students.
+        Join me on Rounds, the daily medical case game for med students.
 
         1. Download the app: \(AppLinks.appStoreURL)
-        2. Open Rounds → Account → Redeem, and enter my code: \(code)
+        2. Open Rounds, go to Account, then Redeem, and enter my code: \(code)
 
-        That unlocks Rounds Pro for you, free. 🎉
+        Send your code to a friend. Once they finish 3 cases in the Rounds app on 2 different days, you each get 7 days of Rounds Pro.
         """
     }
 }

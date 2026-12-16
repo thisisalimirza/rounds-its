@@ -162,6 +162,9 @@ nonisolated enum InviteCopy {
     static let legacySectionTitle = "Invite friends"
 
     static let pendingMessage = "Code accepted. Finish 3 cases on 2 different days to unlock 7 days of Rounds Pro for you and the friend who invited you."
+
+    /// Immediate grant: campaign, master, or a referral while invites are still Pro-only.
+    static let immediateGrantMessage = "Code applied. Rounds Pro is on this account."
     static let tooOldAccountMessage = "Invite codes can be redeemed within 3 days of creating an account."
     static let inactiveInviteMessage = "That invite code isn't active right now."
     static let legacyInviterNotProMessage = "That invite code isn't active. The person who shared it needs Rounds Pro for their invites to work."
@@ -200,25 +203,25 @@ nonisolated enum InviteCopy {
         return hasProAccess ? .code : .upsell
     }
 
-    static func shareText(code: String, invitesOpenToAll: Bool) -> String {
-        if invitesOpenToAll {
-            return """
-            Join me on Rounds, the daily medical case game for med students.
-
-            1. Download the app: \(AppLinks.appStoreURL)
-            2. Open Rounds, go to Account, then Redeem, and enter my code: \(code)
-
-            \(openShareBody)
-            """
-        }
-        return """
-        Join me on Rounds — the daily medical case game for med students.
+    /// The share sheet on both switch states. The em dash and the emoji are retired.
+    static func shareText(code: String) -> String {
+        """
+        Join me on Rounds, the daily medical case game for med students.
 
         1. Download the app: \(AppLinks.appStoreURL)
-        2. Open Rounds → Account → Redeem, and enter my code: \(code)
+        2. Open Rounds, go to Account, then Redeem, and enter my code: \(code)
 
-        That unlocks Rounds Pro for you, free. 🎉
+        \(openShareBody)
         """
+    }
+
+    /// Redeem result when the code starts the 3-case clock instead of granting Pro.
+    static func pendingClockMessage(qualifyBy: String?, timeZone: TimeZone = .current) -> String {
+        let day = monthDay(from: qualifyBy, timeZone: timeZone) ?? ""
+        if day.isEmpty {
+            return "Code applied. Finish 3 cases in the app on 2 different days, and you and the friend who invited you each get 7 days of Rounds Pro."
+        }
+        return "Code applied. Finish 3 cases in the app on 2 different days by \(day), and you and the friend who invited you each get 7 days of Rounds Pro."
     }
 
     struct FriendLine: Equatable, Sendable {
@@ -251,16 +254,21 @@ nonisolated enum InviteCopy {
         }
     }
 
-    /// `You have until January 2 to finish in the app.` The pending sentence
-    /// does not already say "in the app", so the deadline line does.
+    /// `You have until January 2 to finish in the app.` Same sentence on the
+    /// redeem result and on the pending friend row.
     static func finishByLine(qualifyBy: String?, timeZone: TimeZone = .current) -> String? {
+        guard let day = monthDay(from: qualifyBy, timeZone: timeZone) else { return nil }
+        return "You have until \(day) to finish in the app."
+    }
+
+    static func monthDay(from qualifyBy: String?, timeZone: TimeZone = .current) -> String? {
         guard let qualifyBy, let date = qualifyDate(from: qualifyBy) else { return nil }
         let formatter = DateFormatter()
         formatter.calendar = Calendar(identifier: .gregorian)
         formatter.locale = Locale(identifier: "en_US")
         formatter.timeZone = timeZone
         formatter.dateFormat = "MMMM d"
-        return "You have until \(formatter.string(from: date)) to finish in the app."
+        return formatter.string(from: date)
     }
 
     static func qualifyDate(from raw: String) -> Date? {
