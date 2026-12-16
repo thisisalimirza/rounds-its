@@ -346,173 +346,597 @@ class AnalyticsManager {
     }
 }
 
-// MARK: - App Store Review Manager
+// MARK: - App Store Review Rules
 
-class AppStoreReviewManager {
-    static let shared = AppStoreReviewManager()
+/// Decision rules for the App Store review prompt. Pure: a clock, stored
+/// dates, and counters. No UIKit and no waiting, so tests can call these
+/// directly.
+enum ReviewPromptRules {
+    static let streakMilestones: Set<Int> = [7, 14, 21, 30, 50, 100]
+    static let minimumCompletedCases = 5
+    static let cooldownDays = 60
+    static let windowDays = 365
+    static let maxPromptsInWindow = 3
+    /// Wait this long after a trigger before the first chance to ask.
+    static let initialDelay: TimeInterval = 2
+    /// How often to look again while a sheet or the achievement toast is up.
+    static let retryInterval: TimeInterval = 1
+    /// Extra time, after the initial delay, to wait for that UI to go away.
+    static let retryWindow: TimeInterval = 6
 
-    @UserDefaultsWrapper(key: "gamesCompletedCount", defaultValue: 0)
-    private var gamesCompleted: Int
+    static let resultScreen = "result_screen"
+    static let differentialBuilder = "differential_builder"
 
-    @UserDefaultsWrapper(key: "gamesWonCount", defaultValue: 0)
-    private var gamesWon: Int
+    static func days(from date: Date, to now: Date, calendar: Calendar = .current) -> Int {
+        calendar.dateComponents([.day], from: date, to: now).day ?? 0
+    }
 
-    @UserDefaultsWrapper(key: "perfectScoresCount", defaultValue: 0)
-    private var perfectScores: Int
+    /// A request counts when it falls on one of the last 365 calendar days,
+    /// including a request made 365 days ago. 366 days ago does not count.
+    static func isInRollingWindow(_ date: Date, now: Date, calendar: Calendar = .current) -> Bool {
+        let age = days(from: date, to: now, calendar: calendar)
+        return age >= 0 && age <= windowDays
+    }
 
-    @UserDefaultsWrapper(key: "differentialsBuiltCount", defaultValue: 0)
-    private var differentialsBuilt: Int
-
-    @UserDefaultsWrapper(key: "hasRequestedReview", defaultValue: false)
-    private var hasRequestedReview: Bool
-
-    @UserDefaultsWrapper(key: "lastReviewRequestDate", defaultValue: nil)
-    private var lastReviewRequestDate: Date?
-
-    @UserDefaultsWrapper(key: "reviewPromptsThisYear", defaultValue: 0)
-    private var reviewPromptsThisYear: Int
-
-    @UserDefaultsWrapper(key: "lastReviewPromptYear", defaultValue: 0)
-    private var lastReviewPromptYear: Int
-
-    // Streak milestones that should trigger review consideration
-    private let streakMilestones: Set<Int> = [7, 14, 21, 30, 50, 100]
-
-    private init() {
-        // Reset yearly counter if new year
-        let currentYear = Calendar.current.component(.year, from: Date())
-        if lastReviewPromptYear != currentYear {
-            reviewPromptsThisYear = 0
-            lastReviewPromptYear = currentYear
+    static func promptsInLast365Days(_ dates: [Date], now: Date, calendar: Calendar = .current) -> Int {
+        dates.reduce(into: 0) { count, date in
+            if isInRollingWindow(date, now: now, calendar: calendar) {
+                count += 1
+            }
         }
     }
 
-    /// Call this after each game completion with detailed info
-    @MainActor
-    func gameCompleted(won: Bool, hintsUsed: Int = 5, isFirstWin: Bool = false) {
+    /// Why an ask is blocked, or nil when the limits allow it.
+    /// The 365-day cap is checked before the 60-day cooldown, and both before
+    /// the completed-case minimum.
+    static func blockingSkip(
+        gamesCompleted: Int,
+        requestDates: [Date],
+        now: Date,
+        calendar: Calendar = .current
+    ) -> String? {
+        if promptsInLast365Days(requestDates, now: now, calendar: calendar) >= maxPromptsInWindow {
+            return "limit_365_days"
+        }
+        if let latest = requestDates.max(),
+           days(from: latest, to: now, calendar: calendar) < cooldownDays {
+            return "cooldown"
+        }
+        if gamesCompleted < minimumCompletedCases {
+            return "too_few_cases"
+        }
+        return nil
+    }
+
+    /// One-time seed for `reviewRequestDates` from the old yearly counter.
+    /// Repeating the last request date is deliberate: it never lets someone
+    /// be asked more often than the old counter allowed.
+    static func migratedRequestDates(
+        lastReviewRequestDate: Date?,
+        reviewPromptsThisYear: Int,
+        lastReviewPromptYear: Int,
+        now: Date,
+        calendar: Calendar = .current
+    ) -> [Date] {
+        guard let last = lastReviewRequestDate,
+              isInRollingWindow(last, now: now, calendar: calendar) else {
+            return []
+        }
+        let requestYear = calendar.component(.year, from: last)
+        if reviewPromptsThisYear > 0 && lastReviewPromptYear == requestYear {
+            return Array(repeating: last, count: min(reviewPromptsThisYear, 3))
+        }
+        // Count is 0, or it belongs to a different year (the January reset
+        // already ran). One copy of the last request still counts.
+        return [last]
+    }
+}
+
+protocol ReviewClock: AnyObject {
+    var now: Date { get }
+}
+
+final class SystemReviewClock: ReviewClock {
+    var now: Date { Date() }
+}
+
+protocol ReviewPromptScheduling: AnyObject {
+    @discardableResult
+    func schedule(after delay: TimeInterval, _ work: @escaping () -> Void) -> UUID
+    func cancel(_ id: UUID)
+}
+
+/// Production scheduler. A cancelled id never runs its work.
+final class MainQueueReviewScheduler: ReviewPromptScheduling {
+    private var pending: Set<UUID> = []
+
+    @discardableResult
+    func schedule(after delay: TimeInterval, _ work: @escaping () -> Void) -> UUID {
+        let id = UUID()
+        pending.insert(id)
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
+            guard let self, self.pending.remove(id) != nil else { return }
+            work()
+        }
+        return id
+    }
+
+    func cancel(_ id: UUID) {
+        pending.remove(id)
+    }
+}
+
+// MARK: - App Store Review Manager
+
+/// Asks Apple to show the system review sheet. Nothing here grants a reward.
+/// Apple still decides whether the sheet appears.
+final class AppStoreReviewManager {
+    static let shared = AppStoreReviewManager(
+        defaults: .standard,
+        clock: SystemReviewClock(),
+        scheduler: MainQueueReviewScheduler(),
+        isSomethingPresented: { AppStoreReviewManager.foregroundHasPresentedController() },
+        performReviewRequest: { AppStoreReviewManager.askApple() },
+        track: { event, properties in
+            AnalyticsManager.shared.track(event, properties: properties)
+        }
+    )
+
+    /// GameView sets this from `showingAchievementUnlock`. The achievement
+    /// toast is an overlay, so it never shows up as a presented controller.
+    var isScreenBusy: () -> Bool = { false }
+
+    private let defaults: UserDefaults
+    private let clock: ReviewClock
+    private let scheduler: ReviewPromptScheduling
+    private let isSomethingPresented: () -> Bool
+    private let performReviewRequest: () -> Bool
+    private let track: (String, [String: Any]) -> Void
+    private var scheduled: [ScheduledAsk] = []
+
+    private struct Trigger {
+        var reason: String
+        var result: String
+        var afterLoss: Bool
+        var context: String
+        var streak: Int
+        /// A streak milestone kept in `pendingStreakReviewMilestone` until the
+        /// ask is made, or until a limit that would also block the next try.
+        var holdsStreakMilestone: Bool
+    }
+
+    private final class ScheduledAsk {
+        let id = UUID()
+        let trigger: Trigger
+        let triggeredAt: Date
+        var timerID: UUID?
+
+        init(trigger: Trigger, triggeredAt: Date) {
+            self.trigger = trigger
+            self.triggeredAt = triggeredAt
+        }
+    }
+
+    private enum Key {
+        static let gamesCompleted = "gamesCompletedCount"
+        static let gamesWon = "gamesWonCount"
+        static let perfectScores = "perfectScoresCount"
+        static let differentialsBuilt = "differentialsBuiltCount"
+        static let hasRequestedReview = "hasRequestedReview"
+        static let lastReviewRequestDate = "lastReviewRequestDate"
+        static let reviewPromptsThisYear = "reviewPromptsThisYear"
+        static let lastReviewPromptYear = "lastReviewPromptYear"
+        static let reviewRequestDates = "reviewRequestDates"
+        static let reviewRequestDatesMigrated = "reviewRequestDatesMigrated"
+        static let pendingStreak = "pendingStreakReviewMilestone"
+        /// True when the pending milestone was reached on a loss. A sheet or
+        /// a left screen keeps this with the milestone so the retry on the
+        /// next win still reports `after_loss`.
+        static let pendingStreakAfterLoss = "pendingStreakReviewAfterLoss"
+    }
+
+    init(
+        defaults: UserDefaults,
+        clock: ReviewClock,
+        scheduler: ReviewPromptScheduling,
+        isSomethingPresented: @escaping () -> Bool,
+        performReviewRequest: @escaping () -> Bool,
+        track: @escaping (String, [String: Any]) -> Void
+    ) {
+        self.defaults = defaults
+        self.clock = clock
+        self.scheduler = scheduler
+        self.isSomethingPresented = isSomethingPresented
+        self.performReviewRequest = performReviewRequest
+        self.track = track
+        migrateRequestDatesIfNeeded()
+    }
+
+    /// Milestone stored on a lost streak day. 0 means none.
+    var pendingStreakReviewMilestone: Int {
+        defaults.integer(forKey: Key.pendingStreak)
+    }
+
+    /// Request dates currently stored, including ones that have aged out of
+    /// the rolling window. Tests read this; the limit uses the windowed count.
+    var storedReviewRequestDates: [Date] {
+        reviewRequestDates
+    }
+
+    /// Call this after each recorded case (practice and reviews never call it).
+    /// `isFirstWin` is accepted so existing callers still compile. That ask
+    /// was removed: it never fired in 90 days of PostHog data.
+    func gameCompleted(won: Bool, hintsUsed: Int = 5, isFirstWin: Bool = false, streak: Int = 0) {
+        _ = isFirstWin
         gamesCompleted += 1
 
         guard won else { return }
         gamesWon += 1
 
-        // Track perfect scores (1-hint diagnosis)
+        // One higher-priority ask is enough to schedule. A second trigger in
+        // the same completion still gets its own timer when this one does not
+        // schedule; the fire-time limit check stops both from asking.
+        var scheduledHigher = false
+
         if hintsUsed == 1 {
             perfectScores += 1
-            // Perfect score is a peak happiness moment!
-            if shouldRequestReview(reason: "perfect_score") {
-                requestReview(reason: "perfect_score")
-                return
-            }
+            scheduledHigher = consider(Trigger(
+                reason: "perfect_score",
+                result: "won",
+                afterLoss: false,
+                context: ReviewPromptRules.resultScreen,
+                streak: streak,
+                holdsStreakMilestone: false
+            ))
         }
 
-        // First ever win is special
-        if isFirstWin || gamesWon == 1 {
-            if shouldRequestReview(reason: "first_win") {
-                requestReview(reason: "first_win")
-                return
-            }
+        if !scheduledHigher && gamesWon == 5 {
+            consider(Trigger(
+                reason: "five_wins",
+                result: "won",
+                afterLoss: false,
+                context: ReviewPromptRules.resultScreen,
+                streak: streak,
+                holdsStreakMilestone: false
+            ))
         }
 
-        // After 5 wins, user is engaged
-        if gamesWon == 5 {
-            if shouldRequestReview(reason: "five_wins") {
-                requestReview(reason: "five_wins")
-                return
-            }
-        }
-    }
-
-    /// Call this when user achieves a streak milestone
-    @MainActor
-    func streakAchieved(_ streak: Int) {
-        // Only trigger on milestone streaks
-        guard streakMilestones.contains(streak) else { return }
-
-        if shouldRequestReview(reason: "streak_\(streak)") {
-            requestReview(reason: "streak_\(streak)")
-        }
-    }
-
-    /// Call when user returns after being away and wins
-    @MainActor
-    func returningUserWon(daysSinceLastPlay: Int) {
-        // User came back after 3+ days and won - they're re-engaged!
-        if daysSinceLastPlay >= 3 && shouldRequestReview(reason: "returning_user") {
-            requestReview(reason: "returning_user")
+        let milestone = pendingStreakReviewMilestone
+        if milestone != 0 && !scheduled.contains(where: { $0.trigger.reason == "streak_\(milestone)" }) {
+            consider(Trigger(
+                reason: "streak_\(milestone)",
+                result: "won",
+                afterLoss: pendingStreakWasLoss,
+                context: ReviewPromptRules.resultScreen,
+                streak: streak,
+                holdsStreakMilestone: true
+            ))
         }
     }
 
-    /// Call after a successful Differential Builder generation — a "just did
-    /// something useful" satisfaction moment. Prompts on the 2nd build (so it's
-    /// not a one-off try), still respecting the global non-intrusive limits.
-    /// Using the tool is itself engagement, so this path doesn't require games.
-    @MainActor
-    func differentialBuilt() {
+    /// Call when a finished recorded case lands on a streak milestone.
+    /// A loss stores the milestone and asks on the next win instead.
+    func streakAchieved(_ streak: Int, won: Bool) {
+        guard ReviewPromptRules.streakMilestones.contains(streak) else { return }
+        let reason = "streak_\(streak)"
+
+        if !won {
+            replacePendingMilestone(with: streak, afterLoss: true)
+            trackSkipped(Trigger(
+                reason: reason,
+                result: "lost",
+                afterLoss: false,
+                context: ReviewPromptRules.resultScreen,
+                streak: streak,
+                holdsStreakMilestone: true
+            ), skip: "loss")
+            return
+        }
+
+        replacePendingMilestone(with: streak, afterLoss: false)
+        _ = consider(Trigger(
+            reason: reason,
+            result: "won",
+            afterLoss: false,
+            context: ReviewPromptRules.resultScreen,
+            streak: streak,
+            holdsStreakMilestone: true
+        ))
+    }
+
+    /// Call when the user returns after being away and wins.
+    func returningUserWon(daysSinceLastPlay: Int, streak: Int = 0) {
+        guard daysSinceLastPlay >= 3 else { return }
+        _ = consider(Trigger(
+            reason: "returning_user",
+            result: "won",
+            afterLoss: false,
+            context: ReviewPromptRules.resultScreen,
+            streak: streak,
+            holdsStreakMilestone: false
+        ))
+    }
+
+    /// Call after a successful Differential Builder generation. The ask starts
+    /// on the 2nd build and uses the same delay, presentation check, and
+    /// 5-case minimum as a case result.
+    func differentialBuilt(streak: Int = 0) {
         differentialsBuilt += 1
-        if differentialsBuilt >= 2 && withinReviewLimits() {
-            requestReview(reason: "differential_built")
-        }
+        guard differentialsBuilt >= 2 else { return }
+        _ = consider(Trigger(
+            reason: "differential_built",
+            result: "not_applicable",
+            afterLoss: false,
+            context: ReviewPromptRules.differentialBuilder,
+            streak: streak,
+            holdsStreakMilestone: false
+        ))
     }
 
-    /// Global non-intrusive guardrails shared by every trigger: Apple's 3/year
-    /// cap plus our own 60-day cooldown.
-    private func withinReviewLimits() -> Bool {
-        guard reviewPromptsThisYear < 3 else { return false }
-        if let lastRequest = lastReviewRequestDate {
-            let daysSince = Calendar.current.dateComponents([.day], from: lastRequest, to: Date()).day ?? 0
-            guard daysSince >= 60 else { return false }
-        }
-        return true
+    /// The result screen went away, or the next case loaded. A streak
+    /// milestone that was waiting stays pending for the next win.
+    func playerLeftResultScreen() {
+        cancelScheduled(context: ReviewPromptRules.resultScreen, skip: "left_screen")
     }
 
-    private func shouldRequestReview(reason: String) -> Bool {
-        guard withinReviewLimits() else {
-            print("📊 Review: Skipping (\(reason)) - within cooldown / yearly limit")
-            return false
-        }
-
-        // Minimum engagement for gameplay-driven triggers: at least 3 games.
-        guard gamesCompleted >= 3 else {
-            print("📊 Review: Skipping (\(reason)) - not enough games (\(gamesCompleted))")
-            return false
-        }
-
-        return true
+    /// The Differential Builder went away before its delayed ask fired.
+    func playerLeftDifferentialBuilder() {
+        cancelScheduled(context: ReviewPromptRules.differentialBuilder, skip: "left_screen")
     }
 
-    @MainActor
-    private func requestReview(reason: String) {
-        if let scene = UIApplication.shared.connectedScenes.first as? UIWindowScene {
-            // Use modern AppStore API (iOS 16+)
-            AppStore.requestReview(in: scene)
-            lastReviewRequestDate = Date()
-            hasRequestedReview = true
-            reviewPromptsThisYear += 1
-
-            AnalyticsManager.shared.track("review_prompt_shown", properties: [
-                "reason": reason,
-                "games_completed": gamesCompleted,
-                "games_won": gamesWon,
-                "perfect_scores": perfectScores,
-                "prompts_this_year": reviewPromptsThisYear
-            ])
-
-            print("📊 Review: Requested (reason: \(reason), prompts this year: \(reviewPromptsThisYear))")
-        }
-    }
-
-    /// Manually trigger review request (e.g., from Settings)
-    @MainActor
+    /// Unwired on purpose. A settings row that asks for a rating is out of scope.
     func manualReviewRequest() {
-        if let scene = UIApplication.shared.connectedScenes.first as? UIWindowScene {
-            AppStore.requestReview(in: scene)
-            AnalyticsManager.shared.track("review_prompt_manual")
+        guard askApple() else { return }
+        AnalyticsManager.shared.track("review_prompt_manual")
+    }
+
+    /// Rolling 365-day cap and the 5-case minimum. The 60-day cooldown is
+    /// applied when an ask is actually considered.
+    var canPromptForReview: Bool {
+        ReviewPromptRules.promptsInLast365Days(reviewRequestDates, now: clock.now) < ReviewPromptRules.maxPromptsInWindow
+            && gamesCompleted >= ReviewPromptRules.minimumCompletedCases
+    }
+
+    // MARK: Scheduling
+
+    /// Returns true when the trigger was scheduled. A limit skip returns false
+    /// so a lower-priority trigger in the same completion can still be considered.
+    @discardableResult
+    private func consider(_ trigger: Trigger) -> Bool {
+        if let skip = ReviewPromptRules.blockingSkip(
+            gamesCompleted: gamesCompleted,
+            requestDates: reviewRequestDates,
+            now: clock.now
+        ) {
+            if trigger.holdsStreakMilestone {
+                clearPendingMilestone()
+            }
+            trackSkipped(trigger, skip: skip)
+            print("📊 Review: Skipping (\(trigger.reason)) - \(skip)")
+            return false
+        }
+        guard !scheduled.contains(where: {
+            $0.trigger.reason == trigger.reason && $0.trigger.context == trigger.context
+        }) else {
+            return true
+        }
+        let ask = ScheduledAsk(trigger: trigger, triggeredAt: clock.now)
+        scheduled.append(ask)
+        arm(ask, after: ReviewPromptRules.initialDelay)
+        return true
+    }
+
+    private func arm(_ ask: ScheduledAsk, after delay: TimeInterval) {
+        let id = ask.id
+        ask.timerID = scheduler.schedule(after: delay) { [weak self] in
+            self?.evaluate(id)
         }
     }
 
-    /// Check if we should prompt (for UI indicators)
-    var canPromptForReview: Bool {
-        return reviewPromptsThisYear < 3 && gamesCompleted >= 3
+    private func evaluate(_ id: UUID) {
+        guard let ask = scheduled.first(where: { $0.id == id }) else { return }
+
+        if let skip = ReviewPromptRules.blockingSkip(
+            gamesCompleted: gamesCompleted,
+            requestDates: reviewRequestDates,
+            now: clock.now
+        ) {
+            if ask.trigger.holdsStreakMilestone {
+                clearPendingMilestone()
+            }
+            trackSkipped(ask.trigger, skip: skip)
+            print("📊 Review: Skipping (\(ask.trigger.reason)) - \(skip)")
+            removeAsk(id)
+            return
+        }
+
+        if screenIsBlocked() {
+            let elapsed = clock.now.timeIntervalSince(ask.triggeredAt)
+            let deadline = ReviewPromptRules.initialDelay + ReviewPromptRules.retryWindow
+            if elapsed + 0.001 >= deadline {
+                trackSkipped(ask.trigger, skip: "sheet_showing")
+                print("📊 Review: Skipping (\(ask.trigger.reason)) - sheet_showing")
+                removeAsk(id)
+                return
+            }
+            arm(ask, after: ReviewPromptRules.retryInterval)
+            return
+        }
+
+        performRequest(ask)
+    }
+
+    private func performRequest(_ ask: ScheduledAsk) {
+        // Drop the timer before the system sheet can make the screen disappear,
+        // so that disappearance is not reported as the player leaving.
+        removeAsk(ask.id)
+        guard performReviewRequest() else { return }
+
+        let now = clock.now
+        var dates = reviewRequestDates
+        dates.append(now)
+        reviewRequestDates = dates.filter { ReviewPromptRules.isInRollingWindow($0, now: now) }
+        defaults.set(now, forKey: Key.lastReviewRequestDate)
+        defaults.set(true, forKey: Key.hasRequestedReview)
+        if ask.trigger.holdsStreakMilestone {
+            clearPendingMilestone()
+        }
+
+        let rolling = ReviewPromptRules.promptsInLast365Days(reviewRequestDates, now: now)
+        let delay = Int(now.timeIntervalSince(ask.triggeredAt).rounded())
+        var properties: [String: Any] = [
+            "reason": ask.trigger.reason,
+            "trigger": ask.trigger.reason,
+            "result": ask.trigger.result,
+            "trigger_context": ask.trigger.context,
+            "streak": ask.trigger.streak,
+            "prompts_last_365_days": rolling,
+            "prompts_this_year": rolling,
+            "delay_seconds": delay,
+            "games_completed": gamesCompleted,
+            "games_won": gamesWon,
+            "perfect_scores": perfectScores,
+        ]
+        if ask.trigger.afterLoss {
+            properties["after_loss"] = true
+        }
+        track("review_prompt_shown", properties)
+        print("📊 Review: Requested (reason: \(ask.trigger.reason), prompts in 365 days: \(rolling))")
+    }
+
+    private func screenIsBlocked() -> Bool {
+        isScreenBusy() || isSomethingPresented()
+    }
+
+    private func cancelScheduled(context: String, skip: String) {
+        let matches = scheduled.filter { $0.trigger.context == context }
+        guard !matches.isEmpty else { return }
+        for ask in matches {
+            if let timerID = ask.timerID {
+                scheduler.cancel(timerID)
+            }
+            trackSkipped(ask.trigger, skip: skip)
+            print("📊 Review: Skipping (\(ask.trigger.reason)) - \(skip)")
+        }
+        let ids = Set(matches.map(\.id))
+        scheduled.removeAll { ids.contains($0.id) }
+    }
+
+    private func removeAsk(_ id: UUID) {
+        if let ask = scheduled.first(where: { $0.id == id }), let timerID = ask.timerID {
+            scheduler.cancel(timerID)
+        }
+        scheduled.removeAll { $0.id == id }
+    }
+
+    private func trackSkipped(_ trigger: Trigger, skip: String) {
+        track("review_prompt_skipped", [
+            "reason": trigger.reason,
+            "trigger": trigger.reason,
+            "skip_reason": skip,
+            "result": trigger.result,
+            "trigger_context": trigger.context,
+            "streak": trigger.streak,
+        ])
+    }
+
+    /// A newer milestone takes the pending slot. An in-flight ask for a
+    /// different milestone is dropped here; leaving the screen is a separate
+    /// path and is the one that records `left_screen`.
+    private var pendingStreakWasLoss: Bool {
+        defaults.bool(forKey: Key.pendingStreakAfterLoss)
+    }
+
+    private func replacePendingMilestone(with streak: Int, afterLoss: Bool) {
+        let reason = "streak_\(streak)"
+        let superseded = scheduled.filter {
+            $0.trigger.holdsStreakMilestone && $0.trigger.reason != reason
+        }
+        for ask in superseded {
+            if let timerID = ask.timerID {
+                scheduler.cancel(timerID)
+            }
+        }
+        let ids = Set(superseded.map(\.id))
+        scheduled.removeAll { ids.contains($0.id) }
+        defaults.set(streak, forKey: Key.pendingStreak)
+        defaults.set(afterLoss, forKey: Key.pendingStreakAfterLoss)
+    }
+
+    private func clearPendingMilestone() {
+        defaults.set(0, forKey: Key.pendingStreak)
+        defaults.set(false, forKey: Key.pendingStreakAfterLoss)
+    }
+
+    // MARK: Stored counts
+
+    private var gamesCompleted: Int {
+        get { defaults.integer(forKey: Key.gamesCompleted) }
+        set { defaults.set(newValue, forKey: Key.gamesCompleted) }
+    }
+
+    private var gamesWon: Int {
+        get { defaults.integer(forKey: Key.gamesWon) }
+        set { defaults.set(newValue, forKey: Key.gamesWon) }
+    }
+
+    private var perfectScores: Int {
+        get { defaults.integer(forKey: Key.perfectScores) }
+        set { defaults.set(newValue, forKey: Key.perfectScores) }
+    }
+
+    private var differentialsBuilt: Int {
+        get { defaults.integer(forKey: Key.differentialsBuilt) }
+        set { defaults.set(newValue, forKey: Key.differentialsBuilt) }
+    }
+
+    private var reviewRequestDates: [Date] {
+        get {
+            (defaults.array(forKey: Key.reviewRequestDates) ?? []).compactMap { $0 as? Date }
+        }
+        set {
+            defaults.set(newValue, forKey: Key.reviewRequestDates)
+        }
+    }
+
+    private func migrateRequestDatesIfNeeded() {
+        guard !defaults.bool(forKey: Key.reviewRequestDatesMigrated) else { return }
+        let seeded = ReviewPromptRules.migratedRequestDates(
+            lastReviewRequestDate: defaults.object(forKey: Key.lastReviewRequestDate) as? Date,
+            reviewPromptsThisYear: defaults.integer(forKey: Key.reviewPromptsThisYear),
+            lastReviewPromptYear: defaults.integer(forKey: Key.lastReviewPromptYear),
+            now: clock.now
+        )
+        reviewRequestDates = seeded
+        defaults.set(true, forKey: Key.reviewRequestDatesMigrated)
+    }
+
+    // MARK: UIKit
+
+    private static func foregroundScene() -> UIWindowScene? {
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        return scenes.first { $0.activationState == .foregroundActive } ?? scenes.first
+    }
+
+    /// True when the key window's root controller is presenting anything:
+    /// level-up, debrief, paywall, alerts, the notification-permission alert.
+    static func foregroundHasPresentedController() -> Bool {
+        guard let scene = foregroundScene() else { return false }
+        let window = scene.windows.first { $0.isKeyWindow } ?? scene.windows.first
+        var controller = window?.rootViewController
+        var sawPresented = false
+        while let presented = controller?.presentedViewController {
+            sawPresented = true
+            controller = presented
+        }
+        return sawPresented
+    }
+
+    @discardableResult
+    private static func askApple() -> Bool {
+        guard let scene = foregroundScene() else { return false }
+        AppStore.requestReview(in: scene)
+        return true
     }
 }
 
@@ -595,12 +1019,12 @@ class SessionTracker {
         isDaily: isDailyCase
     )
     
-    AppStoreReviewManager.shared.gameCompleted(won: won)
+    AppStoreReviewManager.shared.gameCompleted(won: won, streak: stats.currentStreak)
  
  4. In ContentView, when streak milestones hit:
     if stats.currentStreak % 7 == 0 && stats.currentStreak > 0 {
         AnalyticsManager.shared.trackStreakMilestone(streak: stats.currentStreak)
-        AppStoreReviewManager.shared.streakAchieved(stats.currentStreak)
+        AppStoreReviewManager.shared.streakAchieved(stats.currentStreak, won: won)
     }
  
  5. To integrate with a service like TelemetryDeck:
