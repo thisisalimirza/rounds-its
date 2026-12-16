@@ -126,6 +126,7 @@ final class CasePlayRecorder {
         defer { isFlushing = false }
 
         let client = AccountManager.shared.supabase
+        var recorded = false
         for item in pending {
             do {
                 if let missID = item.missID {
@@ -133,9 +134,15 @@ final class CasePlayRecorder {
                 }
                 let result = try await callRecord(item, client: client)
                 finish(item, alreadyRecorded: result?.already_recorded ?? false)
+                recorded = true
             } catch {
                 retryLater(item, error: error)
             }
+        }
+        // The case is on the server now. my-status is what qualifies a pending
+        // invite and grants 7 days once the friend has finished enough cases.
+        if recorded {
+            await AccountManager.shared.refreshInviteProgressAfterCaseIfNeeded()
         }
     }
 

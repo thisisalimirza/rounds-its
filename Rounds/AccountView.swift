@@ -40,14 +40,21 @@ struct AccountView: View {
     @State private var confirmingDelete = false
     @State private var isDeleting = false
     @State private var deleteError: String?
+    @State private var didTrackInviteSheet = false
 
     var body: some View {
         NavigationStack {
             List {
                 syncSection
                 proSection
-                // Invites require Pro — you cannot gift access you don't have.
-                if subscription.hasProAccess() { inviteSection } else { inviteUpsellSection }
+                // Switch off, or no `invite` object yet: Pro members invite, everyone
+                // else sees the Pro upsell. Switch on: anyone with a finished case
+                // invites, and a free player with none sees nothing — not the upsell.
+                if inviteVisibility == .code {
+                    inviteSection
+                } else if inviteVisibility == .upsell {
+                    inviteUpsellSection
+                }
                 redeemSection
                 accountIDSection
                 betaSection
@@ -87,6 +94,7 @@ struct AccountView: View {
             .task {
                 if let initialCode, codeEntry.isEmpty { codeEntry = initialCode }
                 await account.refreshStatus()
+                trackInviteSheetIfNeeded()
             }
         }
     }
@@ -290,6 +298,49 @@ struct AccountView: View {
 
     // MARK: - Invite
 
+    private var invitesOpen: Bool { account.inviteState?.invitesOpenToAll == true }
+
+    private var inviteVisibility: InviteSectionVisibility {
+        InviteCopy.sectionVisibility(invite: account.inviteState, hasProAccess: subscription.hasProAccess())
+    }
+
+    /// Friend-side lines under Redeem. A pending outcome already prints the
+    /// accepted sentence, so that line is not repeated; the deadline stays.
+    private var friendStatusLines: [InviteCopy.FriendLine] {
+        let pendingOutcome = outcome == .pending
+        guard invitesOpen || pendingOutcome else { return [] }
+        var lines = InviteCopy.friendLines(for: account.inviteState?.friendInvite)
+        if !lines.contains(where: \.isDeadline),
+           account.inviteState?.friendInvite?.status == "pending" || pendingOutcome,
+           let deadline = InviteCopy.finishByLine(
+            qualifyBy: account.inviteState?.friendInvite?.qualifyBy ?? account.acceptedQualifyBy
+           ) {
+            lines.append(InviteCopy.FriendLine(text: deadline, isDeadline: true))
+        }
+        if let outcome {
+            let shown = outcome.message(
+                invitesOpenToAll: invitesOpen || pendingOutcome,
+                qualifyBy: account.inviteState?.friendInvite?.qualifyBy ?? account.acceptedQualifyBy
+            )
+            lines.removeAll { $0.text == shown }
+        }
+        // The redeem result uses the clock sentence. Keep the deadline line
+        // under it, and don't also print the shorter accepted sentence.
+        if pendingOutcome {
+            lines.removeAll { $0.text == InviteCopy.pendingMessage }
+        }
+        return lines
+    }
+
+    private func trackInviteSheetIfNeeded() {
+        guard !didTrackInviteSheet, inviteVisibility == .code else { return }
+        didTrackInviteSheet = true
+        AnalyticsManager.shared.track("invite_sheet_viewed", properties: [
+            "is_pro": subscription.hasProAccess(),
+            "invites_left": account.invitesRemaining ?? 0,
+        ])
+    }
+
     @ViewBuilder
     private var inviteSection: some View {
         Section {
@@ -308,11 +359,33 @@ struct AccountView: View {
                         Text("\(remaining) of \(account.maxReferrals)").fontWeight(.medium)
                     }
                 }
+                if invitesOpen {
+                    Text(InviteCopy.openShareBody)
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                }
+                if invitesOpen, let earned = account.inviteState?.inviterEarnedState {
+                    if earned == "earned" {
+                        Text(InviteCopy.inviterEarned)
+                            .font(.callout)
+                            .foregroundStyle(.green)
+                    } else if earned == "thanks" {
+                        Text(InviteCopy.inviterThanks)
+                            .font(.callout)
+                            .foregroundStyle(.secondary)
+                    }
+                }
                 if let shareText = account.inviteShareText {
                     ShareLink(item: shareText) {
                         Label("Share your invite", systemImage: "square.and.arrow.up")
                     }
                     .disabled((account.invitesRemaining ?? 0) == 0)
+                    // ShareLink does not report how the sheet ended, so this is
+                    // the open only. invite_share_completed is not sent.
+                    .simultaneousGesture(TapGesture().onEnded {
+                        guard (account.invitesRemaining ?? 0) > 0 else { return }
+                        AnalyticsManager.shared.track("invite_share_opened")
+                    })
                 }
             } else if account.statusLoadFailed {
                 // Previously any failure left this spinning forever: the error
@@ -336,9 +409,9 @@ struct AccountView: View {
                 }
             }
         } header: {
-            Label("Invite friends", systemImage: "gift.fill")
+            Label(InviteCopy.sectionTitle(invitesOpenToAll: invitesOpen), systemImage: "gift.fill")
         } footer: {
-            Text("Share your code with up to \(account.maxReferrals) friends. Each one unlocks Rounds Pro free.")
+            Text(InviteCopy.sectionFooter(invitesOpenToAll: invitesOpen, maxReferrals: account.maxReferrals))
         }
     }
 
@@ -367,7 +440,7 @@ struct AccountView: View {
                 }
             }
         } header: {
-            Label("Invite friends", systemImage: "gift.fill")
+            Label(InviteCopy.legacySectionTitle, systemImage: "gift.fill")
         }
     }
 
@@ -392,9 +465,17 @@ struct AccountView: View {
             .disabled(isRedeeming || codeEntry.trimmingCharacters(in: .whitespaces).isEmpty)
 
             if let outcome {
-                Text(outcome.message)
+                Text(outcome.message(
+                    invitesOpenToAll: invitesOpen || outcome == .pending,
+                    qualifyBy: account.inviteState?.friendInvite?.qualifyBy ?? account.acceptedQualifyBy
+                ))
                     .font(.callout)
                     .foregroundStyle(outcome.succeeded ? .green : .red)
+            }
+            ForEach(friendStatusLines, id: \.text) { line in
+                Text(line.text)
+                    .font(.callout)
+                    .foregroundStyle(line.isDeadline ? Color.secondary : Color.green)
             }
         } header: {
             Label("Have a code?", systemImage: "ticket.fill")

@@ -53,6 +53,15 @@ final class AccountManager {
     private(set) var accountEmail: String?
     private(set) var isReady = false
 
+    /// Open-invite state from `my-status`. Nil when the server has not shipped
+    /// the field (or the call failed). Nil and `invitesOpenToAll == false`
+    /// both keep today's Pro-only invite.
+    private(set) var inviteState: InviteState?
+
+    /// `qualify_by` from a referral that was just accepted as pending, used
+    /// when the following status refresh has not filled `friend_invite` yet.
+    private(set) var acceptedQualifyBy: String?
+
     /// True when the last `refreshStatus()` failed.
     ///
     /// Without this the UI had no way to tell "still loading" from "gave up":
@@ -264,6 +273,9 @@ final class AccountManager {
     // MARK: - Referral / Pro status
 
     /// Refreshes the user's referral code and remaining invites from the backend.
+    ///
+    /// `my-status` also qualifies and grants an open invite, so this is the
+    /// call that turns a finished case into 7 days of Pro.
     func refreshStatus() async {
         do {
             let status: AccountStatusResponse = try await supabase.functions.invoke("my-status")
@@ -271,10 +283,41 @@ final class AccountManager {
             self.proSource = status.pro_source
             self.invitesRemaining = status.invites_remaining
             self.maxReferrals = status.max_referrals
+            self.inviteState = status.invite
+            if status.invite?.friendInvite?.qualifyBy != nil {
+                self.acceptedQualifyBy = status.invite?.friendInvite?.qualifyBy
+            }
             self.statusLoadFailed = false
+            noteInviteRewards(current: status.invite)
         } catch {
             self.statusLoadFailed = true
             print("⚠️ my-status error: \(error.localizedDescription)")
+        }
+    }
+
+    /// After a case lands on the server, refresh while a friend invite is still
+    /// waiting. The server counts the case and grants a reward that is due.
+    func refreshInviteProgressAfterCaseIfNeeded() async {
+        let status = inviteState?.friendInvite?.status
+        guard inviteState?.invitesOpenToAll == true,
+              status == "pending" || status == "qualified" else { return }
+        await refreshStatus()
+    }
+
+    private func noteInviteRewards(current: InviteState?) {
+        let id = userID ?? supabase.auth.currentSession?.user.id.uuidString.lowercased()
+        guard let id else { return }
+        // The stored baseline is what makes a reward that lands between launches
+        // count once, on the refresh that first sees it.
+        let signals = InviteRewardMemory.note(defaults: .standard, userID: id, invite: current)
+        if signals.earnFriend {
+            AnalyticsManager.shared.track("invite_reward_earned", properties: ["side": "friend", "days": 7])
+        }
+        if signals.earnInviter {
+            AnalyticsManager.shared.track("invite_reward_earned", properties: ["side": "inviter", "days": 7])
+        }
+        if signals.expireFriend {
+            AnalyticsManager.shared.track("invite_reward_expired", properties: ["side": "friend"])
         }
     }
 
@@ -295,26 +338,42 @@ final class AccountManager {
         case codeExpired = "code_expired"
         case codeNotStarted = "code_not_started"
         case inviterNotPro = "inviter_not_pro"
+        case pending
+        case tooOldAccount = "too_old_account"
+        case botFiltered = "bot_filtered"
         case missingCode = "missing_code"
         case error
 
-        var succeeded: Bool { self == .granted || self == .alreadyPro }
+        /// A code the server accepted. `pending` has not granted Pro yet; it
+        /// is still not an error.
+        var succeeded: Bool { self == .granted || self == .alreadyPro || self == .pending }
 
-        var message: String {
+        /// PostHog `invite_redeemed` status. An immediate grant is `accepted`.
+        var analyticsStatus: String {
             switch self {
-            case .granted:        return "🎉 Rounds Pro unlocked!"
-            case .alreadyPro:     return "You already have Rounds Pro."
-            case .invalidCode:    return "That code isn't valid."
-            case .ownCode:        return "You can't redeem your own invite code."
+            case .granted: return "accepted"
+            default: return rawValue
+            }
+        }
+
+        /// `invitesOpenToAll` only changes `inviter_not_pro`. `qualifyBy` fills
+        /// the date in the pending clock sentence.
+        func message(invitesOpenToAll: Bool = false, qualifyBy: String? = nil, timeZone: TimeZone = .current) -> String {
+            switch self {
+            case .granted:        return InviteCopy.immediateGrantMessage
+            case .alreadyPro:     return InviteCopy.legacyAlreadyPro
+            case .invalidCode:    return InviteCopy.legacyInvalidCode
+            case .ownCode:        return InviteCopy.legacyOwnCode
             // Quotas vary per code (an invite allows 3, a campaign code can
             // allow thousands), so this stays deliberately unquantified.
-            case .codeExhausted:  return "That code has been fully claimed."
+            case .codeExhausted:  return InviteCopy.legacyExhausted
             case .codeInactive:   return "That code is no longer active."
             case .codeExpired:    return "That code has expired."
             case .codeNotStarted: return "That code isn't active yet."
-            // Invite codes only work while their owner has Pro — you cannot
-            // give away access you don't have.
-            case .inviterNotPro:  return "That invite code isn't active. The person who shared it needs Rounds Pro for their invites to work."
+            case .inviterNotPro:  return InviteCopy.inviterNotProMessage(invitesOpenToAll: invitesOpenToAll)
+            case .pending:        return InviteCopy.pendingClockMessage(qualifyBy: qualifyBy, timeZone: timeZone)
+            case .tooOldAccount:  return InviteCopy.tooOldAccountMessage
+            case .botFiltered:    return InviteCopy.inactiveInviteMessage
             case .missingCode:    return "Please enter a code."
             case .error:          return "Something went wrong. Please try again."
             }
@@ -326,13 +385,15 @@ final class AccountManager {
         let trimmed = code.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return .missingCode }
 
+        AnalyticsManager.shared.track("invite_redeem_attempted")
         do {
             let resp: RedeemCodeResponse = try await supabase.functions.invoke(
                 "redeem-code",
                 options: .init(body: ["code": trimmed])
             )
             let outcome = RedeemOutcome(rawValue: resp.status ?? "error") ?? .error
-            if outcome.succeeded {
+            AnalyticsManager.shared.track("invite_redeemed", properties: ["status": outcome.analyticsStatus])
+            if outcome == .granted || outcome == .alreadyPro {
                 // Record attribution before refreshing, so the campaign is
                 // attached to the RevenueCat customer by the time the refreshed
                 // CustomerInfo (and any later purchase) is reported.
@@ -341,10 +402,16 @@ final class AccountManager {
                 }
                 await SubscriptionManager.shared.refreshCustomerInfo()
                 await refreshStatus()
+            } else if outcome == .pending {
+                // Nothing is granted yet. Status refresh records the deadline
+                // and any reward the server can already settle.
+                acceptedQualifyBy = resp.qualifyBy
+                await refreshStatus()
             }
             return outcome
         } catch {
             print("⚠️ redeem error: \(error.localizedDescription)")
+            AnalyticsManager.shared.track("invite_redeemed", properties: ["status": RedeemOutcome.error.analyticsStatus])
             return .error
         }
     }
@@ -960,19 +1027,12 @@ final class AccountManager {
 
     // MARK: - Sharing
 
-    /// Text to share when inviting friends. Leads with the App Store link so a
-    /// friend who doesn't have Rounds yet can install it first, then redeem the
-    /// code — the old deep link did nothing without the app installed.
+    /// Text to share when inviting friends. Same cleared text whether invites
+    /// are open or still Pro-only. Leads with the App Store link so a friend
+    /// who doesn't have Rounds yet can install it, then redeem the code.
     var inviteShareText: String? {
         guard let code = referralCode else { return nil }
-        return """
-        Join me on Rounds — the daily medical case game for med students.
-
-        1. Download the app: \(AppLinks.appStoreURL)
-        2. Open Rounds → Account → Redeem, and enter my code: \(code)
-
-        That unlocks Rounds Pro for you, free. 🎉
-        """
+        return InviteCopy.shareText(code: code)
     }
 
     // MARK: - Nonce helpers (Sign in with Apple)
@@ -1003,13 +1063,35 @@ final class AccountManager {
 // File-scope (non-isolated) so their Decodable conformance is usable from the
 // SDK's background decoding, per Swift 6 concurrency rules.
 
-nonisolated private struct AccountStatusResponse: Decodable {
+nonisolated struct AccountStatusResponse: Decodable {
     let referral_code: String?
     let pro_source: String
     let is_pro: Bool
     let invites_used: Int
     let invites_remaining: Int
     let max_referrals: Int
+    /// Nil when this server has not applied the open-invite migration.
+    let invite: InviteState?
+
+    enum CodingKeys: String, CodingKey {
+        case referral_code, pro_source, is_pro, invites_used, invites_remaining, max_referrals, invite
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        referral_code = try c.decodeIfPresent(String.self, forKey: .referral_code)
+        pro_source = try c.decode(String.self, forKey: .pro_source)
+        is_pro = try c.decode(Bool.self, forKey: .is_pro)
+        invites_used = try c.decode(Int.self, forKey: .invites_used)
+        invites_remaining = try c.decode(Int.self, forKey: .invites_remaining)
+        max_referrals = try c.decode(Int.self, forKey: .max_referrals)
+        // A bad `invite` object must not take the referral code down with it.
+        if c.contains(.invite), (try? c.decodeNil(forKey: .invite)) != true {
+            invite = try? c.decode(InviteState.self, forKey: .invite)
+        } else {
+            invite = nil
+        }
+    }
 }
 
 nonisolated private struct RedeemCodeResponse: Decodable {
@@ -1020,6 +1102,8 @@ nonisolated private struct RedeemCodeResponse: Decodable {
     let campaignId: String?
     let campaignSlug: String?
     let grantDuration: String?
+    /// Set on an open-loop referral accepted as pending. Redemption plus 14 days.
+    let qualifyBy: String?
 
     enum CodingKeys: String, CodingKey {
         case status
@@ -1027,6 +1111,7 @@ nonisolated private struct RedeemCodeResponse: Decodable {
         case campaignId = "campaign_id"
         case campaignSlug = "campaign_slug"
         case grantDuration = "grant_duration"
+        case qualifyBy = "qualify_by"
     }
 }
 
