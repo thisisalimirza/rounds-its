@@ -385,7 +385,14 @@ struct GameView: View {
             loadSavedProgress()
             startAttempt()
         }
-        .onDisappear(perform: abandonAttemptIfPlaying)
+        .onChange(of: showingAchievementUnlock) { _, visible in
+            AppStoreReviewManager.shared.isScreenBusy = { visible }
+        }
+        .onDisappear {
+            AppStoreReviewManager.shared.isScreenBusy = { false }
+            AppStoreReviewManager.shared.playerLeftResultScreen()
+            abandonAttemptIfPlaying()
+        }
         .sheet(isPresented: $showingStats) {
             StatsView()
         }
@@ -888,6 +895,10 @@ struct GameView: View {
         }
         if !isReview { FreeRandomPlays.recordPlay(isPro: isPro) }
 
+        // The result screen is going away. A scheduled review ask stops here
+        // so it cannot appear on the next case.
+        AppStoreReviewManager.shared.playerLeftResultScreen()
+
         isTransitioning = true
         HapticManager.shared.swipeTransitionStart()
 
@@ -1120,6 +1131,7 @@ struct GameView: View {
         
         // Fetch or create player stats
         let descriptor = FetchDescriptor<PlayerStats>()
+        var reviewStreak = 0
         if let stats = try? modelContext.fetch(descriptor).first {
             // Check level before adding score
             let oldLevel = stats.trainingLevel
@@ -1150,10 +1162,13 @@ struct GameView: View {
                 stats.markDailyCaseCompleted()
             }
             
-            // Check for streak milestones
+            reviewStreak = stats.currentStreak
+
+            // Check for streak milestones. A loss stores the milestone and the
+            // ask waits for the next win.
             if stats.currentStreak % 7 == 0 && stats.currentStreak > 0 {
                 AnalyticsManager.shared.trackStreakMilestone(streak: stats.currentStreak)
-                AppStoreReviewManager.shared.streakAchieved(stats.currentStreak)
+                AppStoreReviewManager.shared.streakAchieved(stats.currentStreak, won: won)
             }
             
             // Check achievements
@@ -1165,6 +1180,7 @@ struct GameView: View {
         } else {
             let newStats = PlayerStats()
             newStats.recordGame(won: won, guessCount: gameSession.guesses.count, score: gameSession.score, isPro: isPro)
+            reviewStreak = newStats.currentStreak
 
             // Mark daily case as completed
             if isDailyCase {
@@ -1221,8 +1237,9 @@ struct GameView: View {
         // PostHog's case_completed now comes from the play_events attempt
         // (endAttemptCompleted), in the web's shape, so it isn't sent twice.
 
-        // Request review after wins
-        AppStoreReviewManager.shared.gameCompleted(won: won)
+        // perfect_score only fires when hintsUsed == 1. This call keeps the
+        // default of 5, so that branch stays unreachable. Left that way on purpose.
+        AppStoreReviewManager.shared.gameCompleted(won: won, streak: reviewStreak)
 
         // Leaderboard: invite players who haven't joined, after an early win.
         //

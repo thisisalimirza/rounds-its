@@ -86,6 +86,9 @@ struct DifferentialDiagnosisView: View {
             }
             .overlay(alignment: .bottom) { copiedToast }
             .onAppear(perform: restoreIfNeeded)
+            .onDisappear {
+                AppStoreReviewManager.shared.playerLeftDifferentialBuilder()
+            }
             .sheet(isPresented: $showingPaywall) { RoundsPaywallView() }
         }
     }
@@ -208,7 +211,8 @@ struct DifferentialDiagnosisView: View {
                                       topic: result.system, item: result.chiefComplaint)
                     // A completed differential is a "just did something useful"
                     // moment — a good, non-intrusive time to consider a review ask.
-                    AppStoreReviewManager.shared.differentialBuilt()
+                    let streak = (try? modelContext.fetch(FetchDescriptor<PlayerStats>()))?.first?.currentStreak ?? 0
+                    AppStoreReviewManager.shared.differentialBuilt(streak: streak)
                     withAnimation { phase = .result(result) }
                 }
             } catch {
